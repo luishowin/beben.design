@@ -15,8 +15,13 @@
     <meta property="og:site_name" content="Beben Design">
     <meta property="og:title" content="Beben Design — Branding, Websites &amp; Photography in Kenya">
     <meta property="og:description" content="Independent creative and technology studio helping businesses build professional brands, thoughtful websites and authentic photography.">
-    <meta property="og:image" content="https://bebendesign.com/assets/images/og/ogimage.jpg">
+    <meta property="og:image" content="https://bebendesign.com/assets/images/og/beben-design-cover.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Beben Design logo and wordmark over a dark workbench.">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://bebendesign.com/assets/images/og/beben-design-cover.png">
+    <meta name="twitter:image:alt" content="Beben Design logo and wordmark over a dark workbench.">
 
     <script type="application/ld+json">
     {
@@ -113,13 +118,48 @@
                 </div>
                 <figure class="home-feature">
                     <img class="home-room" src="/assets/images/projects/nanyuki-country-home-cover.webp" alt="The living room at Nanyuki Country Home, with timber beams and doors open to the garden" width="1600" height="900" loading="lazy" decoding="async">
-                    <div class="home-project-screen">
-                        <span class="home-phone-volume" aria-hidden="true"></span>
-                        <div class="home-phone-display">
-                            <img src="/assets/images/projects/nanyuki-country-home-website.webp" alt="The Nanyuki Country Home website homepage on mobile" width="480" height="1044" loading="lazy" decoding="async">
-                            <span class="home-phone-enquire" aria-hidden="true">Enquire about dates</span>
-                        </div>
-                    </div>
+                    <!-- Geometry in mm, based on Apple's iPhone 17 dimensional drawing. -->
+                    <svg class="home-project-screen" viewBox="-.45 0 72.35 149.61" role="img" aria-labelledby="nanyuki-phone-title">
+                        <title id="nanyuki-phone-title">The Nanyuki Country Home website homepage on an iPhone 17</title>
+                        <defs>
+                            <linearGradient id="nanyuki-phone-rim" x2="100%" y2="100%">
+                                <stop stop-color="#8291a2"/>
+                                <stop offset=".44" stop-color="#252c36"/>
+                                <stop offset=".72" stop-color="#12171e"/>
+                                <stop offset="1" stop-color="#718194"/>
+                            </linearGradient>
+                            <path id="nanyuki-phone-outline" d="M 19.23 0 H 52.22
+                                C 61.45 0 65.1 .75 67.9 3.55 S 71.45 10 71.45 19.23
+                                V 130.38
+                                C 71.45 139.61 70.7 143.26 67.9 146.06 S 61.45 149.61 52.22 149.61
+                                H 19.23
+                                C 10 149.61 6.35 148.86 3.55 146.06 S 0 139.61 0 130.38
+                                V 19.23
+                                C 0 10 .75 6.35 3.55 3.55 S 10 0 19.23 0 Z"/>
+                            <clipPath id="nanyuki-phone-clip">
+                                <use href="#nanyuki-phone-outline"/>
+                            </clipPath>
+                        </defs>
+                        <g fill="#596675">
+                            <rect x="-.45" y="30.63" width="1" height="6.9" rx=".35"/>
+                            <rect x="-.45" y="42.63" width="1" height="11.2" rx=".35"/>
+                            <rect x="-.45" y="56.83" width="1" height="11.2" rx=".35"/>
+                            <rect x="70.9" y="46.47" width="1" height="17.7" rx=".35"/>
+                        </g>
+                        <g clip-path="url(#nanyuki-phone-clip)">
+                            <rect width="71.45" height="149.61" fill="#fff"/>
+                            <image href="/assets/images/projects/nanyuki-country-home-website.webp" x="2.44" y="12" width="66.57" height="144.79"/>
+                            <rect x="25.35" y="4.75" width="20.74" height="6.07" rx="3.035" fill="#090909"/>
+                            <path d="M 10 138.8 H 61.45 Q 63 138.8 63 140.35
+                                Q 63 145.5 53 145.5 H 18.45 Q 8.45 145.5 8.45 140.35
+                                Q 8.45 138.8 10 138.8 Z" fill="#191919"/>
+                            <text class="home-phone-enquire" x="35.725" y="142.15" text-anchor="middle" dominant-baseline="central">Enquire about dates</text>
+                            <!-- Clipping the centered strokes keeps only their inner halves. -->
+                            <use href="#nanyuki-phone-outline" fill="none" stroke="#0b0c0e" stroke-width="4.88"/>
+                            <use href="#nanyuki-phone-outline" fill="none" stroke="url(#nanyuki-phone-rim)" stroke-width="2"/>
+                            <path d="M 71.27 89.65 V 106.75" stroke="#12171e" stroke-width=".24"/>
+                        </g>
+                    </svg>
                 </figure>
             </article>
             <article class="home-project home-project-secondary">
@@ -138,7 +178,7 @@
             <h2 id="bridge-title" data-reveal>Your business is better than it looks online.</h2>
             <div data-reveal="follow">
                 <p>You've put care into what you do, whether you run a workshop, a café or a place people come to stay. Someone discovering you online might miss what customers already know: the quality of the work, the warmth of the space, or the people behind it.</p>
-                <p class="home-bridge-line">We help close that gap.</p>
+                <p class="home-bridge-line">We help close that <span>gap.<img src="/assets/icons/pixel-camera.png" width="160" height="120" loading="lazy" alt=""></span></p>
             </div>
         </section>
 
@@ -149,7 +189,6 @@
                         <p class="home-label">What we do</p>
                         <h2 id="services-title">Everything you need to show up properly.</h2>
                     </div>
-                    <p data-reveal="follow">A good online presence is how people discover you, understand you and decide whether they can trust you. We bring the important pieces together.</p>
                 </div>
                 <ul class="home-service-grid">
                     <li data-reveal>
@@ -171,10 +210,8 @@
                         <p>Real photographs of your spaces, products, people and work, with the details that make your business yours.</p>
                     </li>
                 </ul>
-                <ul class="home-service-rows">
-                    <li data-reveal><h3>Digital foundations</h3><p>Your domain, professional email, search visibility and business listings, set up with care.</p></li>
-                    <li data-reveal="follow"><h3>Business systems</h3><p>When spreadsheets and disconnected apps get in the way, <a href="/business-intelligence/">practical tools built around how you work</a> can help.</p></li>
-                </ul>
+                <p class="home-services-details" data-reveal>We put the right <strong>digital foundations</strong> in place: a domain of your own, professional email, and a business that’s easy to find in search and local listings. When scattered spreadsheets and apps slow you down, we build <strong><a href="/business-intelligence/">business systems</a></strong> that fit the way you work.</p>
+                <p class="home-services-note" data-reveal="follow">A good online presence is how people discover you, understand you and decide whether they can trust you. We bring the important pieces together.</p>
                 <a class="home-button" href="/services/">Explore our services <span aria-hidden="true">↗</span></a>
             </div>
         </section>
@@ -192,25 +229,6 @@
                 <li data-reveal><span class="home-label" aria-hidden="true">04</span><div><h3>Launch</h3><p>We check that everything works and show you how to use what we've built.</p></div></li>
                 <li data-reveal><span class="home-label" aria-hidden="true">05</span><div><h3>Grow</h3><p>As your business changes, we're available for improvements and ongoing support.</p></div></li>
             </ol>
-        </section>
-
-        <section class="home-wrap home-section home-pricing" id="pricing" aria-labelledby="pricing-title">
-            <div class="home-section-heading">
-                <div data-reveal>
-                    <p class="home-label">Packages &amp; pricing</p>
-                    <h2 id="pricing-title">A good starting point, whatever your stage.</h2>
-                </div>
-                <p data-reveal="follow">Clear starting prices. Thoughtful work. Every project begins with a conversation about what your business needs.</p>
-            </div>
-            <ul class="home-prices">
-                <li data-reveal><h3>Foundation</h3><p class="home-price"><span>From</span> $250</p><p>For new and independent businesses establishing a professional online presence.</p></li>
-                <li data-reveal><h3>Studio</h3><p class="home-price"><span>From</span> $580</p><p>For growing businesses ready for a more complete identity and online presence.</p></li>
-                <li data-reveal><h3>Signature</h3><p class="home-price"><span>From</span> $1,600</p><p>For businesses with ambitious plans that need more than a straightforward website or identity.</p></li>
-            </ul>
-            <div class="home-pricing-note">
-                <p>Prices are in USD. Your final quote depends on the agreed scope.</p>
-                <a class="home-link" href="/contact/">Find the right starting point <span aria-hidden="true">↗</span></a>
-            </div>
         </section>
 
         <section class="home-wrap home-section home-founder" id="about-teaser" aria-labelledby="founder-title">
@@ -241,8 +259,8 @@
                 <div class="home-footer-brand">
                     <p class="home-footer-name">Beben Design.</p>
                     <p>Independent creative and technology studio.</p>
-                    <p>Helping good businesses become easier to discover, easier to trust and easier to do business with.</p>
-                    <p>Nairobi, Kenya. Working locally and internationally.</p>
+                    <p class="home-footer-tagline">Helping good businesses become easier to discover, easier to trust and easier to do business with.</p>
+                    <p>Nairobi, Kenya</p>
                 </div>
                 <div>
                     <p class="home-label">Studio</p>
@@ -273,40 +291,6 @@
                     </ul>
                 </div>
             </div>
-            <details class="home-measurements" id="demo">
-                <summary>Site measurements</summary>
-                <div id="measurements" class="tui">
-                    <div class="tui__titlebar">
-                        <span class="tui__filename">scripts/build_status.py</span>
-                        <span class="tui__stamp">measured 5 Dec 2026</span>
-                    </div>
-                    <div class="tui__body">
-                        <!-- status:start (managed by scripts/build_status.py) -->
-                    <div class="tui__h1"># bebendesign.com, measured</div>
-
-                    <div class="tui__h2">## site</div>
-                    <div class="tui__metrics">
-                    <div class="tui__metric"><span class="tui__metric-key">pages</span><span>48</span></div>
-                    <div class="tui__metric"><span class="tui__metric-key">internal_links</span><span>1350 checked, 0 broken</span></div>
-                    <div class="tui__metric"><span class="tui__metric-key">css_and_js</span><span>185 KB, uncompressed</span></div>
-                    <div class="tui__metric"><span class="tui__metric-key">javascript_deps</span><span>0</span></div>
-                    <div class="tui__metric"><span class="tui__metric-key">analytics_scripts</span><span>1</span></div>
-                    <div class="tui__metric"><span class="tui__metric-key">cookie_access_sources</span><span>1</span></div>
-                    </div>
-
-                    <div class="tui__h2">## shipped</div>
-                    <ul class="tui__log">
-                    <li class="tui__line"><span class="tui__check">- [x]</span> 7 tools that run in the browser. Nothing you paste leaves the tab.</li>
-                    <li class="tui__line"><span class="tui__check">- [x]</span> 23 games at one address, installable, playable in airplane mode.</li>
-                    <li class="tui__line"><span class="tui__check">- [x]</span> 3 client projects, each live at its own address.</li>
-                    <li class="tui__line"><span class="tui__check">- [x]</span> 10 blog posts: five for buyers, five build notes.</li>
-                    <li class="tui__line"><span class="tui__check">- [x]</span> 1 person doing the design, the code and the writing.</li>
-                    </ul>
-                    <!-- status:end -->
-                    </div>
-                </div>
-                <p>These are static source measurements, not visitor counts. <a href="https://github.com/luishowin/beben.design/blob/main/scripts/build_status.py">See how they're counted.</a></p>
-            </details>
             <div class="footer-meta">
                 <p>© 2027 Beben Design</p>
                 <a href="/privacy/">Privacy</a>

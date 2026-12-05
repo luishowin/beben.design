@@ -1,17 +1,5 @@
 #!/usr/bin/env python3
-"""Build report generator for the bebendesign.com homepage.
-
-The homepage carries a terminal panel of figures about the site itself. It
-used to pulse a green "live" dot over four metrics that random-walked in
-JavaScript and ten invented activity lines. None of it was real, which is a
-strange thing to put next to case studies whose whole claim is that every
-number in them was re-run from source.
-
-This script measures the figures instead, and writes them into the panel
-between the markers in docs/index.html:
-
-    <!-- status:start (managed by scripts/build_status.py) -->
-    <!-- status:end -->
+"""Report static source measurements for bebendesign.com.
 
 What is measured, and how:
 
@@ -39,20 +27,14 @@ mock of somebody else's site and says nothing about how this one is built.
 They stay in the page and link counts, because they are pages and their
 links do have to resolve.
 
-The date stamp moves only when a figure moves. Regenerating on an unchanged
-tree rewrites nothing, so this behaves like the other two generators:
-
-    python3 scripts/build_status.py
-
 Usage:
-    python3 scripts/build_status.py            write the block
-    python3 scripts/build_status.py --check    report only, exit 1 if stale
+    python3 scripts/build_status.py            report measurements
+    python3 scripts/build_status.py --check    exit 1 if internal links are broken
 """
 
 import re
 import sys
 import urllib.parse
-from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -60,10 +42,6 @@ DOCS = ROOT / "docs"
 HOME = DOCS / "index.html"
 POSTS = ROOT / "content" / "blog"
 REGISTRY = ROOT / "content" / "tools.json"
-
-START = "<!-- status:start (managed by scripts/build_status.py) -->"
-END = "<!-- status:end -->"
-INDENT = " " * 20
 
 # The arcade is a separate sub-app with its own shell, service worker and
 # fonts. It is counted as one product below, not as thirteen pages.
@@ -272,72 +250,8 @@ def count_posts():
     return len(list(POSTS.glob("*.md")))
 
 
-# ── RENDER ────────────────────────────────────────────────────────────
-
 def kb(n):
     return f"{round(n / 1024)} KB"
-
-
-def plural(n, one, many):
-    return one if n == 1 else many
-
-
-def metric(key, value):
-    return (f'{INDENT}<div class="tui__metric">'
-            f'<span class="tui__metric-key">{key}</span>'
-            f'<span>{value}</span></div>')
-
-
-def line(text):
-    return (f'{INDENT}<li class="tui__line">'
-            f'<span class="tui__check">- [x]</span> {text}</li>')
-
-
-def render(figures):
-    pages = figures["pages"]
-    checked, broken = figures["links"]
-    weight, _ = figures["weight"]
-    deps, _ = figures["deps"]
-    trackers, _ = figures["analytics"]
-    cookies, _ = figures["cookies"]
-    tools = figures["tools"]
-    games = figures["games"]
-    projects = figures["client_projects"]
-    posts = figures["posts"]
-
-    metrics = [
-        metric("pages", pages),
-        metric("internal_links", f"{checked} checked, {broken} broken"),
-        metric("css_and_js", f"{kb(weight)}, uncompressed"),
-        metric("javascript_deps", deps),
-        metric("analytics_scripts", trackers),
-        metric("cookie_access_sources", cookies),
-    ]
-    shipped = [
-        line(f"{tools} tools that run in the browser. Nothing you paste leaves the tab."),
-        line(f"{games} games at one address, installable, playable in airplane mode."),
-        line(f"{projects} client {plural(projects, 'project', 'projects')}, each live "
-             "at its own address."),
-        # "Blog", not "Journal". The rename is brief v2 phase 7 and has not
-        # happened: the nav, the page title and the URL all still say blog.
-        line(f"{posts} blog {plural(posts, 'post', 'posts')}: five for buyers, "
-             "five build notes."),
-        line("1 person doing the design, the code and the writing."),
-    ]
-
-    return "\n".join([
-        f'{INDENT}<div class="tui__h1"># bebendesign.com, measured</div>',
-        "",
-        f'{INDENT}<div class="tui__h2">## site</div>',
-        f'{INDENT}<div class="tui__metrics">',
-        *metrics,
-        f'{INDENT}</div>',
-        "",
-        f'{INDENT}<div class="tui__h2">## shipped</div>',
-        f'{INDENT}<ul class="tui__log">',
-        *shipped,
-        f'{INDENT}</ul>',
-    ])
 
 
 def measure():
@@ -371,48 +285,14 @@ def report(figures):
           f"client projects {figures['client_projects']}, posts {figures['posts']}")
 
 
-def stamp_of(markup):
-    m = re.search(r'<span class="tui__stamp">measured ([^<]+)</span>', markup)
-    return m.group(1) if m else None
-
-
 def main():
-    check_only = "--check" in sys.argv
-
-    markup = HOME.read_text(encoding="utf-8")
-    if START not in markup or END not in markup:
-        sys.exit(f"docs/index.html: missing the markers {START!r} and {END!r}.")
-
     print("Measuring the site...")
     figures = measure()
     report(figures)
 
-    block = render(figures)
-    pattern = re.escape(START) + r".*?" + re.escape(END)
-    current = re.search(pattern, markup, re.DOTALL).group(0)
-    body = START + "\n" + block + "\n" + INDENT + END
-
-    if current == body:
-        print("\nUnchanged. The stamp keeps its date.")
-        return 0
-
-    # A figure moved, so the panel is being measured again today. Nothing
-    # else in the file may move: the stamp lives outside the markers.
-    today = date.today().strftime("%-d %b %Y")
-    was = stamp_of(markup)
-    if check_only:
-        print(f"\nSTALE: the block differs from the measurements"
-              + (f" (stamped {was})" if was else ""))
+    _, broken = figures["links"]
+    if "--check" in sys.argv and broken:
         return 1
-
-    markup = re.sub(pattern, lambda _: body, markup, flags=re.DOTALL)
-    if was is None:
-        warn("no tui__stamp span on the homepage, so no date was written")
-    else:
-        markup = markup.replace(f'<span class="tui__stamp">measured {was}</span>',
-                                f'<span class="tui__stamp">measured {today}</span>')
-    HOME.write_text(markup, encoding="utf-8", newline="\n")
-    print(f"\nwrote docs/index.html (stamp {was} -> {today})")
     return 0
 
 

@@ -54,8 +54,8 @@ handles when updating domain references.
 ### Analytics checks
 
 Run `node scripts/test_analytics.mjs` for the dependency-free, mocked consent
-tests. Run `python3 scripts/build_status.py --check` to verify the published
-measurement panel is current, and `python3 scripts/check_facts.py` to check
+tests. Run `python3 scripts/build_status.py --check` to report site measurements
+and check for broken internal links, and `python3 scripts/check_facts.py` to check
 shared facts. The static analytics/cookie-access figures describe source
 integrations, not visitor counts or the number of cookies Google sets.
 Live collection must be checked in GA4 Realtime after deploying and accepting
