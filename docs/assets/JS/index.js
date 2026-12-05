@@ -9,21 +9,22 @@ document.documentElement.classList.add('js');
     'use strict';
 
     // ── 1. THEME ─────────────────────────────────────────────────
-    // Restore the saved preference before paint. A new visitor gets the
-    // house default, dark, rather than following the OS setting; the
-    // toggle writes an explicit choice, so light stays available.
+    // The page declares its default; a saved choice takes precedence.
     const html = document.documentElement;
     let savedTheme = null;
     try { savedTheme = localStorage.getItem('beben-theme'); } catch (e) { /* site data blocked */ }
-    const initialTheme = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'dark';
+    const defaultTheme = html.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    const initialTheme = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : defaultTheme;
     html.setAttribute('data-theme', initialTheme);
 
     const themeToggle = document.getElementById('theme-toggle');
+    const themeColor = document.querySelector('meta[name="theme-color"][data-light][data-dark]');
 
     // The LIGHT/DARK strings both live in the pill markup and crossfade
     // via CSS, so JS only keeps the accessible name in sync. It never
     // rewrites the visible text (that would fight the transition).
     function reflectTheme(theme) {
+        if (themeColor) themeColor.content = themeColor.dataset[theme];
         if (themeToggle) {
             themeToggle.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
             themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');

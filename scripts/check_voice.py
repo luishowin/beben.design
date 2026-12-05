@@ -17,6 +17,7 @@ Zones. Each page is assigned one, and the zone decides how first person is
 treated:
 
   selling     first person singular is the house voice. No we/our/us.
+  studio      2027 voice: "we" for Beben and "I" for Luis personally.
   ui          first person singular is allowed. Forms, errors, 404.
   case-study  first person singular is correct. A judgment call needs an owner.
   about       first person singular. The About page and credits.
@@ -40,6 +41,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 
 SELLING = "selling"
+STUDIO = "studio"
 ABOUT = "about"
 UI = "ui"
 CASE_STUDY = "case-study"
@@ -48,7 +50,7 @@ SPRITE = "sprite"
 
 # Zone by path prefix, longest prefix wins.
 ZONES = {
-    "index.html": SELLING,
+    "index.html": STUDIO,
     "services/": SELLING,
     "new-home/": SELLING,
     # Brief v2 1.1: the one zone where the studio may describe itself. The
@@ -227,7 +229,7 @@ def check_html(path, show_allowed):
             if FIRST_SINGULAR.search(flat) or PLURAL.search(flat):
                 fails.append((where, line, "first person in legal zone (name the party)", flat))
         else:
-            if PLURAL.search(flat) and not is_proper_name(flat):
+            if zone != STUDIO and PLURAL.search(flat) and not is_proper_name(flat):
                 fails.append((where, line, f"plural first person in {zone} zone", flat))
             if THE_STUDIO.search(flat):
                 fails.append((where, line, "uses 'the studio' instead of I", flat))
