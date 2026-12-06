@@ -1,5 +1,26 @@
 # Site revision, state of play
 
+## 2027 website refresh
+
+- The homepage is the source for the studio navigation and footer. Edit
+  page bodies under `content/site/`, Journal posts in `content/blog/`, and
+  offline tool sources under `content/tools/`. Refresh the published HTML
+  with `python3 scripts/build_site.py`, `python3 scripts/build_blog.py`, and
+  `python3 scripts/build_tools.py`. The outputs are static under `docs/`.
+- Foundation starts at $250 / KSh 32,750, Studio at $580 / KSh 75,980, and
+  Signature at $1,600 / KSh 209,600. The proposal sets the project-hour
+  cap; exact caps have not been supplied. Ongoing support starts at
+  $50, $150 and $600 per month.
+- The portfolio includes four projects with scope details available in the
+  brief or repository. Add the remaining projects when their descriptions,
+  deliverables and imagery are available. For Nanyuki, the site describes
+  direct contact with the property pending confirmation of the booking flow.
+- **Luis — Sprite follow-up:** refresh the character's look, chat UI and
+  source material in the Sprite repo. Both the offline replies and
+  `docs/sprite.md` refer pricing queries to Services & Pricing for now.
+  Redeploy `cloudflare-worker/sprite-proxy.js` separately to update the
+  deployed guide's list of top-level pages.
+
 ## Domain migration and consent-based analytics
 
 GitHub Pages now has `bebendesign.com` in both `CNAME` files. The owner has

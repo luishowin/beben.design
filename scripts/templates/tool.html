@@ -1,11 +1,11 @@
 {{GENERATED_COMMENT}}
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#141414">
+    <meta name="theme-color" content="#f7f4f0">
 
     <title>{{META_TITLE}}</title>
     <meta name="description" content="{{META_DESCRIPTION}}">
@@ -29,15 +29,11 @@
 
     <!-- Progressive enhancement only. Offline the system stack below takes over. -->
     <script>
-        /* Apply the stored theme before first paint. A new visitor gets the
-           house default, dark; a saved choice always wins. The hardcoded
-           data-theme="dark" on <html> gives no-JS visitors the same, and the
-           inline toggle at the end of body re-applies the choice. Guarded:
-           reading storage throws when site data is blocked. */
+        /* A saved choice beats the light default. Keep the default if storage is blocked. */
         (function () {
             try {
                 var t = localStorage.getItem('beben-theme');
-                if (t !== 'light' && t !== 'dark') t = 'dark';
+                if (t !== 'light' && t !== 'dark') t = 'light';
                 document.documentElement.setAttribute('data-theme', t);
             } catch (e) { /* keep the default */ }
         })();
@@ -48,33 +44,34 @@
     <style>
         /* ════════════════════════════════════════════════════════════
            SHARED TOOL SHELL - scripts/templates/tool.html
-           Tokens mirror docs/assets/css/index.css. Tool pages are
-           deliberately standalone: no index.css, no sprite, nothing
-           outside this file, so a downloaded copy runs forever.
+           Tool pages keep their styles and runtime inline so a downloaded
+           copy works offline with system-font fallbacks.
         ════════════════════════════════════════════════════════════ */
         :root[data-theme="light"] {
-            --bg:           #f5f5f5;
-            --bg-soft:      #efefef;
+            color-scheme: light;
+            --bg:           #f7f4f0;
+            --bg-soft:      #efebe4;
             --text:         #141414;
-            --accent:       #E20531;
+            --accent:       #806200;
             --yellow:       #FFC710;
             --muted:        rgba(20, 20, 20, 0.62);
             --border:       #141414;
             --rule:         rgba(20, 20, 20, 0.18);
             --dot:          rgba(20, 20, 20, 0.09);
-            --card-bg:      #f5f5f5;
-            --input-bg:     #ececec;
+            --card-bg:      #f7f4f0;
+            --input-bg:     #efebe4;
             --input-border: rgba(20, 20, 20, 0.28);
-            --nav-bg:       rgba(20, 20, 20, 0.7);
-            --nav-text:     #F7F4F3;
+            --nav-bg:       rgba(247, 244, 240, 0.94);
+            --nav-text:     #141414;
             --on-accent:    #F7F4F3;
         }
 
         :root[data-theme="dark"] {
-            --bg:           #141414;
-            --bg-soft:      #1C1C1C;
+            color-scheme: dark;
+            --bg:           #000;
+            --bg-soft:      #10100f;
             --text:         #F7F4F3;
-            --accent:       #E20531;
+            --accent:       #ffc710;
             --yellow:       #FFC710;
             --muted:        rgba(247, 244, 243, 0.62);
             --border:       #F7F4F3;
@@ -83,14 +80,15 @@
             --card-bg:      #1C1C1C;
             --input-bg:     #242424;
             --input-border: rgba(247, 244, 243, 0.24);
-            --nav-bg:       rgba(20, 20, 20, 0.7);
+            --nav-bg:       rgba(0, 0, 0, 0.86);
             --nav-text:     #F7F4F3;
-            --on-accent:    #F7F4F3;
+            --on-accent:    #141414;
         }
 
         :root {
             --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace;
             --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --font-title: 'Old Standard TT', Georgia, serif;
         }
 
         /* ── RESET ─────────────────────────────────────────────────── */
@@ -101,8 +99,6 @@
         body {
             font-family: var(--font-mono);
             background-color: var(--bg);
-            background-image: radial-gradient(var(--dot) 1px, transparent 0);
-            background-size: 24px 24px;
             color: var(--text);
             line-height: 1.6;
             min-height: 100vh;
@@ -306,20 +302,16 @@
         }
 
         .info-col h1 {
-            font-family: var(--font-mono);
-            font-size: clamp(1.8rem, 4vw, 2.8rem);
-            font-weight: 700;
-            line-height: 0.95;
-            letter-spacing: -0.04em;
-            text-transform: uppercase;
+            font-family: var(--font-title);
+            font-size: clamp(2.1rem, 4vw, 3.4rem);
+            font-weight: 400;
+            line-height: 1.04;
+            letter-spacing: -0.025em;
             margin-bottom: 1.5rem;
         }
 
         .highlight-box {
-            background: var(--accent);
-            color: var(--on-accent);
-            padding: 0 0.12em;
-            display: inline-block;
+            color: var(--text);
         }
 
         .info-col .description {
@@ -663,6 +655,7 @@
             }
 
             .tool-col { padding: 2rem 0 0; }
+            .tool-col :is(input:not([type="range"]), select, textarea) { font-size: 1rem; }
 
             nav { padding: 1rem 1.2rem; }
             footer { padding: 1.5rem 1.2rem; }
@@ -781,17 +774,16 @@
         <p class="description">{{LEAD}}</p>
 
         <div class="output-specs">
-            <h2>// Expected Output</h2>
+            <h2>Expected output</h2>
 {{SPECS_HTML}}
         </div>
 
         <div class="cta-block">
             <p>
-                Part of Labs, built with the same logic as every client
-                project: fast, focused, and free.
+                A free Beben Labs tool. Work in this tab or download a copy to use offline.
             </p>
             <a href="https://bebendesign.com/labs/" class="cta-link">
-                MORE LABS AT BEBEN.DESIGN &nearr;
+                Explore Beben Labs &nearr;
             </a>
         </div>
 
@@ -809,9 +801,9 @@
     <div class="footer-container">
         <p class="footer-brand">
             A free tool by <a href="https://bebendesign.com">Beben Design</a>,
-            a design-led digital product studio in Nairobi. Designed and built by Luis Howin Maina.
+            an independent creative and technology studio in Nairobi.
         </p>
-        <span class="footer-right">&copy; BEBEN DESIGN | ALL RIGHTS RESERVED</span>
+        <a class="footer-right" href="https://bebendesign.com/credits/">Credits &amp; licences</a>
     </div>
 </footer>
 
@@ -836,6 +828,7 @@ var Tool = (function () {
 
     function applyTheme(mode) {
         root.setAttribute('data-theme', mode);
+        document.querySelector('meta[name="theme-color"]').content = mode === 'dark' ? '#000000' : '#f7f4f0';
         toggle.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
         toggle.setAttribute('aria-label',
             mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
@@ -843,8 +836,7 @@ var Tool = (function () {
 
     var stored = null;
     try { stored = localStorage.getItem('beben-theme'); } catch (e) { /* private mode */ }
-    /* No saved choice means the house default, dark. */
-    applyTheme(stored === 'dark' || stored === 'light' ? stored : 'dark');
+    applyTheme(stored === 'dark' ? 'dark' : 'light');
 
     toggle.addEventListener('click', function () {
         var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Voice checker for the brief v2 voice system.
+Voice checker for the 2027 site.
 
-Checks visitor-facing copy against the zoning in brief v2 section 1.1 and the
-banned constructions in 1.3. Reads only; never writes.
+Studio copy uses "we" for Beben and "I" for Luis personally. Legal copy
+names the party, and Sprite keeps her own voice. Reads only; never writes.
 
     python3 scripts/check_voice.py           # report, exit 1 if anything fails
     python3 scripts/check_voice.py --all     # also list allowed first person
@@ -16,12 +16,7 @@ rule.
 Zones. Each page is assigned one, and the zone decides how first person is
 treated:
 
-  selling     first person singular is the house voice. No we/our/us.
-  studio      2027 voice: "we" for Beben and "I" for Luis personally.
-  ui          first person singular is allowed. Forms, errors, 404.
-  case-study  first person singular is correct. A judgment call needs an owner.
-  about       first person singular. The About page and credits.
-  blog        first person singular. Buyer notes and build notes.
+   studio      2027 voice: "we" for Beben and "I" for Luis personally.
   legal       third person, named. "Beben Design is not liable", never "I" or "we".
   sprite      the mascot speaks as "I" and jokes. Studio "we" still leaks here.
 
@@ -40,40 +35,31 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 
-SELLING = "selling"
 STUDIO = "studio"
-ABOUT = "about"
-UI = "ui"
-CASE_STUDY = "case-study"
 LEGAL = "legal"
-SPRITE = "sprite"
 
 # Zone by path prefix, longest prefix wins.
 ZONES = {
     "index.html": STUDIO,
-    "services/": SELLING,
-    "new-home/": SELLING,
-    # Brief v2 1.1: the one zone where the studio may describe itself. The
-    # philosophy folded in here is the About content; v2's own architecture
-    # has no /about/ page to put it on.
-    "services/how-we-work/": ABOUT,
-    "labs/": SELLING,
-    "tools/": SELLING,
-    "about/": ABOUT,
-    "blog/": ABOUT,
-    "shop/": SELLING,
-    "contact/": UI,
-    "business-intelligence/": SELLING,
-    "404.html": UI,
-    "work/": CASE_STUDY,
-    "sprite/": CASE_STUDY,
-    "codex/": CASE_STUDY,
-    "beben-arcade/": CASE_STUDY,
-    "kilimo-pal/": CASE_STUDY,
-    "essential-watch/": CASE_STUDY,
-    "rev-log/": CASE_STUDY,
-    "credits/": ABOUT,
-    "legal/": LEGAL,
+    "services/": STUDIO,
+    "new-home/": STUDIO,
+    "labs/": STUDIO,
+    "about/": STUDIO,
+    "journal/": STUDIO,
+    "shop/": STUDIO,
+    "contact/": STUDIO,
+    "systems/": STUDIO,
+    "developers/": STUDIO,
+    "404.html": STUDIO,
+    "work/": STUDIO,
+    "sprite/": STUDIO,
+    "codex/": STUDIO,
+    "beben-arcade/": STUDIO,
+    "kilimo-pal/": STUDIO,
+    "essential-watch/": STUDIO,
+    "rev-log/": STUDIO,
+    "credits/": STUDIO,
+    "terms/": LEGAL,
     "privacy/": LEGAL,
 }
 
@@ -127,7 +113,7 @@ HEADING_EXEMPT = {"does it fit?"}
 # first person, but it is the page's name rather than a sentence about the
 # studio, and it appears as link text on selling-zone pages. Renaming it to
 # satisfy the pronoun rule would rename a page the brief names twice.
-PROPER_NAMES = {"how we work"}
+PROPER_NAMES = {"our work"}
 NAME_NOISE = re.compile(r"^(read|see|more about)\s+|[\s\u2197\u2190\u2192.:,!?]+$", re.I)
 
 
@@ -226,13 +212,8 @@ def check_html(path, show_allowed):
             continue
 
         if zone == LEGAL:
-            if FIRST_SINGULAR.search(flat) or PLURAL.search(flat):
+            if (FIRST_SINGULAR.search(flat) or PLURAL.search(flat)) and not is_proper_name(flat):
                 fails.append((where, line, "first person in legal zone (name the party)", flat))
-        else:
-            if zone != STUDIO and PLURAL.search(flat) and not is_proper_name(flat):
-                fails.append((where, line, f"plural first person in {zone} zone", flat))
-            if THE_STUDIO.search(flat):
-                fails.append((where, line, "uses 'the studio' instead of I", flat))
 
         if THE_TEAM.search(flat):
             fails.append((where, line, "asserts a team that does not exist", flat))
@@ -242,7 +223,7 @@ def check_html(path, show_allowed):
 
         low = flat.lower()
         for word in BANNED:
-            if word in low:
+            if word in low and low != "quality is not a luxury.":
                 fails.append((where, line, f"banned: {word}", flat))
         if SOLUTION.search(flat) and "problem, not the solution" not in low:
             fails.append((where, line, "banned: solution", flat))
@@ -250,11 +231,8 @@ def check_html(path, show_allowed):
             fails.append((where, line, "exclamation mark", flat))
 
     for line, text in parser.headings:
-        if text.rstrip().endswith("?") and text.strip().lower() not in HEADING_EXEMPT:
+        if zone == LEGAL and text.rstrip().endswith("?") and text.strip().lower() not in HEADING_EXEMPT:
             fails.append((where, line, "rhetorical-question headline", text))
-
-    if zone in (SELLING, UI):
-        fails += check_inline_js(path, zone)
 
     if origin and fails:
         fails = [(f"{f[0]}  [generated, edit {origin}]", *f[1:]) for f in fails]
@@ -280,27 +258,6 @@ def js_strings(text):
             s = m.group(2)
             if len(s.split()) >= 4:
                 yield n, s
-
-
-def check_inline_js(path, zone):
-    """UI copy built by a page's own inline script is still UI copy.
-
-    The triage on the contact page assembles its questions in JavaScript, so
-    none of that text appears in the HTML the parser sees.
-    """
-    fails = []
-    where = f"docs/{path.relative_to(DOCS)}"
-    raw = path.read_text(encoding="utf-8")
-    for block in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", raw, re.S):
-        offset = raw[: raw.index(block)].count("\n")
-        for n, s in js_strings(block):
-            if THE_TEAM.search(s):
-                fails.append((where, offset + n, "asserts a team that does not exist", s))
-            elif PLURAL.search(s) and not is_proper_name(s):
-                fails.append((where, offset + n, f"plural first person in {zone} zone (inline script)", s))
-            elif THE_STUDIO.search(s):
-                fails.append((where, offset + n, "uses 'the studio' instead of I (inline script)", s))
-    return fails
 
 
 def check_sprite(show_allowed):

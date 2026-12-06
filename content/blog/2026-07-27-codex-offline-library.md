@@ -24,7 +24,7 @@ That choice does most of the work. Any SQLite binding in any language can open o
 
 It splits into two files. `codex.db` holds documents, lead text, redirects, the link-derived neighbours, and a quick title index. It is self-sufficient: copy that one file to a stick and it works. `codex-deep.db` holds the full-body index and an embedding table, and is attached only if it happens to be there.
 
-The same instinct is behind the [QR generator](/blog/tools-you-can-own/) and [Beben Arcade](/blog/beben-arcade-offline/). A format you can read without the tool that wrote it cannot be taken away from you later.
+The same instinct is behind the [QR generator](/journal/tools-you-can-own/) and [Beben Arcade](/journal/beben-arcade-offline/). A format you can read without the tool that wrote it cannot be taken away from you later.
 
 ## Why not just use the archives
 
@@ -108,6 +108,6 @@ The first is the format position. Rebuilding into plain SQLite rather than a cle
 
 The second is writing the measurement next to the decision. Every rule above looks arbitrary until you know the number behind it, and a rule whose reason has been forgotten is a rule the next person deletes. The comments in this codebase are mostly not explaining what the code does. They are explaining what I tried first and what it cost.
 
-Both are the same habit as the [arcade's cache rule](/blog/beben-arcade-offline/) and the [QR generator's one-file constraint](/blog/tools-you-can-own/): find the thing that will silently rot if nobody remembers it, and write it down where it cannot be missed.
+Both are the same habit as the [arcade's cache rule](/journal/beben-arcade-offline/) and the [QR generator's one-file constraint](/journal/tools-you-can-own/): find the thing that will silently rot if nobody remembers it, and write it down where it cannot be missed.
 
 If your business runs on knowledge trapped in a format that cannot answer questions, that is fixable, and it is the kind of work I enjoy. [Talk to me](/contact/).

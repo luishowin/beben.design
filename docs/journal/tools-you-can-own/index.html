@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<!-- Generated from content/blog/2026-07-14-tools-you-can-own.md. Edit the source and rebuild. -->
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f7f4f0" data-light="#f7f4f0" data-dark="#000000">
+    <title>A tool you can download and own — Beben Design</title>
+    <meta name="description" content="My QR code generator is one HTML file that works offline forever. The engineering and the ethics of building tools people can take with them.">
+    <link rel="canonical" href="https://bebendesign.com/journal/tools-you-can-own/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Beben Design">
+    <meta property="og:title" content="A tool you can download and own — Beben Design">
+    <meta property="og:description" content="My QR code generator is one HTML file that works offline forever. The engineering and the ethics of building tools people can take with them.">
+    <meta property="og:url" content="https://bebendesign.com/journal/tools-you-can-own/">
+    <meta property="og:image" content="https://bebendesign.com/assets/images/blog/tools-you-can-own/hero.svg">
+    <meta property="og:image:alt" content="A QR code pattern with a download arrow beside it">
+    <meta name="twitter:card" content="summary_large_image">
+    <script>
+        try {
+            if (localStorage.getItem('beben-theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                const themeColor = document.querySelector('meta[name="theme-color"]');
+                themeColor.content = themeColor.dataset.dark;
+            }
+        } catch (error) { /* Keep the default when storage is blocked. */ }
+    </script>
+    <link rel="preload" as="font" href="/assets/fonts/cormorant-garamond-500.woff2" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css">
+    <link rel="stylesheet" href="/assets/css/index.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/sprite.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/home.css?v=9.0">
+    <link rel="icon" href="/assets/icons/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css?v=9.0">
+    <link rel="alternate" type="application/rss+xml" title="Beben Design Journal" href="/journal/feed.xml">
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "A tool you can download and own",
+    "description": "My QR code generator is one HTML file that works offline forever. The engineering and the ethics of building tools people can take with them.",
+    "datePublished": "2026-07-14",
+    "url": "https://bebendesign.com/journal/tools-you-can-own/",
+    "author": {
+        "@type": "Person",
+        "name": "Luis"
+    },
+    "publisher": {
+        "@type": "Organization",
+        "name": "Beben Design",
+        "url": "https://bebendesign.com/"
+    },
+    "image": "https://bebendesign.com/assets/images/blog/tools-you-can-own/hero.svg"
+}
+    </script>
+</head>
+<body class="home-page site-page" id="top">
+    <a class="home-skip" href="#main-content">Skip to content</a>
+    <header class="home-header">
+        <nav class="home-nav" aria-label="Main navigation">
+            <a href="/" class="home-logo" aria-label="Beben Design, home">
+                <svg width="38" height="20" viewBox="0 0 226 118" aria-hidden="true">
+                    <path fill="#FFC710" fill-rule="evenodd" d="M106 14.65V117.2H0V0h92.75ZM36.31 78.57a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM36.31 30.84a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM225.39 14.65V117.2H119.38V0h92.75ZM155.43 38a3.85 3.85 0 0 0-3.85 3.86v33.48a3.85 3.85 0 1 0 7.71 0V41.86a3.85 3.85 0 0 0-3.86-3.86Z"/>
+                </svg>
+                <span>Beben Design</span>
+            </a>
+            <ul class="home-nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/work/">Work</a></li>
+                <li><a href="/services/">Services</a></li>
+                <li><a href="/systems/">Systems</a></li>
+                <li><a href="/about/">About</a></li>
+                <li><a href="/journal/" aria-current="page">Journal</a></li>
+            </ul>
+            <a href="/contact/" class="home-button home-nav-contact home-nav-fill" data-label="Let's talk ↗"><span>Let's talk <span aria-hidden="true">↗</span></span></a>
+            <details class="home-menu">
+                <summary class="home-button home-nav-fill" data-label="Menu +"><span>Menu <span class="home-menu-icon" aria-hidden="true"></span></span></summary>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/work/">Work</a></li>
+                    <li><a href="/services/">Services</a></li>
+                    <li><a href="/systems/">Business systems</a></li>
+                    <li><a href="/about/">About</a></li>
+                    <li><a href="/journal/" aria-current="page">Journal</a></li>
+                    <li><a href="/contact/">Let's talk <span aria-hidden="true">↗</span></a></li>
+                </ul>
+            </details>
+        </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+        <section class="site-hero">
+            <div class="home-wrap">
+                <a class="home-link" href="/journal/#build-notes">← Journal</a>
+                <p class="home-label">Build notes</p>
+                <h1>A tool you can download and own</h1>
+                <p>My QR code generator is one HTML file that works offline forever. The engineering and the ethics of building tools people can take with them.</p>
+                <div class="site-meta"><time datetime="2026-07-14">14 July 2026</time><span>Luis</span><span>4 min read</span></div>
+                <figure class="site-media"><img src="/assets/images/blog/tools-you-can-own/hero.svg" alt="A QR code pattern with a download arrow beside it" width="1200" height="630"></figure>
+            </div>
+        </section>
+        <section class="site-band">
+            <div class="home-wrap">
+                <div class="site-prose site-copy">
+                    <p>The first free tool on this site is a QR code generator. Paste a URL, some text, a phone number, and it draws a clean, scannable code you can export as a crisp vector SVG. No watermark, no sign-up, no limits.</p>
+                    <p>None of that is the interesting part. The interesting part is that the whole tool is one HTML file, and I tell people to download it.</p>
+                    <h2>The disappearing free tool</h2>
+                    <p>Everyone has lived this story. You find a free converter or generator, it works, you bookmark it. A year later the bookmark leads to a pricing page, or a login wall, or a domain squatter. The tool did not break. Its business model did.</p>
+                    <p>Web tools rot for a reason: as long as the tool runs on someone's server, it inherits that server's costs, and eventually those costs go looking for you. The watermark, the account requirement, the daily limit, the newsletter popup: each one is a server bill wearing a costume.</p>
+                    <p>So the design brief for my generator was not make a QR tool. It was make a QR tool that cannot rot. That single requirement made most of the architecture decisions for me.</p>
+                    <h2>One file, no server, nothing phoning home</h2>
+                    <p>The generator is a single self-contained HTML file: markup, styles, the QR encoding logic, all of it inline, no external requests. It runs entirely in your browser. Save the page to your laptop and it will work on a plane, in a village with no signal, and in ten years, exactly as it does today on this domain.</p>
+                    <p>That construction has a privacy property that no policy document can match: your data never leaves the browser because there is nowhere for it to go. When a tool has no server, you do not have to trust it, and the distinction matters. A privacy policy is a promise; an offline file is a fact. Nothing you encode, URLs, contact details, Wi-Fi credentials, is visible to me or anyone else, and this is verifiable by anyone who opens the file and reads it.</p>
+                    <p>There is a quieter benefit too. A tool with no backend has no uptime, no maintenance burden, no monthly bill nagging its owner to monetise it. The usual pressures that turn free tools hostile simply have no purchase on it.</p>
+                    <h2>Small decisions that respect the person using it</h2>
+                    <p>A few choices inside the tool, and why they were made:</p>
+                    <ul>
+                    <li><strong>SVG as the primary export.</strong> A QR code is geometry, not a picture, so it should ship as geometry. Vector output means the same file is right at business-card size and on the side of a building, with no anti-aliased mush in between.</li>
+                    <li><strong>Error correction you can actually choose.</strong> QR codes carry adjustable redundancy, and the tool exposes it plainly, with one line of honest advice: pick the highest level if you plan to overlay a logo. Most tools hide this to seem simpler and quietly pick a poor default.</li>
+                    <li><strong>No watermark, at all.</strong> A watermark on a QR code is worse than branding, it is added visual noise inside a machine-readable image. Removing it is not generosity, it is correctness.</li>
+                    </ul>
+                    <h2>Why I give tools away</h2>
+                    <p>Beben Design sells design and engineering work. Giving away a genuinely finished tool is not charity either, it is the most honest portfolio piece I can publish.</p>
+                    <p>A case study says trust me, it went well. A tool you can download, inspect, and keep is different: it demonstrates positions I hold about software, that things should work offline, respect the person using them, and not decay into upsell machines, in a form you can test yourself. Anyone can evaluate my work by using it, with no meeting and no deck.</p>
+                    <p>And the constraint is good practice. Building software that has to survive without a server, without updates, and without me is a sharpening exercise for client work, where longevity and low maintenance are what most businesses actually need but rarely know to ask for.</p>
+                    <h2>Own your tools</h2>
+                    <p>The generator is free to use at <a href="/labs/">the Labs page</a>, and the whole point is that you do not have to keep coming back: download it, keep it, share the file itself if you like. More tools built on the same principle are on the way.</p>
+                    <p>If your business depends on a workflow of rented web tools that keep sprouting login walls, that is fixable. Building small, durable, offline-capable tools is exactly the kind of work I enjoy, <a href="/contact/">talk to me</a>.</p>
+                </div>
+                    <ul class="site-meta" aria-label="Topics"><li>tools</li><li>privacy</li><li>design</li></ul>
+            </div>
+        </section>
+        <section class="site-band site-band--soft">
+            <div class="home-wrap">
+                <h2>More from the Journal.</h2>
+                <ul class="site-list">
+                    <li><a class="home-link" href="/journal/rev-log-format-first/">Newer: Rev Log - why the data format is the product <span aria-hidden="true">↗</span></a></li>
+                    <li><a class="home-link" href="/journal/#build-notes">See all build notes <span aria-hidden="true">↗</span></a></li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer class="home-footer">
+        <div class="home-wrap">
+            <div class="home-footer-grid">
+                <div class="home-footer-brand">
+                    <p class="home-footer-name">Beben Design.</p>
+                    <p>Independent creative and technology studio.</p>
+                    <p class="home-footer-tagline">Helping good businesses become easier to discover, easier to trust and easier to do business with.</p>
+                    <p>Nairobi, Kenya</p>
+                </div>
+                <div>
+                    <p class="home-label">Studio</p>
+                    <ul>
+                        <li><a href="/work/">Our work</a></li>
+                        <li><a href="/services/">Services</a></li>
+                        <li><a href="/systems/">Business systems</a></li>
+                        <li><a href="/about/">About</a></li>
+                        <li><a href="/journal/">Journal</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="home-label">Explore</p>
+                    <ul>
+                        <li><a href="/labs/">Beben Labs</a></li>
+                        <li><a href="/developers/">For developers</a></li>
+                        <li><a href="https://github.com/luishowin/beben.design">GitHub</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="home-label">Contact</p>
+                    <ul>
+                        <li><a href="mailto:hello.beben.design@gmail.com">hello.beben.design@gmail.com</a></li>
+                        <li><a href="https://wa.me/254114728233">WhatsApp</a></li>
+                        <li><a href="https://www.instagram.com/beben.design/">Instagram</a></li>
+                        <li><a href="https://www.behance.net/beben_design">Behance</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-meta">
+                <p>© 2027 Beben Design</p>
+                <a href="/privacy/">Privacy</a>
+                <a href="/terms/">Website terms</a>
+                <a href="/credits/">Credits</a>
+                <button id="theme-toggle" class="home-footer-theme" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+                    <span class="home-theme-light" aria-hidden="true">☼ Light</span>
+                    <span class="home-theme-dark" aria-hidden="true">☾ Dark</span>
+                </button>
+                <a href="#top">Back to top ↑</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/assets/JS/index.js?v=9.0"></script>
+    <script src="/assets/JS/sprite.js?v=9.0"></script>
+</body>
+</html>

@@ -39,6 +39,7 @@
         "sameAs": ["https://www.instagram.com/beben.design/", "https://www.behance.net/beben_design"]
     }
     </script>
+    <!-- shared head:start -->
     <script>
         try {
             if (localStorage.getItem('beben-theme') === 'dark') {
@@ -50,12 +51,13 @@
     </script>
     <link rel="preload" as="font" href="/assets/fonts/cormorant-garamond-500.woff2" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/fonts/fonts.css">
-    <link rel="stylesheet" href="/assets/css/index.css?v=8.4">
-    <link rel="stylesheet" href="/assets/css/sprite.css?v=8.4">
-    <link rel="stylesheet" href="/assets/css/home.css">
+    <link rel="stylesheet" href="/assets/css/index.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/sprite.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/home.css?v=9.0">
     <link rel="icon" href="/assets/icons/favicon.ico" sizes="any">
     <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <!-- shared head:end -->
 </head>
 <body class="home-page" id="top">
     <a class="home-skip" href="#main-content">Skip to content</a>
@@ -71,9 +73,9 @@
                 <li><a href="/" aria-current="page">Home</a></li>
                 <li><a href="/work/">Work</a></li>
                 <li><a href="/services/">Services</a></li>
-                <li><a href="/business-intelligence/">Systems</a></li>
+                <li><a href="/systems/">Systems</a></li>
                 <li><a href="/about/">About</a></li>
-                <li><a href="/blog/">Journal</a></li>
+                <li><a href="/journal/">Journal</a></li>
             </ul>
             <a href="/contact/" class="home-button home-nav-contact home-nav-fill" data-label="Let's talk ↗"><span>Let's talk <span aria-hidden="true">↗</span></span></a>
             <details class="home-menu">
@@ -82,9 +84,9 @@
                     <li><a href="/" aria-current="page">Home</a></li>
                     <li><a href="/work/">Work</a></li>
                     <li><a href="/services/">Services</a></li>
-                    <li><a href="/business-intelligence/">Business systems</a></li>
+                    <li><a href="/systems/">Business systems</a></li>
                     <li><a href="/about/">About</a></li>
-                    <li><a href="/blog/">Journal</a></li>
+                    <li><a href="/journal/">Journal</a></li>
                     <li><a href="/contact/">Let's talk <span aria-hidden="true">↗</span></a></li>
                 </ul>
             </details>
@@ -112,9 +114,9 @@
             <article class="home-project home-project-featured">
                 <div class="home-project-info" data-reveal>
                     <h3>Nanyuki Country Home</h3>
-                    <p>Photography and a dedicated website help guests picture their stay in Nanyuki. A direct booking system makes it easy to book with the property.</p>
+                    <p>Photography and a dedicated website help guests picture their stay in Nanyuki and get in touch with the property directly.</p>
                     <p class="home-label home-project-tags">Hospitality · Website · Photography</p>
-                    <a class="home-link" href="https://nanyukicountryhome.com/">Visit the Nanyuki Country Home website <span aria-hidden="true">↗</span></a>
+                    <a class="home-link" href="/work/nanyuki-country-home/">Explore the Nanyuki Country Home project <span aria-hidden="true">↗</span></a>
                 </div>
                 <figure class="home-feature">
                     <img class="home-room" src="/assets/images/projects/nanyuki-country-home-cover.webp" alt="The living room at Nanyuki Country Home, with timber beams and doors open to the garden" width="1600" height="900" loading="lazy" decoding="async">
@@ -168,7 +170,7 @@
                     <h3>Frontier Moto</h3>
                     <p>A website for East African riders to find motorcycle guides, browse gear and spare parts, and get workshop support.</p>
                     <p class="home-label home-project-tags">Automotive · Branding · Website</p>
-                    <a class="home-link" href="https://luishowin.github.io/frontier-moto/">Visit the Frontier Moto website <span aria-hidden="true">↗</span></a>
+                    <a class="home-link" href="/work/frontier-moto/">Explore the Frontier Moto project <span aria-hidden="true">↗</span></a>
                 </div>
             </article>
             <a class="home-link home-work-all" href="/work/">Explore all our work <span aria-hidden="true">↗</span></a>
@@ -210,7 +212,7 @@
                         <p>Real photographs of your spaces, products, people and work, with the details that make your business yours.</p>
                     </li>
                 </ul>
-                <p class="home-services-details" data-reveal>We put the right <strong>digital foundations</strong> in place: a domain of your own, professional email, and a business that’s easy to find in search and local listings. When scattered spreadsheets and apps slow you down, we build <strong><a href="/business-intelligence/">business systems</a></strong> that fit the way you work.</p>
+                <p class="home-services-details" data-reveal>We put the right <strong>digital foundations</strong> in place: a domain of your own, professional email, and a business that’s easy to find in search and local listings. When scattered spreadsheets and apps slow you down, we build <strong><a href="/systems/">business systems</a></strong> that fit the way you work.</p>
                 <p class="home-services-note" data-reveal="follow">A good online presence is how people discover you, understand you and decide whether they can trust you. We bring the important pieces together.</p>
                 <a class="home-button" href="/services/">Explore our services <span aria-hidden="true">↗</span></a>
             </div>
@@ -267,18 +269,17 @@
                     <ul>
                         <li><a href="/work/">Our work</a></li>
                         <li><a href="/services/">Services</a></li>
-                        <li><a href="/business-intelligence/">Business systems</a></li>
+                        <li><a href="/systems/">Business systems</a></li>
                         <li><a href="/about/">About</a></li>
-                        <li><a href="/blog/">Journal</a></li>
+                        <li><a href="/journal/">Journal</a></li>
                     </ul>
                 </div>
                 <div>
-                    <p class="home-label">Elsewhere</p>
+                    <p class="home-label">Explore</p>
                     <ul>
                         <li><a href="/labs/">Beben Labs</a></li>
-                        <li><a href="/shop/">Shop</a></li>
+                        <li><a href="/developers/">For developers</a></li>
                         <li><a href="https://github.com/luishowin/beben.design">GitHub</a></li>
-                        <li><a href="/new-home/">Domain move</a></li>
                     </ul>
                 </div>
                 <div>
@@ -294,7 +295,7 @@
             <div class="footer-meta">
                 <p>© 2027 Beben Design</p>
                 <a href="/privacy/">Privacy</a>
-                <a href="/legal/">Legal</a>
+                <a href="/terms/">Website terms</a>
                 <a href="/credits/">Credits</a>
                 <button id="theme-toggle" class="home-footer-theme" type="button" aria-label="Switch to dark mode" aria-pressed="false">
                     <span class="home-theme-light" aria-hidden="true">☼ Light</span>
@@ -305,7 +306,9 @@
         </div>
     </footer>
 
-    <script src="/assets/JS/index.js?v=8.5"></script>
-    <script src="/assets/JS/sprite.js?v=8.4"></script>
+    <!-- shared scripts:start -->
+    <script src="/assets/JS/index.js?v=9.0"></script>
+    <script src="/assets/JS/sprite.js?v=9.0"></script>
+    <!-- shared scripts:end -->
 </body>
 </html>

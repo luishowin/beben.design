@@ -1,0 +1,117 @@
+        <section class="site-hero">
+            <div class="home-wrap">
+                <p class="home-label">Contact</p>
+                <h1>Tell us about your business.</h1>
+                <p>Maybe you're starting something new. Maybe your business has been going for years and could show up better online. Whatever stage you're at, we're happy to begin with a conversation.</p>
+                <div class="site-actions">
+                    <a class="home-button home-button-primary" href="#enquiry">Start an enquiry <span aria-hidden="true">↓</span></a>
+                    <a class="home-link" href="#direct">Email or WhatsApp <span aria-hidden="true">↓</span></a>
+                </div>
+            </div>
+        </section>
+
+        <section class="site-band site-band--soft" id="enquiry" aria-labelledby="enquiry-title">
+            <div class="home-wrap">
+                <p class="home-label">Project enquiry</p>
+                <h2 id="enquiry-title">A little about you.</h2>
+                <p class="site-note">Name, email and a short description are required. Share as much else as you know so far.</p>
+                <form class="enquiry-form site-note" action="https://formspree.io/f/mdaqkooo" method="post" aria-labelledby="enquiry-title">
+                    <input type="hidden" name="_subject" value="New project enquiry from bebendesign.com">
+                    <div hidden><label>Leave this field empty <input name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
+                    <fieldset>
+                        <legend>Your details</legend>
+                        <div class="enquiry-fields enquiry-fields--two">
+                            <div class="enquiry-field"><label for="cf-name">Your name</label><input id="cf-name" name="name" autocomplete="name" required></div>
+                            <div class="enquiry-field"><label for="cf-business">Business or organisation <small>(optional)</small></label><input id="cf-business" name="business" autocomplete="organization"></div>
+                            <div class="enquiry-field"><label for="cf-email">Email address</label><input id="cf-email" name="email" type="email" autocomplete="email" required></div>
+                            <div class="enquiry-field"><label for="cf-phone">Phone or WhatsApp <small>(optional)</small></label><input id="cf-phone" name="phone" type="tel" autocomplete="tel"></div>
+                            <div class="enquiry-field"><label for="cf-location">Business location <small>(optional)</small></label><input id="cf-location" name="location"></div>
+                            <div class="enquiry-field"><label for="cf-website">Website or social page <small>(optional)</small></label><input id="cf-website" name="website" autocomplete="url" inputmode="url"></div>
+                        </div>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Your project</legend>
+                        <div class="enquiry-fields">
+                            <div class="enquiry-field"><label for="cf-message">What are you working on?</label><textarea id="cf-message" name="message" rows="5" aria-describedby="cf-message-hint" required></textarea><small id="cf-message-hint">Tell us a little about your business and what you'd like to improve.</small></div>
+                        </div>
+                    </fieldset>
+                    <fieldset>
+                        <legend>How can we help?</legend>
+                        <p>Select any that apply (optional).</p>
+                        <div class="enquiry-fields enquiry-fields--two">
+                            <label class="enquiry-choice"><input type="checkbox" name="services[]" value="Brand identity"> Brand identity</label>
+                            <label class="enquiry-choice"><input type="checkbox" name="services[]" value="Website"> Website</label>
+                            <label class="enquiry-choice"><input type="checkbox" name="services[]" value="Photography"> Photography</label>
+                            <label class="enquiry-choice"><input type="checkbox" name="services[]" value="Digital business setup"> Digital business setup</label>
+                            <label class="enquiry-choice"><input type="checkbox" name="services[]" value="Website improvements"> Website improvements</label>
+                            <label class="enquiry-choice"><input type="checkbox" name="services[]" value="Custom business systems"> Custom business systems</label>
+                            <label class="enquiry-choice"><input type="checkbox" name="services[]" value="Ongoing support"> Ongoing support</label>
+                            <label class="enquiry-choice"><input type="checkbox" name="services[]" value="Product or interface design"> Product or interface design</label>
+                            <label class="enquiry-choice"><input type="checkbox" name="services[]" value="Something else"> Something else</label>
+                            <label class="enquiry-choice"><input type="checkbox" name="services[]" value="Not sure yet"> I'm not sure yet</label>
+                        </div>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Budget and timing</legend>
+                        <div class="enquiry-fields enquiry-fields--two">
+                            <div class="enquiry-field">
+                                <label for="cf-budget">Budget in USD <small>(optional)</small></label>
+                                <select id="cf-budget" name="budget" aria-describedby="cf-budget-hint">
+                                    <option value="">Select a range</option>
+                                    <option>Below $250</option><option>$250–$579</option><option>$580–$1,599</option>
+                                    <option>$1,600–$3,000</option><option>Above $3,000</option><option>I'd like some guidance</option>
+                                </select>
+                                <small id="cf-budget-hint">This helps us suggest a starting point. It isn't a commitment.</small>
+                            </div>
+                            <div class="enquiry-field">
+                                <label for="cf-timeline">When would you like to start? <small>(optional)</small></label>
+                                <select id="cf-timeline" name="timeline">
+                                    <option value="">Select a time</option>
+                                    <option>As soon as possible</option><option>Within the next month</option>
+                                    <option>Within the next three months</option><option>I'm exploring possibilities</option>
+                                </select>
+                            </div>
+                            <div class="enquiry-field">
+                                <label for="cf-package">Package of interest <small>(optional)</small></label>
+                                <select id="cf-package" name="package">
+                                    <option value="">No preference yet</option><option value="foundation">Foundation</option>
+                                    <option value="studio">Studio</option><option value="signature">Signature</option><option value="support">Ongoing support</option>
+                                </select>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <div class="enquiry-field">
+                        <label for="cf-details">Anything else? <small>(optional)</small></label>
+                        <textarea id="cf-details" name="details" rows="3" aria-describedby="cf-details-hint"></textarea>
+                        <small id="cf-details-hint">You can include relevant links to materials you'd like us to see.</small>
+                    </div>
+                    <div class="site-actions"><button type="submit" class="home-button home-button-primary">Send enquiry <span aria-hidden="true">↗</span></button></div>
+                    <p class="enquiry-hint site-copy">We use this information to respond and discuss your project. <a class="home-link" href="/privacy/">Privacy policy</a></p>
+                </form>
+                <p id="enquiry-progress" class="visually-hidden" role="status"></p>
+                <div class="enquiry-result" id="enquiry-error" tabindex="-1" hidden>
+                    <h3>Something went wrong while sending your message.</h3>
+                    <p>Please try again, or <a class="home-link" href="mailto:hello.beben.design@gmail.com">contact us directly by email</a>.</p>
+                </div>
+                <div class="enquiry-result" id="enquiry-success" tabindex="-1" hidden>
+                    <h3>Thanks for getting in touch.</h3>
+                    <p>Your enquiry has been received. We'll respond using the contact information you've provided.</p>
+                    <a class="home-link" href="/work/">Explore our work in the meantime <span aria-hidden="true">↗</span></a>
+                </div>
+            </div>
+        </section>
+        <section class="site-band" id="direct">
+            <div class="home-wrap site-topic">
+                <div class="site-copy" data-reveal>
+                    <p class="home-label">Contact us directly</p>
+                    <h2>Prefer a direct conversation?</h2>
+                    <a class="home-link" href="mailto:hello.beben.design@gmail.com">hello.beben.design@gmail.com</a><br>
+                    <a class="home-link" href="https://wa.me/254114728233">WhatsApp · +254 114 728 233 <span aria-hidden="true">↗</span></a>
+                    <p>Based in Kenya. Available for local and international engagements.</p>
+                </div>
+                <div class="site-copy" data-reveal="follow">
+                    <p class="home-label">After your enquiry</p><h2>What happens next?</h2>
+                    <p>We'll review what you've shared and get in touch. If it sounds like a good fit, we'll arrange a conversation and discuss a suitable scope. There's no obligation to proceed.</p>
+                </div>
+            </div>
+        </section>

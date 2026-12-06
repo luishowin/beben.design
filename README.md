@@ -1,8 +1,25 @@
 # bebendesign.com
 
 Source for [bebendesign.com](https://bebendesign.com), the site of Beben Design, a
-design-led digital product studio in Westlands, Nairobi. Static HTML/CSS/JS,
-served by GitHub Pages from `docs/`, no build step.
+founder-led creative and technology studio in Westlands, Nairobi. GitHub Pages
+serves the checked-in static HTML/CSS/JS from `docs/`.
+
+## 2027 site: edit and preview
+
+- Homepage and shared header/footer: `docs/index.html`.
+- Studio page bodies: `content/site/`; render with `python3 scripts/build_site.py`.
+- Journal posts: `content/blog/`; render with `python3 scripts/build_blog.py`
+  (requires `markdown`). Journal lives at `/journal/`; old post URLs and the
+  Blog RSS address still work.
+- Labs registry and offline tools: `content/tools.json` and `content/tools/`;
+  render with `python3 scripts/build_tools.py`.
+- Preview: `python3 -m http.server 8123 --directory docs`. Check links with
+  `python3 scripts/build_status.py --check`, visitor copy with
+  `python3 scripts/check_voice.py`, and consent with `node scripts/test_analytics.mjs`.
+
+Photo and project details should come from real, approved work. Website terms
+are at `/terms/`; the draft client engagement terms stay outside `docs/`.
+See [PROJECT-STATE.md](PROJECT-STATE.md) for the Sprite follow-up and launch details.
 
 ## Production domain
 
@@ -66,30 +83,28 @@ analytics on the production domain.
 ```
 docs/                  the published site
   index.html           homepage
-  services/            one page: Websites, Brand identity, Product & UX,
-                       terms, promises and FAQ. Retired service URLs are
-                       redirect stubs into the anchors on this page.
-  labs/ shop/ work/ about/ contact/         main pages
-  new-home/            the move announcement: why, what changes, the small print
-  tools/               redirect stub to /labs/
-  sprite/ beben-arcade/ codex/             case studies (four-part, verifiable numbers)
-  rev-log/             open project page, indexed
-  kilimo-pal/                            project placeholder (noindex; not a case study)
-  essential-watch/                       open project page, indexed
-  blog/                GENERATED blog pages + feed.xml (never hand-edit; see The blog)
-  legal/ privacy/ credits/ 404.html        support pages
+  services/ systems/ work/ about/ contact/   studio pages
+  developers/ labs/    design partnerships and independent projects
+  shop/ new-home/      unlisted archives
+  work/<project>/     client case studies
+  sprite/ beben-arcade/ codex/ rev-log/ kilimo-pal/ essential-watch/
+                       independent project pages
+  journal/             generated articles, index and RSS feed
+  blog/ legal/ business-intelligence/ tools/  legacy routes
+  terms/ privacy/ credits/ 404.html           support pages
   qr-code-generator/ contrast-grid/ character-counter/ dither-machine/
                        GENERATED tool pages (never hand-edit; see Labs)
   games/               ARCADIA by BEBEN DESIGN — standalone offline PWA, 23 games (see The arcade)
   redoubt/ kemmy-spa-concierge-preview/    client previews (intentionally standalone)
-  assets/css/index.css design tokens + shared components (nav, footer, page-hero, grid,
-                       FAQ, and section 20's rework primitives; see Shared CSS)
-  assets/fonts/        self-hosted WOFF2 (three families) + fonts.css + OFL licences
+  assets/css/          shared foundations (index.css), homepage and chrome (home.css),
+                       and interior page layouts (site.css)
+  assets/fonts/        self-hosted WOFF2 and OFL licences
   assets/css/sprite.css + assets/JS/sprite.js   the Sprite chat widget (vendored from github.com/luishowin/sprite)
-  assets/JS/index.js   theme, mobile menu, reveal animation, FAQ accordion
-content/blog/          blog posts as markdown (the SOURCE; not published)
+  assets/JS/index.js   theme, menu, reveal animation and analytics consent
+ content/site/          studio page bodies (rendered by scripts/build_site.py)
+ content/blog/          Journal posts in Markdown
 content/tools.json + content/tools/    tool registry and per-tool sources (the SOURCE)
-scripts/build_blog.py  renders content/blog/ into docs/blog/ (+ templates in scripts/templates/)
+ scripts/build_blog.py  renders content/blog/ into docs/journal/
 scripts/build_tools.py renders content/tools/ into docs/<slug>/ (see Labs)
 cloudflare-worker/     Sprite's LLM proxy (deploys to Cloudflare, NOT part of the site)
 legal-draft/           drafted Terms of Engagement, parked OUTSIDE docs/ so nothing
@@ -101,106 +116,34 @@ PROJECT-STATE.md       where this revision stands, what is left, what needs the 
 
 ## Design system
 
-- **Three fonts only, self-hosted:** Old Standard TT (h1/h2 serif), IBM Plex
-  Mono (eyebrows, labels, CTAs), Inter (body; Inter 600 sentence case for card
-  titles, step titles, FAQ questions). No League Gothic, no uppercase headings.
-  The Google Fonts links are gone; `assets/fonts/fonts.css` is the single
-  @font-face source.
-- **Pink has four jobs:** the one italic `em` per headline, CTA links,
-  hovered nav, focus outlines. The current page in the nav is separate:
-  `#FFC710`, matching the ticker, with `--yellow-text` on light surfaces so
-  the label stays readable. Decorative marks stay muted.
-  `--highlight` and `--highlight-text` now hold the same brand pink,
-  `#FF2D6A`: 3.30:1 on the light `--bg` and 5.12:1 on the dark one. That
-  clears the 3:1 bar for large display text, the focus ring and fills, and
-  clears 4.5:1 on dark surfaces, but normal-size text in pink on light
-  surfaces sits below 4.5:1 by design. `.hero` remaps **both** to `--yellow`,
-  matching the hero's yellow frame.
-- **Layout:** full-bleed sections alternating plain / `.section--soft`, content
-  inside a 1140px `.container`. Subpages open with `.page-hero`. Prefer open
-  rows with top-border separators over nested boxes.
-- **Animation:** `data-reveal` + `--i` stagger, driven by `index.js`. Never add
-  a per-page observer.
-- **Theme:** dark is the house default for a first-time visitor, and the
-  `data-theme="dark"` attribute is hardcoded on `<html>` so no-JS visitors get
-  the same. A saved `beben-theme` choice in localStorage always wins, and the
-  toggle writes one. The head script applies the theme before first paint;
-  `index.js` re-applies it at the end of body. Tool pages carry the same
-  logic inline because they do not load the shared assets.
-- **Copy:** no em dashes. Titles use hyphens, badges use middle dots, prose
-  uses commas/colons/periods.
-- **Shared CSS:** a pattern that appears on three or more pages belongs in
-  section 18 of `index.css`, not copied again. A page's scoped `<style>` is
-  parsed *after* the `index.css` link, so a page needing a different value
-  still overrides at equal specificity with one line, and never needs
-  `!important`. `.content-block`, `.cta-row`, `.tech-list`, `.decision`,
-  `.metric`, `.honesty`, `.service-goal`, `.deliverables-*`, `.service-faq`,
-  `.next-step` and `.tier-price` all live there.
-- Page-specific styles live in a scoped `<style>` block in each page's head;
-  shared patterns live in `index.css`. New pages copy the nav/footer markup
-  verbatim from an existing page.
+- **Type:** Cormorant Garamond for editorial headings, Inter for body copy,
+  IBM Plex Mono for labels, and Old Standard TT for legal headings.
+- **Layout:** `.home-wrap` sets the editorial width and gutters. Interior pages
+  use `.site-band`, `.site-topic` and `.site-grid` from `site.css`.
+- **Animation:** the shared observer reveals `[data-reveal]` once. Use
+  `data-reveal="follow"` for a supporting element and respect reduced motion.
+- **Theme and chrome:** light is the default; the footer toggle saves
+  `beben-theme`. Shared navigation, footer and assets come from `docs/index.html`.
+  The standalone tool template uses similar colours with its own compact chrome.
 
-## The move ticker
+## Journal
 
-The yellow strip above the nav announces the move to `bebendesign.com` and
-links to `/new-home/`. It is one shared component: the markup is copied
-verbatim before `<nav>` on every page that loads `index.css`, the styles live
-in section 3a of `index.css`, and the pause handler is in `index.js`. The
-track holds two identical groups, each with four copies of the line and at
-least a viewport wide, so translating it by `-50%` loops without a seam and
-the strip never runs out of text; hover, focus and the pause control all stop
-it, and `prefers-reduced-motion` removes the motion entirely.
-
-The seven generated tool pages do not carry it: they are deliberately
-standalone files with their own inline styles, so a dated announcement would go
-stale in an offline copy. The two client previews and the redirect stubs load
-their own shells and never see the shared assets.
-
-**To remove it after the move:** delete the `MOVE TICKER` block from the pages
-and from `scripts/templates/post.html` and `blog-index.html` (then rebuild the
-blog), delete section 3a of `index.css`, and fold the `--chrome-height` offsets
-back to `--nav-height`. Bump all four shared assets again when you do.
-
-## The blog
-
-Posts are markdown files in `content/blog/`, rendered to real static HTML in
-`docs/blog/` by a small generator. The generated pages are committed like any
-other page, so hosting, SEO, and local preview work exactly as the rest of
-the site.
+Posts are Markdown files in `content/blog/` rendered into `docs/journal/`.
+The generator keeps the previous Blog addresses and RSS subscriptions working.
 
 **To publish a post:**
 
 1. Write `content/blog/YYYY-MM-DD-your-slug.md` with front matter between
    `---` fences: `title`, `description`, `date`, `lane` (required; `buyer`
-   or `build`); `author`, `tags` (comma-separated), `hero_image`, `hero_alt`,
+   or `build`); `author`, `category`, `tags` (comma-separated), `hero_image`, `hero_alt`,
    `draft` (optional). Images go in `docs/assets/images/blog/your-slug/` and are
    referenced with root-absolute paths (`/assets/images/blog/your-slug/...`).
-2. Run `py scripts/build_blog.py` (one dependency: `py -m pip install markdown`).
-   It regenerates every post page, the blog index, `docs/blog/feed.xml`, and
-   the blog block of `docs/sitemap.xml`, and warns about em dashes and
-   orphaned output folders.
+2. Run `python3 scripts/build_blog.py` (requires `markdown`). It writes the
+   Journal pages and both RSS feeds, and updates the Journal block of the sitemap.
 3. Review, commit, push. Done.
 
-The index leads with the newest post in the Latest slot, then a single
-filterable list with All / For business owners / Build notes. There is no
-pinned or featured section. Each post carries `lane: buyer` or `lane: build`.
-
-A teammate without the toolchain can add or edit a markdown file through the
-GitHub web UI; whoever merges runs the build. Two rules keep the system
-honest: **never hand-edit anything in `docs/blog/`** (the next build
-overwrites it), and **any nav/footer/sprite-version change to the site must
-be mirrored in `scripts/templates/post.html` and `blog-index.html`**, then
-rebuilt.
-
-Upgrade ladder, when the team grows into it (design intent, not built yet):
-
-1. **Auto-build:** a GitHub Action runs `build_blog.py` on push and commits
-   the output, so writers never touch Python.
-2. **Web CMS:** Decap CMS at `/admin/` committing markdown via GitHub OAuth,
-   using a small Cloudflare Worker as the OAuth gateway (same pattern as the
-   Sprite proxy). Accounts stay internal: they are just repo collaborators.
-3. **Community/network features** would be a separate app on a subdomain;
-   GitHub Pages stays the publishing layer.
+The Journal foregrounds advice for business owners. Engineering articles are
+in the Build notes section, also linked from Labs.
 
 ## Labs
 
@@ -267,8 +210,8 @@ Nav, footer, or token changes on the site must be mirrored in
 `sprite.js` injects its own DOM, so a page only needs the two includes:
 
 ```html
-<link rel="stylesheet" href="../assets/css/sprite.css?v=8.3">
-<script src="../assets/JS/sprite.js?v=8.3"></script>
+<link rel="stylesheet" href="/assets/css/sprite.css?v=9.0">
+<script src="/assets/JS/sprite.js?v=9.0"></script>
 ```
 
 **Sprite's source of truth is now [github.com/luishowin/sprite](https://github.com/luishowin/sprite).**
@@ -278,7 +221,7 @@ chat in the standalone repo, then copy `sprite.js` and `sprite.css` back here.
 The repo includes the public playground, the Worker and the Figma references.
 
 **All four shared assets carry the same `?v=`:** `index.css`, `index.js`,
-`sprite.css` and `sprite.js`, currently `8.3` across every page and template. Bump all four
+`sprite.css` and `sprite.js`, currently `9.0` on studio pages. Bump all four
 together whenever any one of them changes, or returning visitors keep a stale
 copy. `index.css` and `index.js` were previously unversioned, which meant a
 returning visitor could get new markup against an old stylesheet.
@@ -289,8 +232,8 @@ To verify exactly one version string is in play:
 grep -rhoE '(index|sprite)\.(css|js)\?v=[0-9.]+' docs scripts --include=*.html | sort -u
 ```
 
-The six generated blog pages and the seven generated tool pages are reached by
-editing `scripts/templates/` and rebuilding, never by hand.
+Studio pages and Journal posts take their versioned includes from
+`docs/index.html`; rebuild them after changing the shared assets.
 
 Sprite has two brains. Offline (default safety net): a built-in
 pattern-matching engine. Live: `SPRITE_CONFIG.apiUrl` at the top of
@@ -407,37 +350,11 @@ its own `manifest.webmanifest` and service worker (`docs/games/sw.js`, scope
 
 ## Contact form
 
-The form on `/contact/` posts to Formspree. The form `action` in
-`docs/contact/index.html` holds the form id.
-
-Fields: name, email, message (the one that matters), timeline. Plus two hidden
-Formspree conventions, `_subject` and the `_gotcha` honeypot. Submission is an
-in-page `fetch` with a focused `role="status"` region, so a successful send
-never leaves the site; with the script dead it degrades to a normal POST.
-
-**The triage is an enhancement, and the HTML is the fallback.** The markup
-served is that plain form and nothing else: open `view-source:` and there is no
-step markup in it. An inline script builds the flow at runtime by *moving* those
-existing fields into steps, so with JavaScript blocked or broken the page is the
-plain form, still required-validated, still posting to the same endpoint.
-
-The flow is five situations, one pick, then three branched questions one screen
-at a time, assembling into the same `message` textarea the no-script form posts.
-The visitor can edit the assembled brief before sending.
-
-Rules if you touch it:
-
-- **Never remove a field, only relocate it.** A `required` field inside a hidden
-  step cannot be focused by native validation, which is why every step validates
-  before it advances and a capturing `invalid` listener reveals the owning step.
-- **Real radios in a real fieldset.** They are visually replaced, never taken
-  out of the accessibility tree, so arrow keys and the legend still work.
-- Focus moves to the new step's legend on every transition, progress is a live
-  region, and errors carry `role="alert"`.
-- Questions are defined in the `SITUATIONS` array at the top of the script.
-  Adding a situation means adding an entry; nothing else needs to change.
-- **Do not submit the form while testing.** It posts to the live inbox and
-  spends one of the 50 free-tier submissions.
+`content/site/contact.html` holds the plain Formspree form and endpoint.
+Name, email and a project description are required; qualification fields
+are optional. `docs/assets/JS/contact.js` prefills the requested package
+and adds in-page confirmation or a retry; without JavaScript the form
+still validates and posts normally. Mock the endpoint when testing.
 
 **Spam protection lives in the Formspree dashboard, not here.** The form id is
 public in the page source, so anything on the page can be skipped by posting to
@@ -457,37 +374,10 @@ setting already provides.
 
 ## Voice
 
-Copy is zoned rather than governed by one rule, because the studio's proposition
-is that a named human's judgment sets the direction. Stripping first person
-everywhere would delete the thing being sold.
-
-| Zone | Person | Where |
-|---|---|---|
-| Selling | First person singular | home, services, labs, shop |
-| UI | First person singular | contact, 404, form copy |
-| Case study | First person singular | work, sprite, codex, beben-arcade |
-| About | First person singular | about, credits |
-| Blog | First person singular | blog posts and the blog index |
-| Legal | Third person, named | legal, privacy |
-| Sprite | Playful, jokes, contractions | assets/JS/sprite.js |
-
-`python3 scripts/check_voice.py` enforces it, and exits non-zero on a failure.
-It parses rendered text rather than grepping source, so JS variable names and
-CSS comments cannot trip a rule, and it also reads inline `<script>` string
-literals on selling and UI pages, because the contact triage builds its copy in
-JavaScript.
-
-Deliberately excluded: `kemmy-spa-concierge-preview/` and `redoubt/` speak as
-mock clients, and `games/` is a separate sub-app.
-
-Two traps are encoded in the checker rather than rediscovered. A plain
-`\bsolution\b` also matches inside "resolution". And `\bus\b` matches the
-uppercase half of "en-US". Exemptions are narrow and named: "Does It Fit?" is a
-product name.
-
-**One claim that is not a style rule:** the site is written by one person across
-three git identities. Copy asserting a team is a factual problem, not a tonal
-one, and the checker fails it wherever it appears.
+Use “we” for Beben and “I” when Luis speaks personally. Legal copy names the
+party, and Sprite keeps her own conversational voice. Run
+`python3 scripts/check_voice.py` to catch misleading team claims and banned
+marketing language in the rendered copy.
 
 ## Local preview
 
@@ -504,8 +394,9 @@ Before committing, the checks that matter:
 ```
 python3 scripts/check_voice.py      # first-person voice and banned constructions
 python3 scripts/check_facts.py      # repeated facts still agree
-python3 scripts/build_tools.py      # both generators must be idempotent:
-.venv/bin/python scripts/build_blog.py
+python3 scripts/build_site.py
+python3 scripts/build_tools.py
+python3 scripts/build_blog.py
 git status --short                  # a run against unchanged sources leaves this clean
 
 grep -rhoE '(index|sprite)\.(css|js)\?v=[0-9.]+' docs scripts --include=*.html | sort -u

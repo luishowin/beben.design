@@ -80,7 +80,7 @@
     ]
    ],
    "toast": "SVG copied to clipboard.",
-   "note_url": "/blog/tools-you-can-own/"
+   "note_url": "/journal/tools-you-can-own/"
   },
   {
    "slug": "exif-stripper",
@@ -348,7 +348,7 @@
    "banner": "../assets/images/arcade-cover.webp",
    "description": "Twenty-three tiny 8-bit games at one address. Add it to your home screen, play offline, beat your best. No ads, ever.",
    "card_open": "Insert coin &rarr;",
-   "note_url": "/blog/beben-arcade-offline/"
+   "note_url": "/journal/beben-arcade-offline/"
   },
   {
    "slug": "corpus",
@@ -361,7 +361,7 @@
    ],
    "external_url": "../codex/",
    "card_open": "Read the case study",
-   "note_url": "/blog/codex-offline-library/",
+   "note_url": "/journal/codex-offline-library/",
    "banner": "../assets/images/projects/corpus-cover.webp",
    "description": "A small library you can carry: thirteen subjects in portable files, answers in milliseconds, no server needed. Formerly Codex, now v2.0."
   },
@@ -390,7 +390,7 @@
    ],
    "external_url": "../rev-log/",
    "card_open": "Open the project",
-   "note_url": "/blog/rev-log-format-first/",
+   "note_url": "/journal/rev-log-format-first/",
    "banner": "../assets/images/projects/rev-log-cover.webp",
    "description": "An open source telemetry system for motorcycles: lean, throttle, braking and revs captured on the bike, visualised in the browser, owned by the rider."
   },

@@ -49,8 +49,7 @@ ARCADE = "games/"
 # Mocks of other people's sites. See the module docstring.
 PROTOTYPES = ("kemmy-spa-concierge-preview/", "redoubt/")
 
-# Client work is counted off /work/, where every card is an external link to a
-# live site. That is the number the rework's proof section promises.
+# Client work is counted from the filterable cards on /work/.
 WORK = DOCS / "work" / "index.html"
 
 # Matched against code surfaces only: script bodies, and the URL of every
@@ -243,7 +242,7 @@ def count_games():
 
 def count_client_projects():
     text = WORK.read_text(encoding="utf-8")
-    return len(re.findall(r'class="proj-card"', text))
+    return len(re.findall(r'<article\b[^>]*\bdata-project=', text))
 
 
 def count_posts():

@@ -38,8 +38,8 @@ const SPRITE_CONFIG = Object.assign({
 
   /* Site navigation used by the offline responses. */
   sections: {
-    services: '/services/', labs: '/labs/', shop: '/shop/',
-    work: '/work/', contact: '/contact/',
+    services: '/services/', labs: '/labs/', pricing: '/services/#packages',
+    work: '/work/', contact: '/contact/', process: '/services/#process', faq: '/services/#faq',
   },
 }, window.SPRITE_CONFIG || {});
 
@@ -969,20 +969,25 @@ const SpriteChat = (() => {
   function pageChips() {
     var p = window.location.pathname;
     if (p.indexOf('/services') === 0) return ["What's the process?", 'Pricing', 'Start a project'];
-    if (p.indexOf('/shop') === 0) return ['When does the shop open?', "What's coming?", 'Services'];
     if (p.indexOf('/labs') === 0) return ['What can the tools do?', 'Services', 'Tell me a joke'];
     if (p.indexOf('/about') === 0) return ['What do you do?', 'Show me work', 'Start a project'];
     if (p.indexOf('/contact') === 0) return ['Pricing', 'How long do projects take?', 'Show me work'];
     if (p.indexOf('/work') === 0 || p.indexOf('/sprite') === 0 || p.indexOf('/kilimo-pal') === 0 ||
         p.indexOf('/essential-watch') === 0 || p.indexOf('/rev-log') === 0)
       return ['Tell me about the projects', 'Services', 'Start a project'];
-    if (p.indexOf('/blog') === 0) return ['What do you do?', 'Show me work', 'Start a project'];
+    if (p.indexOf('/journal') === 0) return ['What do you do?', 'Show me work', 'Start a project'];
     return ['Services', 'Work', 'Pricing', 'Tell me a joke'];
   }
 
   /* ── Dialogues (offline fallback engine) ── */
 
   const dialogues = {
+    pricing: {
+      patterns: [/\b(prices?|pricing|costs?|how much|budget|afford|expensive|cheap|rates?)\b/i],
+      responses: [
+        { text: "The current packages and starting rates are all on <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('pricing')\">Services &amp; Pricing</span>. The written proposal sets the final price and project-hour limit.", emotion: 'happy' },
+      ],
+    },
     greeting: {
       patterns: [/^(hey|hello|hi|howdy|yo|sup|hiya|hola|greetings)\b/i],
       responses: [
@@ -1003,22 +1008,19 @@ const SpriteChat = (() => {
     studio: {
       patterns: [/\b(beben|this (site|studio|company|place)|the studio|what is this)\b/i],
       responses: [
-        { text: "Beben Design is a design-led digital product studio in Westlands, Nairobi. Research first, pixels second: UX research, UI design, brand identity, and front-end builds. Get the full picture at <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('services')\">Services</span> or see the <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('work')\">Work</span>.", emotion: 'happy' },
-        { text: "You're at the home of Beben Design, a small studio that puts design logic before the first line of code. Websites, brands, UX research, product strategy. Want to <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('contact')\">start a conversation</span>?", emotion: 'happy' },
+        { text: "Beben Design is an independent creative and technology studio in Westlands, Nairobi. It helps businesses with branding, websites, photography and practical digital tools. See <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('services')\">Services</span> or explore the <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('work')\">portfolio</span>.", emotion: 'happy' },
       ],
     },
     services: {
       patterns: [/\b(services?|what do you (do|offer)|capabilities|help with)\b/i],
       responses: [
-        { text: "Five of them! Brand identity, UX research, UI design and component systems, digital strategy, and migration and rebuild for a site that has grown out of shape. Want me to take you to the <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('services')\">Services page</span>?", emotion: 'excited' },
-        { text: "Great question! Everything from brand identity to front-end builds, plus HMI work for hardware and AI integration where it earns its place. Full list at <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('services')\">Services</span>!", emotion: 'happy' },
+        { text: "Branding, websites, photography, digital setup and business systems. Want me to take you to the <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('services')\">Services page</span>?", emotion: 'excited' },
       ],
     },
     work: {
       patterns: [/\b(work|portfolio|projects?|case stud|showcase|examples?)\b/i],
       responses: [
-        { text: "'Thinking in pixels' is where the real stuff lives: Sprite (that's me), Beben Arcade, and Codex, each showing the decisions rather than the renders. Let me take you to <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('work')\">Work</span>!", emotion: 'excited' },
-        { text: "Want to see some work? Every project shows its working, including what got rejected. Jump to <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('work')\">Thinking in pixels</span>!", emotion: 'happy' },
+        { text: "Want to see what Beben has made? Take a look at <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('work')\">Work</span> for the client projects or <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('labs')\">Labs</span> for the independent projects.", emotion: 'excited' },
       ],
     },
     contact: {
@@ -1026,13 +1028,6 @@ const SpriteChat = (() => {
       responses: [
         { text: "Love the enthusiasm! Head to <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('contact')\">Contact</span> or just email hello.beben.design@gmail.com. Just a real conversation about the problem.", emotion: 'happy' },
         { text: "Ready to chat? There's a project form on the <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('contact')\">Contact page</span>. It goes straight to the person who builds the thing!", emotion: 'smiling' },
-      ],
-    },
-    pricing: {
-      patterns: [/\b(price|pricing|cost|how much|budget|afford|expensive|cheap|rate)\b/i],
-      responses: [
-        { text: "Websites start at $210 USD, brand identity starts at $210, and product and UX design is quoted after a discovery call. Fixed prices, no hourly billing. Want to <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('contact')\">talk it through</span>?", emotion: 'happy' },
-        { text: "Prices are in USD and fixed. A standard project is 20 business days; a 10-business-day sprint is +$100. Larger scopes get a line-item quote. Best to <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('contact')\">get in touch</span> for a real number!", emotion: 'happy' },
       ],
     },
     about: {
@@ -1045,7 +1040,7 @@ const SpriteChat = (() => {
     process: {
       patterns: [/\b(process|how (do you|does it) work|workflow|methodology|steps)\b/i],
       responses: [
-        { text: "Four stages, one person: Research, Structure, Visual, then Build. Standard delivery is 20 business days, or a 10-business-day sprint for +$100. Want to see it? <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('process')\">Jump to Process</span>!", emotion: 'happy' },
+        { text: "Everything starts with a conversation. Then comes a written proposal, production, review and handover. See the <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('process')\">project process</span>.", emotion: 'happy' },
       ],
     },
     tools: {
@@ -1054,16 +1049,10 @@ const SpriteChat = (() => {
         { text: "Two answers! I build with HTML/CSS, React, Python and a little Rust, and I work in WordPress or Framer when a project needs it. And there are seven free browser <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('labs')\">tools in Labs</span>: QR codes, EXIF cleaning, checksums, text diff, contrast, dithering and Does It Fit?. Each free tool downloads as a single file that works offline forever.", emotion: 'happy' },
       ],
     },
-    shop: {
-      patterns: [/\b(shop|store|buy|products?|templates?|ui kits?)\b/i],
-      responses: [
-        { text: "The <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('shop')\">Shop</span> is coming soon: digital design assets first, then a small physical range. Join the waitlist and you get access 48 hours before everyone else.", emotion: 'excited' },
-      ],
-    },
     faq: {
       patterns: [/\b(faq|frequently asked|questions?|common)\b/i],
       responses: [
-        { text: "There's a whole FAQ section with answers on pricing, startups, redesigns, and AI usage. <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('faq')\">Jump to FAQ</span>!", emotion: 'happy' },
+        { text: "There's a FAQ on the Services page with answers about websites, project costs and how the work happens. <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('faq')\">Jump to FAQ</span>!", emotion: 'happy' },
       ],
     },
     badJoke: {
@@ -1165,12 +1154,6 @@ const SpriteChat = (() => {
         { text: 'You just made my day! There is a lot of care in the details here.', emotion: 'happy' },
       ],
     },
-    demo: {
-      patterns: [/\b(demo|live|preview|engagement|running)\b/i],
-      responses: [
-        { text: 'There is a live-style preview of how a project moves through research, iteration, and build. <span class="nav-link-inline" onclick="SpriteChat.navigateTo(\'demo\')">Check it out</span>!', emotion: 'excited' },
-      ],
-    },
     industries: {
       patterns: [/\b(industr|ecommerce|automotive|healthcare|real estate|retail|agriculture)\b/i],
       responses: [
@@ -1235,8 +1218,8 @@ const SpriteChat = (() => {
   /* ── Scroll Trigger ── */
 
   function initScrollTrigger() {
-    var triggerSection = document.getElementById('services') || document.querySelector('.section--soft');
-    if (!triggerSection) { revealPill(); return; }
+    var triggerSection = document.getElementById('services') || document.querySelector('.site-band--soft');
+    if (!triggerSection || typeof IntersectionObserver === 'undefined') { revealPill(); return; }
     var observer = new IntersectionObserver(function (entries) {
       for (var i = 0; i < entries.length; i++) {
         if (entries[i].isIntersecting && !pillRevealed) {
@@ -1244,7 +1227,7 @@ const SpriteChat = (() => {
           observer.disconnect();
         }
       }
-    }, { threshold: 0.3 });
+    });
     observer.observe(triggerSection);
   }
 
@@ -1367,7 +1350,7 @@ const SpriteChat = (() => {
         (external ? ' target="_blank" rel="noopener"' : '') + '>' + label + '</a>';
     });
 
-    text = text.replace(/(^|\s)(\/(?:services(?:\/[a-z-]+)?|blog(?:\/[a-z0-9-]+)?|tools|shop|work|contact|sprite|codex|beben-arcade|games|kilimo-pal|essential-watch|rev-log|qr-code-generator|contrast-grid|dither-machine|character-counter|legal|privacy|credits)\/)(?=[\s.,!?)]|$)/g,
+    text = text.replace(/(^|\s)(\/(?:services|(?:journal|work)(?:\/[a-z0-9-]+)?|labs|systems|developers|about|contact|sprite|codex|beben-arcade|games|kilimo-pal|essential-watch|rev-log|qr-code-generator|checksum-verifier|exif-stripper|text-diff|contrast-grid|dither-machine|character-counter|terms|privacy|credits)\/)(?=[\s.,!?)]|$)/g,
       '$1<a class="nav-link-inline" href="$2">$2</a>');
 
     text = text.replace(/(^|\s)(https:\/\/wa\.me\/\d+)(?=[\s.,!?)]|$)/g,

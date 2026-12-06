@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<!-- Generated from content/blog/2026-07-27-codex-offline-library.md. Edit the source and rebuild. -->
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f7f4f0" data-light="#f7f4f0" data-dark="#000000">
+    <title>Codex - an offline library that answers in milliseconds — Beben Design</title>
+    <meta name="description" content="I had 180GB of offline archives that worked and were almost unusable. Codex rebuilds them into plain SQLite, 25x smaller, searchable in single-digit milliseconds, readable by any language. What it is, why it exists, and how it was built.">
+    <link rel="canonical" href="https://bebendesign.com/journal/codex-offline-library/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Beben Design">
+    <meta property="og:title" content="Codex - an offline library that answers in milliseconds — Beben Design">
+    <meta property="og:description" content="I had 180GB of offline archives that worked and were almost unusable. Codex rebuilds them into plain SQLite, 25x smaller, searchable in single-digit milliseconds, readable by any language. What it is, why it exists, and how it was built.">
+    <meta property="og:url" content="https://bebendesign.com/journal/codex-offline-library/">
+    <meta property="og:image" content="https://bebendesign.com/assets/images/blog/codex-offline-library/hero.svg">
+    <meta property="og:image:alt" content="A stack of offline archives narrowing into a single SQLite file, with a search box returning ranked results">
+    <meta name="twitter:card" content="summary_large_image">
+    <script>
+        try {
+            if (localStorage.getItem('beben-theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                const themeColor = document.querySelector('meta[name="theme-color"]');
+                themeColor.content = themeColor.dataset.dark;
+            }
+        } catch (error) { /* Keep the default when storage is blocked. */ }
+    </script>
+    <link rel="preload" as="font" href="/assets/fonts/cormorant-garamond-500.woff2" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css">
+    <link rel="stylesheet" href="/assets/css/index.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/sprite.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/home.css?v=9.0">
+    <link rel="icon" href="/assets/icons/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css?v=9.0">
+    <link rel="alternate" type="application/rss+xml" title="Beben Design Journal" href="/journal/feed.xml">
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "Codex - an offline library that answers in milliseconds",
+    "description": "I had 180GB of offline archives that worked and were almost unusable. Codex rebuilds them into plain SQLite, 25x smaller, searchable in single-digit milliseconds, readable by any language. What it is, why it exists, and how it was built.",
+    "datePublished": "2026-07-27",
+    "url": "https://bebendesign.com/journal/codex-offline-library/",
+    "author": {
+        "@type": "Person",
+        "name": "Luis"
+    },
+    "publisher": {
+        "@type": "Organization",
+        "name": "Beben Design",
+        "url": "https://bebendesign.com/"
+    },
+    "image": "https://bebendesign.com/assets/images/blog/codex-offline-library/hero.svg"
+}
+    </script>
+</head>
+<body class="home-page site-page" id="top">
+    <a class="home-skip" href="#main-content">Skip to content</a>
+    <header class="home-header">
+        <nav class="home-nav" aria-label="Main navigation">
+            <a href="/" class="home-logo" aria-label="Beben Design, home">
+                <svg width="38" height="20" viewBox="0 0 226 118" aria-hidden="true">
+                    <path fill="#FFC710" fill-rule="evenodd" d="M106 14.65V117.2H0V0h92.75ZM36.31 78.57a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM36.31 30.84a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM225.39 14.65V117.2H119.38V0h92.75ZM155.43 38a3.85 3.85 0 0 0-3.85 3.86v33.48a3.85 3.85 0 1 0 7.71 0V41.86a3.85 3.85 0 0 0-3.86-3.86Z"/>
+                </svg>
+                <span>Beben Design</span>
+            </a>
+            <ul class="home-nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/work/">Work</a></li>
+                <li><a href="/services/">Services</a></li>
+                <li><a href="/systems/">Systems</a></li>
+                <li><a href="/about/">About</a></li>
+                <li><a href="/journal/" aria-current="page">Journal</a></li>
+            </ul>
+            <a href="/contact/" class="home-button home-nav-contact home-nav-fill" data-label="Let's talk ↗"><span>Let's talk <span aria-hidden="true">↗</span></span></a>
+            <details class="home-menu">
+                <summary class="home-button home-nav-fill" data-label="Menu +"><span>Menu <span class="home-menu-icon" aria-hidden="true"></span></span></summary>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/work/">Work</a></li>
+                    <li><a href="/services/">Services</a></li>
+                    <li><a href="/systems/">Business systems</a></li>
+                    <li><a href="/about/">About</a></li>
+                    <li><a href="/journal/" aria-current="page">Journal</a></li>
+                    <li><a href="/contact/">Let's talk <span aria-hidden="true">↗</span></a></li>
+                </ul>
+            </details>
+        </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+        <section class="site-hero">
+            <div class="home-wrap">
+                <a class="home-link" href="/journal/#build-notes">← Journal</a>
+                <p class="home-label">Build notes</p>
+                <h1>Codex - an offline library that answers in milliseconds</h1>
+                <p>I had 180GB of offline archives that worked and were almost unusable. Codex rebuilds them into plain SQLite, 25x smaller, searchable in single-digit milliseconds, readable by any language. What it is, why it exists, and how it was built.</p>
+                <div class="site-meta"><time datetime="2026-07-27">27 July 2026</time><span>Luis</span><span>10 min read</span></div>
+                <figure class="site-media"><img src="/assets/images/blog/codex-offline-library/hero.svg" alt="A stack of offline archives narrowing into a single SQLite file, with a search box returning ranked results" width="1200" height="630"></figure>
+            </div>
+        </section>
+        <section class="site-band">
+            <div class="home-wrap">
+                <div class="site-prose site-copy">
+                    <p>Somewhere on a drive here sits about 180GB of ZIM archives: Wikipedia, iFixit, a few others. They are the offline internet in a box, downloaded for exactly the situation I keep designing around, the moment the connection is not there.</p>
+                    <p>They work. They are also close to unusable. The reader is slow, the built-in search index cannot be reranked, and nothing can query them programmatically. You have the knowledge and no good way to ask it a question.</p>
+                    <p>Codex is the fix: a build pipeline that reads a ZIM archive read-only and streams it into a compact knowledge store that both a person and a language model can search. On the iFixit archive, 3.3GB and 894,836 entries becomes a 133MB file holding 82,269 documents, built in about three minutes, answering queries in 4 to 10 milliseconds.</p>
+                    <h2>What a codex actually is</h2>
+                    <p>A codex is plain SQLite. Not a custom container, not a proprietary framing, not a compiled extension.</p>
+                    <p>That choice does most of the work. Any SQLite binding in any language can open one, and the only thing a reader needs to know beyond standard SQL is that the document body is zstd-compressed JSON with the dictionary sitting in its own table. A few lines of Python read a codex without importing this project at all.</p>
+                    <p>It splits into two files. <code>codex.db</code> holds documents, lead text, redirects, the link-derived neighbours, and a quick title index. It is self-sufficient: copy that one file to a stick and it works. <code>codex-deep.db</code> holds the full-body index and an embedding table, and is attached only if it happens to be there.</p>
+                    <p>The same instinct is behind the <a href="/journal/tools-you-can-own/">QR generator</a> and <a href="/journal/beben-arcade-offline/">Beben Arcade</a>. A format you can read without the tool that wrote it cannot be taken away from you later.</p>
+                    <h2>Why not just use the archives</h2>
+                    <p>The honest answer is that I tried, and the failure was structural rather than cosmetic.</p>
+                    <p>A ZIM is a compressed web archive. It is a superb distribution format and a poor query substrate: the text is locked inside HTML, the index that ships with it ranks how it ranks, and there is no way to blend in a second signal or hand results to anything else. Rebuilding is what buys the ability to rank differently, and ranking is the entire problem.</p>
+                    <p>The size collapse is a side effect, not the goal. 25.6x smaller happens because a codex stores the text and throws away the presentation: the navboxes, the citation furniture, the duplicated markup, and the images.</p>
+                    <h2>The images, and the measurement that killed them</h2>
+                    <p>Version 0.1 shipped 408,876 images in a 2GB sidecar file. All of it is gone now, deleted along with its pipeline, its storage, its schema, and its UI.</p>
+                    <p>The reason is a number. Sampled across the full Wikipedia archive, the median image is 0.05 megapixels, the largest found was 0.395, and not one of 220 sampled reached 2MP. iFixit's are about 300x225. Kiwix downsamples everything on the way in, so the archives simply cannot supply a usable picture. I was paying gigabytes for thumbnails nobody could read.</p>
+                    <p>Deleting them created a second problem, which is more interesting than the first. With no pictures, a repair guide saying "as shown in the first photo" points at nothing, and 16.5% of documents had at least one reference like that.</p>
+                    <p>The tempting fix is a regular expression that strips any sentence mentioning an image. That version got built, and it destroyed spec sheets wholesale, because <code>Image Resolution: 1920x1080</code> is a field, <code>Figure out how to...</code> is not a figure, <code>picture-perfect</code> is an idiom, and <code>bootable images</code> are disks.</p>
+                    <p>So the rules run in tiers. A pure pointer is dropped. A parenthetical clause is excised and the punctuation repaired. But a sentence like "the third pic is up against the plastic stop pointed to by the bottom yellow arrow" still tells a technician something real, so it is kept verbatim and the document is flagged instead. 13,243 documents carry that flag, which is 16.1% of the corpus. The loss is visible rather than silent, and you can query for it.</p>
+                    <h2>How it is built: four passes</h2>
+                    <p>Pass 0 samples the archive and trains a shared zstd dictionary. Compressing small documents individually wastes most of the compression window; one trained dictionary gives every document a real context.</p>
+                    <p>Pass 1 extracts. Ten worker processes each hold their own archive handle, parse HTML, and write document rows plus an outbound edge file. This is where the per-source adapters earn their place. iFixit <code>User/</code> pages are 56% of all HTML entries with a median length of three words, so they are rejected by path before anything is decompressed. iFixit also emits every guide step twice, once for desktop and once for mobile, which inflated the corpus to 67.8M words against the 49.1M it holds once deduplicated.</p>
+                    <p>Pass 2 resolves the edges, drops dead ends, runs PageRank, and writes the importance score and the related lists.</p>
+                    <p>Pass 3 builds the search indexes.</p>
+                    <p>Every pass checkpoints, every 50,000 documents or every two minutes, whichever comes first. That matters because the Wikipedia build is projected at roughly six hours and an overnight job that cannot resume is an overnight job you run twice.</p>
+                    <h2>Ranking is where the work is</h2>
+                    <p>BM25 on its own answers "which document contains these words most densely", which across a corpus of millions surfaces obscure stubs with confidence. Codex multiplies it by an importance score computed offline from the archive's own link graph. No usage data, no telemetry, no network.</p>
+                    <p>Getting that graph honest took two corrections, both found by looking at results that were obviously wrong.</p>
+                    <p><strong>Links are read from cleaned prose only, never the raw tree.</strong> Collected before navboxes and citations are stripped, <em>The New York Times</em> and <em>Wayback Machine</em> win Wikipedia's ranking outright. Cited by everything, about nothing.</p>
+                    <p><strong>Anything linked from more than 15% of the corpus is excluded.</strong> iFixit's 404 interstitial page had 58,721 inbound links and ranked first before this rule existed. Removing it turned about 38% of all links into dead ends, which is why the dead-end rate reads 64.5% rather than 26.2%. Both numbers are correct. The higher one is the honest one.</p>
+                    <p>After both corrections the top iFixit documents are <em>How To Solder and Desolder Connections</em>, <em>Electronics Skills</em>, and <em>Recognizing &amp; Disconnecting Cable Connectors</em>, which is what a repair corpus should look like.</p>
+                    <p>Search also relaxes progressively: title index with all terms, then full body with all terms, then either index with any term, with a coverage boost so three of four terms beats one of four. "nintendo switch joycon drift" matches no single title, and returning nothing is the worst possible answer.</p>
+                    <h2>Three numbers that overruled the obvious guess</h2>
+                    <p><strong>Ten workers, not twelve.</strong> Measured throughput on a six-core laptop: 212, 283, 320, 384, 370 documents per second at four, six, eight, ten and twelve workers. Ten is the plateau and it buys 5.6 times one core, not ten. An earlier calibration had claimed the Wikipedia build would take 2.1 hours by dividing a single-core rate by ten and assuming linear scaling. The real projection is about six.</p>
+                    <p><strong>zstd level 15, not 19.</strong> Level 19 costs 0.94ms per document against 0.55, a tenth of the entire per-document budget for the longest pass. Across 584 sampled articles it stored 31.05% of the JSON against 31.19%, roughly 30MB on a 7.9GB body store. On iFixit, where the dictionary is trained at the same level it compresses at, level 15 came out 0.13% <em>smaller</em> than 19.</p>
+                    <p><strong>The same numpy call is right in one place and wrong in another.</strong> <code>np.add.at</code> is the fast path for the float-weighted PageRank accumulation, at 0.42 seconds per 32 million edges. For the integer degree counts it is 4.74 seconds against 0.61 for <code>bincount</code>, eight times slower. Nothing about reading the code tells you that, which is why the comment explaining it sits directly above both.</p>
+                    <p>The related-links pass has the same shape of lesson. The obvious implementation, a dictionary of per-source candidate lists trimmed as it goes, is fine at iFixit's 104,000 edges and fatal at Wikipedia's 170 million: 6.9KB per source is 46GB at seven million sources, on a 16GB machine. It does not fail quickly either, it fails about five hours in, after the expensive pass is already paid for. The replacement sorts each slice and folds the top twelve per group down as it goes, at 1.14 million edges per second and a flat 0.65GB. It is exact rather than approximate, and it was verified row for row against the old version: all 85,224 related rows and all 78,489 context labels identical.</p>
+                    <h2>The interface is a hotkey</h2>
+                    <p>None of the above matters if querying it is a chore. A small daemon serves the codex files over local HTTP, and a launcher registers a global hotkey. <code>Alt+Space</code> from anywhere gives a search box, arrow keys move, Enter opens, Tab switches between the title index and the full body.</p>
+                    <p>The hotkey is negotiated at startup rather than hardcoded. The launcher claims the first combination Windows will give it and prints what it got, because <code>Ctrl+Alt+Space</code> was already taken on this machine. Registration uses the Win32 API through ctypes rather than a keyboard hook, so it needs no admin rights and gives antivirus nothing to object to.</p>
+                    <p>Serving it to a phone or a Pi on the same network is one flag. There is no authentication, which is stated plainly in the README and means trusted networks only.</p>
+                    <h2>What it does not do yet</h2>
+                    <p>Wikipedia is calibrated and has never been run. The preflight projects 6.89 million documents into about 19GB across roughly six hours, and every build now prints that projection and checks the disk can hold it before starting.</p>
+                    <p>Embeddings are scaffolded and empty. The plan is a small model, binary-quantised to 48 bytes per document, over the top 500,000 documents by importance, because there is no usable GPU on this machine.</p>
+                    <p>A terminal client and an MCP server are both designed and unwritten. Both are clients of the daemon's JSON API, which is exactly why that API was built before either of them.</p>
+                    <p>And the rough edges are written down rather than forgotten: 2.2% of leads still carry byline text, 5.9% have no lead at all so results show no preview, 4.4% of documents are orphans that nothing links to. They are findable, ranked last, and labelled as such in the README.</p>
+                    <h2>What to steal</h2>
+                    <p>Two things, and neither is code.</p>
+                    <p>The first is the format position. Rebuilding into plain SQLite rather than a clever container cost nothing and means the output outlives the project that made it. Every design decision after that got easier because the answer to "how will I read this in five years" was already settled.</p>
+                    <p>The second is writing the measurement next to the decision. Every rule above looks arbitrary until you know the number behind it, and a rule whose reason has been forgotten is a rule the next person deletes. The comments in this codebase are mostly not explaining what the code does. They are explaining what I tried first and what it cost.</p>
+                    <p>Both are the same habit as the <a href="/journal/beben-arcade-offline/">arcade's cache rule</a> and the <a href="/journal/tools-you-can-own/">QR generator's one-file constraint</a>: find the thing that will silently rot if nobody remembers it, and write it down where it cannot be missed.</p>
+                    <p>If your business runs on knowledge trapped in a format that cannot answer questions, that is fixable, and it is the kind of work I enjoy. <a href="/contact/">Talk to me</a>.</p>
+                </div>
+                    <ul class="site-meta" aria-label="Topics"><li>engineering</li><li>offline</li><li>search</li><li>python</li></ul>
+            </div>
+        </section>
+        <section class="site-band site-band--soft">
+            <div class="home-wrap">
+                <h2>More from the Journal.</h2>
+                <ul class="site-list">
+                    <li><a class="home-link" href="/journal/beben-arcade-offline/">Newer: Beben Arcade - twenty-three games that work with the wifi off <span aria-hidden="true">↗</span></a></li>
+                    <li><a class="home-link" href="/journal/building-sprite/">Older: Building Sprite - a chat widget with two brains <span aria-hidden="true">↗</span></a></li>
+                    <li><a class="home-link" href="/journal/#build-notes">See all build notes <span aria-hidden="true">↗</span></a></li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer class="home-footer">
+        <div class="home-wrap">
+            <div class="home-footer-grid">
+                <div class="home-footer-brand">
+                    <p class="home-footer-name">Beben Design.</p>
+                    <p>Independent creative and technology studio.</p>
+                    <p class="home-footer-tagline">Helping good businesses become easier to discover, easier to trust and easier to do business with.</p>
+                    <p>Nairobi, Kenya</p>
+                </div>
+                <div>
+                    <p class="home-label">Studio</p>
+                    <ul>
+                        <li><a href="/work/">Our work</a></li>
+                        <li><a href="/services/">Services</a></li>
+                        <li><a href="/systems/">Business systems</a></li>
+                        <li><a href="/about/">About</a></li>
+                        <li><a href="/journal/">Journal</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="home-label">Explore</p>
+                    <ul>
+                        <li><a href="/labs/">Beben Labs</a></li>
+                        <li><a href="/developers/">For developers</a></li>
+                        <li><a href="https://github.com/luishowin/beben.design">GitHub</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="home-label">Contact</p>
+                    <ul>
+                        <li><a href="mailto:hello.beben.design@gmail.com">hello.beben.design@gmail.com</a></li>
+                        <li><a href="https://wa.me/254114728233">WhatsApp</a></li>
+                        <li><a href="https://www.instagram.com/beben.design/">Instagram</a></li>
+                        <li><a href="https://www.behance.net/beben_design">Behance</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-meta">
+                <p>© 2027 Beben Design</p>
+                <a href="/privacy/">Privacy</a>
+                <a href="/terms/">Website terms</a>
+                <a href="/credits/">Credits</a>
+                <button id="theme-toggle" class="home-footer-theme" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+                    <span class="home-theme-light" aria-hidden="true">☼ Light</span>
+                    <span class="home-theme-dark" aria-hidden="true">☾ Dark</span>
+                </button>
+                <a href="#top">Back to top ↑</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/assets/JS/index.js?v=9.0"></script>
+    <script src="/assets/JS/sprite.js?v=9.0"></script>
+</body>
+</html>

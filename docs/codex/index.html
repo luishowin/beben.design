@@ -1,511 +1,147 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<!-- Generated from content/site/codex.html. Edit the source and rebuild. -->
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#141414">
-
-    <title>Corpus, a small library you can carry | Beben Design, Design-Led Digital Product Studio</title>
-    <meta name="description" content="Corpus v2.0, formerly Codex: a portable offline library in plain SQLite. 13 subjects, 7.3M documents, answers in milliseconds with no network. For students, remote researchers, schools, and local AI helpers.">
+    <meta name="theme-color" content="#f7f4f0" data-light="#f7f4f0" data-dark="#000000">
+    <title>Corpus — Beben Labs</title>
+    <meta name="description" content="A portable offline reference library, built on standard formats and local search.">
     <link rel="canonical" href="https://bebendesign.com/codex/">
-
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://bebendesign.com/codex/">
-    <meta property="og:title" content="Corpus, a small library you can carry">
     <meta property="og:site_name" content="Beben Design">
-    <meta property="og:description" content="Corpus v2.0, formerly Codex: a portable offline library in plain SQLite. 13 subjects, 7.3M documents, answers in milliseconds with no network.">
+    <meta property="og:title" content="Corpus — Beben Labs">
+    <meta property="og:description" content="A portable offline reference library, built on standard formats and local search.">
+    <meta property="og:url" content="https://bebendesign.com/codex/">
     <meta property="og:image" content="https://bebendesign.com/assets/images/projects/corpus-cover.webp">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Corpus, a small library you can carry">
-    <meta name="twitter:description" content="Corpus v2.0, formerly Codex: a portable offline library in plain SQLite. 13 subjects, 7.3M documents, answers in milliseconds with no network.">
-    <meta name="twitter:image" content="https://bebendesign.com/assets/images/projects/corpus-cover.webp">
-
-    <link rel="stylesheet" href="/assets/fonts/fonts.css">
-
     <script>
-        /* Apply the stored theme before first paint. A new visitor gets the
-           house default, dark; a saved choice always wins. The hardcoded
-           data-theme="dark" on <html> gives no-JS visitors the same, and
-           index.js re-applies the choice at the end of body. Guarded:
-           reading storage throws when site data is blocked. */
-        (function () {
-            try {
-                var t = localStorage.getItem('beben-theme');
-                if (t !== 'light' && t !== 'dark') t = 'dark';
-                document.documentElement.setAttribute('data-theme', t);
-            } catch (e) { /* keep the default */ }
-        })();
+        try {
+            if (localStorage.getItem('beben-theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                const themeColor = document.querySelector('meta[name="theme-color"]');
+                themeColor.content = themeColor.dataset.dark;
+            }
+        } catch (error) { /* Keep the default when storage is blocked. */ }
     </script>
-
-    <link rel="stylesheet" href="../assets/css/index.css?v=8.4">
-    <link rel="stylesheet" href="../assets/css/sprite.css?v=8.4">
-
-    <link rel="icon" href="../assets/icons/favicon.ico" sizes="any">
-    <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
-
-    <script type="application/ld+json">
-{
-    "@context": "https://schema.org",
-    "@type": "CreativeWork",
-    "name": "Corpus",
-    "headline": "Corpus, a small library you can carry",
-    "description": "Corpus v2.0, formerly Codex: a portable offline library in plain SQLite. 13 subjects, 7.3M documents, answers in milliseconds with no network.",
-    "url": "https://bebendesign.com/codex/",
-    "author": {
-        "@id": "https://bebendesign.com/#organization"
-    },
-    "publisher": {
-        "@id": "https://bebendesign.com/#organization"
-    },
-    "inLanguage": "en"
-}
-    </script>
-    <script type="application/ld+json">
-{
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-        {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://bebendesign.com/"
-        },
-        {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Work",
-            "item": "https://bebendesign.com/work/"
-        },
-        {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "Corpus",
-            "item": "https://bebendesign.com/codex/"
-        }
-    ]
-}
-    </script>
-
-    <style>
-        .corpus-hero-figure {
-            margin: 2.5rem 0 0;
-            overflow: hidden;
-            border-radius: 18px;
-            border: 1px solid var(--border);
-            background: #000;
-        }
-        .corpus-hero-figure img {
-            display: block;
-            width: 100%;
-            height: auto;
-            aspect-ratio: 16 / 9;
-            object-fit: cover;
-        }
-        .corpus-hero-figure figcaption {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            padding: 0.7rem 1rem;
-            background: var(--bg);
-        }
-    </style>
-
+    <link rel="preload" as="font" href="/assets/fonts/cormorant-garamond-500.woff2" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css">
+    <link rel="stylesheet" href="/assets/css/index.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/sprite.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/home.css?v=9.0">
+    <link rel="icon" href="/assets/icons/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css?v=9.0">
 </head>
-
-<body>
-
-<a class="skip-link" href="#main-content" style="position:absolute;left:-999px;top:0;background:#141414;color:#F7F4F3;padding:10px 16px;font-family:'IBM Plex Mono',monospace;font-size:13px;z-index:999;">Skip to content</a>
-<style>.skip-link:focus{left:12px;top:12px;}</style>
-
-<!-- ═══════════════════════════════════════════
-     MOVE TICKER — delete this block when the move is done
-════════════════════════════════════════════ -->
-<div class="move-ticker" id="move-ticker" role="region" aria-label="Site announcement">
-    <a class="move-ticker__link" href="/new-home/" aria-label="Beben Design has moved to bebendesign.com. Read why.">
-        <span class="move-ticker__track" aria-hidden="true">
-            <span class="move-ticker__group">
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-            </span>
-            <span class="move-ticker__group">
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-            </span>
-        </span>
-    </a>
-    <button class="move-ticker__pause" id="ticker-pause" type="button" aria-pressed="false" aria-label="Pause announcement">
-        <svg class="ticker-icon ticker-icon--pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1" width="3" height="10" fill="currentColor"/><rect x="7" y="1" width="3" height="10" fill="currentColor"/></svg>
-        <svg class="ticker-icon ticker-icon--play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l8 5-8 5z" fill="currentColor"/></svg>
-    </button>
-</div>
-
-<!-- NAVBAR -->
-<nav>
-    <a href="/" class="logo" aria-label="Beben Design - home">
-        <svg class="logo__mark" viewBox="0 0 768 255" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M637.641 117.198L555.832 117.198V63.9144C555.832 61.7615 554.086 60.0162 551.933 60.0162C549.781 60.0162 548.035 61.7615 548.035 63.9144V117.198H520.446V0.000212398L561.832 0.000212398L603.684 72.487C604.761 74.3512 607.144 74.9895 609.008 73.9132C610.873 72.8367 611.511 70.4533 610.435 68.5888L570.836 0.000212398L637.641 0.000212398V117.198Z" fill="#FFC710"/>
-            <path d="M767.754 254.489H685.944V201.206C685.944 199.053 684.199 197.308 682.046 197.308C679.893 197.308 678.148 199.053 678.148 201.206V254.489H650.559V137.292H691.944L733.797 209.779C734.873 211.643 737.257 212.281 739.121 211.205C740.986 210.128 741.624 207.745 740.547 205.881L700.948 137.292H767.754V254.489Z" fill="#FFC710"/>
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M106.005 14.6494L106.005 117.197L0 117.197L0 0L92.7541 0L106.005 14.6494ZM36.3094 78.5656C34.1564 78.5656 32.4111 80.3129 32.4111 82.4658C32.4117 84.6183 34.1568 86.3621 36.3094 86.3621L69.6956 86.3621C71.8485 86.3621 73.5938 84.6168 73.5938 82.4639C73.5933 80.3114 71.8482 78.5656 69.6956 78.5656L36.3094 78.5656ZM36.3094 30.8333C34.1564 30.8333 32.4111 32.5786 32.4111 34.7316C32.4111 36.8845 34.1564 38.6298 36.3094 38.6298L69.6956 38.6298C71.8485 38.6298 73.5938 36.8845 73.5938 34.7316C73.5938 32.5786 71.8485 30.8333 69.6956 30.8333L36.3094 30.8333Z" fill="#FFC710"/>
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M366.228 14.6495V117.198L260.223 117.198V0.000106199L352.977 0.000106199L366.228 14.6495ZM296.532 78.5657C294.379 78.5657 292.634 80.313 292.634 82.4659C292.635 84.6184 294.38 86.3622 296.532 86.3622L329.919 86.3622C332.072 86.3622 333.817 84.6169 333.817 82.464C333.816 80.3115 332.071 78.5657 329.919 78.5657L296.532 78.5657ZM296.532 30.8334C294.379 30.8334 292.634 32.5787 292.634 34.7317C292.634 36.8846 294.379 38.6299 296.532 38.6299H329.919C332.072 38.6299 333.817 36.8846 333.817 34.7317C333.817 32.5787 332.072 30.8334 329.919 30.8334L296.532 30.8334Z" fill="#FFC710"/>
-            <path d="M236.117 73.4432L217.934 41.95C216.855 40.0804 214.464 39.4398 212.594 40.5193C210.725 41.5988 210.084 43.9896 211.163 45.8592L236.117 89.0793L172.607 89.0824C170.448 89.0824 168.698 90.8325 168.698 92.9914C168.698 95.1502 170.448 96.9006 172.607 96.9006L236.117 96.9006V117.196L130.112 117.196L130.112 0.000106199L236.117 0.000106199V73.4432Z" fill="#FFC710"/>
-            <path d="M496.34 73.4451L478.157 41.9519C477.078 40.0822 474.687 39.4415 472.817 40.521C470.948 41.6004 470.307 43.9912 471.387 45.8609L496.34 89.081L432.83 89.0841C430.671 89.0841 428.921 90.8343 428.921 92.9933C428.921 95.1522 430.671 96.9025 432.83 96.9025L496.34 96.9025V117.198L390.335 117.198V0.00201779L496.34 0.00201779V73.4451Z" fill="#FFC710"/>
-            <path d="M236.119 210.741L217.936 179.248C216.857 177.378 214.466 176.737 212.597 177.817C210.727 178.896 210.086 181.287 211.166 183.157L236.119 226.377L172.609 226.38C170.451 226.38 168.701 228.13 168.701 230.289C168.701 232.448 170.451 234.198 172.609 234.198H236.119V254.493H130.114V137.298H236.119V210.741Z" fill="#FFC710"/>
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M106.007 151.943L106.007 254.491L0.00229732 254.491L0.00229732 137.294L92.7563 137.294L106.007 151.943ZM36.0552 175.3C33.9283 175.3 32.204 177.024 32.204 179.151L32.204 212.634C32.204 214.761 33.9283 216.486 36.0552 216.486C38.1823 216.486 39.9068 214.761 39.9068 212.634L39.9068 179.151C39.9068 177.024 38.1823 175.3 36.0552 175.3Z" fill="#FFC710"/>
-            <path d="M366.231 192.243L329.434 173.024C327.536 172.033 325.194 172.768 324.203 174.666C323.212 176.564 323.946 178.906 325.844 179.897L366.231 200.99V254.489L260.225 254.489V234.156L288.297 234.156C290.438 234.156 292.174 232.42 292.174 230.279C292.174 228.138 290.438 226.402 288.297 226.402L260.225 226.402L260.225 137.294L366.231 137.294L366.231 192.243Z" fill="#FFC710"/>
-            <path d="M496.342 254.489L390.337 254.489L390.337 163.095L496.342 163.095L496.342 254.489Z" fill="#FFC710"/>
-            <path d="M496.342 155.341L390.337 155.341V137.294L496.342 137.294V155.341Z" fill="#FFC710"/>
-            <path d="M626.453 195.892L603.073 195.892L598.536 195.891L598.507 195.892L593.3 201.519L593.31 201.539L585.897 209.551L591.589 214.816L601.925 203.645L626.453 203.645V239.84L613.202 254.489H520.448V137.292L626.453 137.292V195.892Z" fill="#FFC710"/>
-        </svg>
-            <span class="logo__tagline">Design-led digital product studio</span>
-        </a>
-    <div class="nav-right">
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode">
-            <span class="theme-toggle__label theme-toggle__label--light" aria-hidden="true">LIGHT</span>
-            <span class="theme-toggle__label theme-toggle__label--dark" aria-hidden="true">DARK</span>
-            <span class="theme-toggle__mover" aria-hidden="true">
-                <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 57 57" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M30.3037 54.4873C30.3037 55.614 29.3904 56.5273 28.2637 56.5273C27.137 56.5273 26.2236 55.614 26.2236 54.4873V47.5342C26.2236 46.4075 27.137 45.4941 28.2637 45.4941C29.3904 45.4941 30.3037 46.4075 30.3037 47.5342V54.4873Z" fill="url(#paint0_linear_723_42)"/>
-<path d="M16.0796 40.4478C16.8765 41.2446 16.8765 42.5366 16.0796 43.3335L11.1636 48.2495C10.3667 49.0464 9.07471 49.0464 8.27783 48.2495C7.48096 47.4526 7.48096 46.1606 8.27783 45.3638L13.1938 40.4478C13.9907 39.6509 15.2827 39.6509 16.0796 40.4478Z" fill="url(#paint1_linear_723_42)"/>
-<path d="M48.2495 45.3647C49.0463 46.1616 49.0462 47.4535 48.2493 48.2502C47.4525 49.0468 46.1609 49.0466 45.3643 48.25L40.4478 43.3335C39.6509 42.5367 39.651 41.2447 40.448 40.448C41.2448 39.6515 42.5364 39.6516 43.333 40.4482L48.2495 45.3647Z" fill="url(#paint2_linear_723_42)"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M28.2627 16.0215C35.0239 16.0215 40.5057 21.5025 40.5059 28.2637L40.502 28.5801C40.3343 35.1954 34.9184 40.5068 28.2627 40.5068L27.9473 40.5029C21.3319 40.3354 16.0205 34.9194 16.0205 28.2637C16.0207 21.5027 21.5017 16.0217 28.2627 16.0215ZM28.2627 20.0215C23.7108 20.0217 20.0207 23.7118 20.0205 28.2637C20.0205 32.8157 23.7107 36.5066 28.2627 36.5068C32.8149 36.5068 36.5059 32.8159 36.5059 28.2637C36.5057 23.7116 32.8148 20.0215 28.2627 20.0215Z" fill="url(#paint3_linear_723_42)"/>
-<path d="M11.0332 28.2642C11.0332 29.3911 10.1196 30.3047 8.99268 30.3047H2.04053C0.913575 30.3047 0 29.3911 0 28.2642C0 27.1372 0.913575 26.2236 2.04053 26.2236H8.99268C10.1196 26.2236 11.0332 27.1372 11.0332 28.2642Z" fill="url(#paint4_linear_723_42)"/>
-<path d="M56.5273 28.2642C56.5273 29.3911 55.6138 30.3047 54.4868 30.3047H47.5347C46.4077 30.3047 45.4941 29.3911 45.4941 28.2642C45.4941 27.1372 46.4077 26.2236 47.5347 26.2236H54.4868C55.6138 26.2236 56.5273 27.1372 56.5273 28.2642Z" fill="url(#paint5_linear_723_42)"/>
-<path d="M16.0796 13.1948C16.8765 13.9917 16.8765 15.2837 16.0796 16.0806C15.2827 16.8774 13.9907 16.8774 13.1938 16.0806L8.27783 11.1645C7.48096 10.3677 7.48096 9.07568 8.27783 8.27881C9.07471 7.48193 10.3667 7.48193 11.1636 8.27881L16.0796 13.1948Z" fill="url(#paint6_linear_723_42)"/>
-<path d="M48.2495 8.27881C49.0464 9.07568 49.0464 10.3677 48.2495 11.1646L43.3335 16.0806C42.5366 16.8774 41.2446 16.8774 40.4478 16.0806C39.6509 15.2837 39.6509 13.9917 40.4478 13.1948L45.3638 8.27881C46.1606 7.48193 47.4526 7.48193 48.2495 8.27881Z" fill="url(#paint7_linear_723_42)"/>
-<path d="M30.3037 8.99414C30.3037 10.1208 29.3904 11.0342 28.2637 11.0342C27.137 11.0342 26.2236 10.1208 26.2236 8.99414V2.04004C26.2236 0.913356 27.137 0 28.2637 0C29.3904 0 30.3037 0.913357 30.3037 2.04004V8.99414Z" fill="url(#paint8_linear_723_42)"/>
-<defs>
-<linearGradient id="paint0_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint1_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint2_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint3_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint4_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint5_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint6_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint7_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint8_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-</defs></svg>
-                <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 57 57" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M18.6084 0C17.5413 3.02651 16.96 6.28223 16.96 9.67383C16.96 25.7381 29.9826 38.7616 46.0469 38.7617C49.7405 38.7617 53.2728 38.071 56.5234 36.8154C52.5363 48.1235 41.7594 56.2285 29.0869 56.2285C13.0227 56.2284 0.000128601 43.2058 0 27.1416C7.93753e-05 14.7716 7.72213 4.20574 18.6084 0Z" fill="url(#paint0_linear_723_41)"/>
-<defs>
-<linearGradient id="paint0_linear_723_41" x1="28.2617" y1="12.3139" x2="28.2617" y2="77.3354" gradientUnits="userSpaceOnUse">
-<stop stop-color="#93ADCE"/>
-<stop offset="1" stop-color="#1F242B"/>
-</linearGradient>
-</defs></svg>
-            </span>
-        </button>
-        <ul class="menu desktop-only">
-            <li><a href="/services/">SERVICES</a></li>
-            <li><a href="/work/">WORK</a></li>
-            <li><a href="/labs/">LABS</a></li>
-            <li><a href="/shop/">SHOP</a></li>
-            <li><a href="/blog/">BLOG</a></li>
-            <li><a href="/contact/">CONTACT</a></li>
-        </ul>
-
-        <a href="/contact/" class="nav-cta">Start a project</a>
-
-        <button id="hamburger" aria-label="Toggle Menu" aria-expanded="false" aria-controls="mobile-menu-overlay">
-            <span></span><span></span><span></span>
-        </button>
-    </div>
-</nav>
-
-<div id="mobile-menu-overlay" role="dialog" aria-label="Navigation menu">
-    <ul class="mobile-menu">
-        <li><a href="/">Home</a></li>
-        <li><a href="/services/">Services</a></li>
-        <li><a href="/work/">Work</a></li>
-        <li><a href="/labs/">Labs</a></li>
-        <li><a href="/shop/">Shop</a></li>
-        <li><a href="/blog/">Blog</a></li>
-        <li><a href="/contact/">Contact</a></li>
-        <li><a href="/contact/" class="mobile-menu__cta">Start a project</a></li>
-    </ul>
-</div>
-
-<main id="main-content">
-
-    <!-- Hero - plain -->
-    <section class="page-hero">
-        <div class="container">
-            <span class="eyebrow" data-reveal style="--i:0">Corpus Project v2.0 · Formerly Codex · Offline library</span>
-            <h1 data-reveal style="--i:1">A small library you can <em class="highlight-box">carry</em></h1>
-            <p data-reveal style="--i:2">About 180GB of offline archives sit on a drive here: Wikipedia, iFixit, field medicine manuals, a few others, kept for exactly the situation I keep designing around. They opened fine. Nobody could ask them anything. Corpus is the rebuild that made that knowledge queryable: one portable file per subject, fast to search once running, readable without the tool that wrote it. It is my own reference library first, and it is internal tooling, so there is nothing on this page to download.</p>
-            <figure class="corpus-hero-figure" data-reveal style="--i:3">
-                <img src="../assets/images/projects/corpus-cover.webp" alt="A domed reading room with scroll shelves and scholars gathered around a map table" width="1600" height="678" loading="eager">
-                <figcaption>Corpus v2.0 cover: a working library, not an archive. 13 subjects on disk, answers in milliseconds.</figcaption>
-            </figure>
-        </div>
-    </section>
-
-    <!-- 1. The constraint - soft -->
-    <section class="section--soft">
-        <div class="container">
-            <div class="content-block">
-                <span class="eyebrow" data-reveal style="--i:0">The constraint</span>
-                <h2 data-reveal style="--i:1">Owning the knowledge is not the same as reaching it</h2>
-                <p data-reveal style="--i:2">A ZIM archive is the offline internet in a box, and as a distribution format it is superb. As a knowledge store it is close to unusable. The reader is slow, the search index that ships inside cannot be reranked, and nothing can query the contents programmatically. I had the knowledge and no good way to ask it a question.</p>
-                <p data-reveal style="--i:3">I rebuilt it because the ZIM design is aged and because the tools I use shape how I work. Patching the reader would keep the same shape: files you open and scroll. I wanted to redo the idea around asking questions: type a few words, get a ranked answer in milliseconds, follow the links, stay offline the whole time.</p>
-                <p data-reveal style="--i:4">The budget was one laptop. Six cores, 16GB of RAM, no usable GPU, and no server to lean on, because a hosted index would defeat the entire point of an offline library. Every approach below had to survive that machine.</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- 2. What was rejected - plain. This section carries the value. -->
-    <section>
-        <div class="container">
-            <div class="content-block">
-                <span class="eyebrow" data-reveal style="--i:0">What was rejected</span>
-                <h2 data-reveal style="--i:1">Three things I built and then deleted</h2>
-                <p data-reveal style="--i:2">None of these were dismissed on paper. Each one was built, measured, and then removed, and the measurement is the reason it lost. The full trail lives in the project notes. These three shaped what Corpus became.</p>
-            </div>
-            <div class="decisions">
-                <div class="decision" data-reveal style="--i:2">
-                    <h3>Query the ZIM archives directly and skip the rebuild entirely.</h3>
-                    <p>A ZIM is a fine distribution format and a poor query substrate. The text is locked inside HTML, the index that ships with it ranks how it ranks, and there is no way to blend in a second signal or hand results to anything else. Ranking was the whole problem, so an approach that fixed everything except ranking fixed nothing.</p>
-                </div>
-                <div class="decision" data-reveal style="--i:3">
-                    <h3>A custom container format, a proprietary framing, or a compiled extension for the rebuilt store.</h3>
-                    <p>Plain SQLite cost nothing and bought everything. Any SQLite binding in any language opens a Corpus roll, and the output outlives the project that made it. A clever container would have tied every reader to my tooling, which is the opposite of a library you can carry.</p>
-                </div>
-                <div class="decision" data-reveal style="--i:4">
-                    <h3>Keep the images. Version 0.1 already shipped them.</h3>
-                    <p>Version 0.1 stored 408,876 images in a 2GB sidecar, and a sample killed it. Across the full Wikipedia archive the median image is 0.05 megapixels, and not one of 220 sampled reached 2MP. Kiwix downsamples everything on the way in, so the archives cannot supply a usable picture at any price. Gigabytes were being paid for thumbnails nobody could read, so the sidecar went. A small curated picture set lives in its own file instead, and the text stands on its own.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 3. What shipped - soft -->
-    <section class="section--soft">
-        <div class="container">
-            <div class="content-block">
-                <span class="eyebrow" data-reveal style="--i:0">What is running now</span>
-                <h2 data-reveal style="--i:1">Film, projector, canvas</h2>
-                <p data-reveal style="--i:2">Think of Corpus as a small local library with three parts, each replaceable without touching the others. Film is the rolls: one self-contained SQLite file per subject, Wikipedia, iFixit, field medicine manuals, thirteen in all. Loading a subject means loading a roll, and one roll on a stick still works on its own. Projector is the librarian: a small daemon that holds the rolls open and answers one stable API over local HTTP, in milliseconds once running. Canvas is the reading desk: a plain web page, a global hotkey that gives a search box from anywhere, an A to Z shelf for browsing, and permalinks that survive.</p>
-                <p data-reveal style="--i:3">I built it for students, for researchers who wander far from the signal, and for anyone who values self sustenance, including with information. A school or a learning center can keep one copy as a reference source that needs no subscription and no connection. Copy the files over, start the projector, ask questions. Running needs stock Python and SQLite and nothing else. Building new rolls is the only part that needs extra packages.</p>
-                <p data-reveal style="--i:4">Version 2.0 is the Corpus rename and three changes worth naming. The projector is now standard library only, so reading takes no third party code at all. The funnel accepts a ZIM archive or a folder of markdown notes and lands both in the same shape, so personal notes become a roll beside Wikipedia. And browsing sits beside ranked search: an alphabetical door through every title, plus a curated shelf of pictures with credits, for the moments when wandering beats querying.</p>
-                <p data-reveal style="--i:4">The same API serves people and local AI agents. Small models carry little information on their own, but pointed at a good source they help with learning: definitions, steps, context, follow up questions. Both the page and an agent ask the daemon the same way, over the same frozen v1 endpoints, with no cloud and no upload. A terminal client and an agent bridge are the natural next clients, which is why the API was built before either of them.</p>
-            </div>
-            <ul class="tech-list" data-reveal style="--i:4">
-                <li>Film: one self-sufficient SQLite file per subject, plus an optional deep file for full body search, plus one shared picture file</li>
-                <li>Projector: a small daemon on local HTTP with a frozen v1 JSON API, standard library only to run, no auth so trusted networks only</li>
-                <li>Canvas: a plain web page, a global hotkey search box, A to Z browse with permalinks, and a curated shelf with credits</li>
-                <li>Ranking: text match multiplied by an offline importance score from the archive link graph, with progressive relaxation when titles match nothing</li>
-                <li>Funnel: ZIM archives and folders of markdown notes both build to the same shape, so personal notes sit beside Wikipedia</li>
-                <li>Same API for people and local agents, so a small model pointed at a good roll helps with learning offline</li>
-                <li>Checkpointing every 50,000 documents or two minutes, plus a preflight that projects size and refuses to start when the disk cannot hold it</li>
+<body class="home-page site-page" id="top">
+    <a class="home-skip" href="#main-content">Skip to content</a>
+    <header class="home-header">
+        <nav class="home-nav" aria-label="Main navigation">
+            <a href="/" class="home-logo" aria-label="Beben Design, home">
+                <svg width="38" height="20" viewBox="0 0 226 118" aria-hidden="true">
+                    <path fill="#FFC710" fill-rule="evenodd" d="M106 14.65V117.2H0V0h92.75ZM36.31 78.57a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM36.31 30.84a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM225.39 14.65V117.2H119.38V0h92.75ZM155.43 38a3.85 3.85 0 0 0-3.85 3.86v33.48a3.85 3.85 0 1 0 7.71 0V41.86a3.85 3.85 0 0 0-3.86-3.86Z"/>
+                </svg>
+                <span>Beben Design</span>
+            </a>
+            <ul class="home-nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/work/">Work</a></li>
+                <li><a href="/services/">Services</a></li>
+                <li><a href="/systems/">Systems</a></li>
+                <li><a href="/about/">About</a></li>
+                <li><a href="/journal/">Journal</a></li>
             </ul>
-        </div>
-    </section>
+            <a href="/contact/" class="home-button home-nav-contact home-nav-fill" data-label="Let's talk ↗"><span>Let's talk <span aria-hidden="true">↗</span></span></a>
+            <details class="home-menu">
+                <summary class="home-button home-nav-fill" data-label="Menu +"><span>Menu <span class="home-menu-icon" aria-hidden="true"></span></span></summary>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/work/">Work</a></li>
+                    <li><a href="/services/">Services</a></li>
+                    <li><a href="/systems/">Business systems</a></li>
+                    <li><a href="/about/">About</a></li>
+                    <li><a href="/journal/">Journal</a></li>
+                    <li><a href="/contact/">Let's talk <span aria-hidden="true">↗</span></a></li>
+                </ul>
+            </details>
+        </nav>
+    </header>
 
-    <!-- 4. What it produced - plain. Numbers only where they exist. -->
-    <section>
-        <div class="container">
-            <div class="content-block">
-                <span class="eyebrow" data-reveal style="--i:0">What it produced</span>
-                <h2 data-reveal style="--i:1">Build measurements, and what they are not</h2>
-                <p data-reveal style="--i:2">There are no traffic, engagement or enquiry numbers on this page and none have been estimated. The site's optional analytics does not measure the internal Corpus tool. What follows are build and engineering measurements taken on the machine that ran the pipeline. They should be read as stated measurements rather than proven ones, for the reason given directly underneath them.</p>
+    <main id="main-content" tabindex="-1">
+        <section class="site-hero">
+            <div class="home-wrap">
+                <a class="home-link" href="/labs/">← Beben Labs</a>
+                <p class="home-label">Independent software · In development</p><h1>Corpus.</h1>
+                <p>A small library you can carry. Corpus, formerly Codex, rebuilds offline reference archives into portable files that you can browse and search locally.</p>
+                <figure class="site-media"><img src="/assets/images/projects/corpus-cover.webp" alt="Cover artwork for the Corpus offline library" decoding="async"></figure>
             </div>
-            <div class="metrics">
-                <div class="metric" data-reveal style="--i:2">
-                    <span class="metric-value">133MB</span>
-                    <div class="metric-body">
-                        <span class="metric-label">The iFixit roll</span>
-                        <p class="metric-note">Rebuilt from a 3.3GB archive of 894,836 entries into 82,269 documents, in about three minutes. Stated measurement from the build.</p>
-                    </div>
-                </div>
-                <div class="metric" data-reveal style="--i:3">
-                    <span class="metric-value">25.6x</span>
-                    <div class="metric-body">
-                        <span class="metric-label">Size reduction</span>
-                        <p class="metric-note">A side effect of storing the text and throwing away the navboxes, citation furniture, duplicated markup and images. Never the goal. Stated measurement.</p>
-                    </div>
-                </div>
-                <div class="metric" data-reveal style="--i:4">
-                    <span class="metric-value">4 to 10 ms</span>
-                    <div class="metric-body">
-                        <span class="metric-label">Query response</span>
-                        <p class="metric-note">Measured locally on the machine that built it. Stated measurement, and nothing on this site exercises it.</p>
-                    </div>
-                </div>
-                <div class="metric" data-reveal style="--i:5">
-                    <span class="metric-value">7.3M</span>
-                    <div class="metric-body">
-                        <span class="metric-label">Documents across 13 rolls</span>
-                        <p class="metric-note">Wikipedia, iFixit, medicine, travel, manuals and more: 4.36 billion words in 33.9GB from 68.5GB of source. Stated measurement.</p>
-                    </div>
-                </div>
-                <div class="metric" data-reveal style="--i:5">
-                    <span class="metric-value">0</span>
-                    <div class="metric-body">
-                        <span class="metric-label">Images kept</span>
-                        <p class="metric-note">408,876 images in a 2GB sidecar were deleted after sampling found a median of 0.05 megapixels and not one of 220 samples above 2MP. Stated measurement.</p>
-                    </div>
-                </div>
-                <div class="metric" data-reveal style="--i:5">
-                    <span class="metric-value">16.1%</span>
-                    <div class="metric-body">
-                        <span class="metric-label">Documents flagged as referring to a missing image</span>
-                        <p class="metric-note">13,243 of them, kept verbatim and labelled rather than silently rewritten, so the loss can be queried. Stated measurement.</p>
-                    </div>
-                </div>
-                <div class="metric" data-reveal style="--i:5">
-                    <span class="metric-value">0</span>
-                    <div class="metric-body">
-                        <span class="metric-label">Corpus files in this repository</span>
-                        <p class="metric-note">The one number here you can check yourself. Corpus appears on this site only as a written account. There is no public code, no sample file and no download.</p>
-                    </div>
+        </section>
+        <section class="site-band site-band--soft">
+            <div class="home-wrap site-topic">
+                <h2 data-reveal>Film, projector, canvas.</h2>
+                <div class="site-copy" data-reveal="follow">
+                    <p><strong>Film</strong> is the reference material: a SQLite file for each subject. <strong>Projector</strong> is the small local Python service that ranks and returns results. <strong>Canvas</strong> is the reading desk, with search, an alphabetical shelf and links that stay useful offline.</p>
+                    <p>Using standard formats keeps the library useful even if the application changes. The current build is internal; there is no bundled library to download here.</p>
+                    <a class="home-link" href="/journal/codex-offline-library/">Read about the earlier Codex build <span aria-hidden="true">↗</span></a>
                 </div>
             </div>
-            <div class="honesty" data-reveal style="--i:5">
-                <span class="honesty-label">What is not measured here</span>
-                <p>Everything above except the last figure is a measurement taken on one laptop and reported by the person who took it. A reader cannot reproduce a single one of them, because Corpus is internal tooling: there is no public repository, no demo, no sample file and nothing downloadable anywhere on this site. That is the opposite of Sprite and the Arcade, which a visitor can open and poke at directly, and it is worth saying plainly rather than dressing the page to imply otherwise. No visitor-side outcome is reported; the site's optional analytics is not evidence about this internal tool. The fix, and it is an owner action rather than a claim: publish the roll schema and one small sample file, so a reader can open it with any SQLite binding and verify the central claim, that the format is plain and readable without the tool that wrote it. Until that exists, the format position is an argument, not a demonstration.</p>
+        </section>
+    </main>
+
+    <footer class="home-footer">
+        <div class="home-wrap">
+            <div class="home-footer-grid">
+                <div class="home-footer-brand">
+                    <p class="home-footer-name">Beben Design.</p>
+                    <p>Independent creative and technology studio.</p>
+                    <p class="home-footer-tagline">Helping good businesses become easier to discover, easier to trust and easier to do business with.</p>
+                    <p>Nairobi, Kenya</p>
+                </div>
+                <div>
+                    <p class="home-label">Studio</p>
+                    <ul>
+                        <li><a href="/work/">Our work</a></li>
+                        <li><a href="/services/">Services</a></li>
+                        <li><a href="/systems/">Business systems</a></li>
+                        <li><a href="/about/">About</a></li>
+                        <li><a href="/journal/">Journal</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="home-label">Explore</p>
+                    <ul>
+                        <li><a href="/labs/">Beben Labs</a></li>
+                        <li><a href="/developers/">For developers</a></li>
+                        <li><a href="https://github.com/luishowin/beben.design">GitHub</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="home-label">Contact</p>
+                    <ul>
+                        <li><a href="mailto:hello.beben.design@gmail.com">hello.beben.design@gmail.com</a></li>
+                        <li><a href="https://wa.me/254114728233">WhatsApp</a></li>
+                        <li><a href="https://www.instagram.com/beben.design/">Instagram</a></li>
+                        <li><a href="https://www.behance.net/beben_design">Behance</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-meta">
+                <p>© 2027 Beben Design</p>
+                <a href="/privacy/">Privacy</a>
+                <a href="/terms/">Website terms</a>
+                <a href="/credits/">Credits</a>
+                <button id="theme-toggle" class="home-footer-theme" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+                    <span class="home-theme-light" aria-hidden="true">☼ Light</span>
+                    <span class="home-theme-dark" aria-hidden="true">☾ Dark</span>
+                </button>
+                <a href="#top">Back to top ↑</a>
             </div>
         </div>
-    </section>
+    </footer>
 
-    <!-- CTA - soft -->
-    <!-- 5. What is still wrong - soft. -->
-    <section class="section--soft">
-        <div class="container">
-            <div class="content-block">
-                <span class="eyebrow" data-reveal style="--i:0">What is still wrong</span>
-                <h2 data-reveal style="--i:1">None of this can be checked by the person reading it</h2>
-                <p data-reveal style="--i:2">Every figure in the section above was measured. Not one of them can be verified by anyone else. Corpus is internal tooling: there is no download, no sample file and no published schema, so the claim this page rests on, that a large archive becomes small portable rolls that answer in milliseconds, has to be taken on trust. On a site whose argument is that numbers should be checkable, this is the weakest page here, and it is weakest exactly where it is loudest.</p>
-                <p data-reveal style="--i:3">The measurements are also one machine and one run. They were taken on the machine that ran the pipeline, which the section above says in as many words. That makes them stated rather than proven. A different disk would move the build times, and a different corpus would move everything.</p>
-                <p data-reveal style="--i:4">The rejection trail has the opposite problem. Three approaches were built and deleted, and that is useful, but the evidence for each one is a sentence describing a measurement rather than the measurement itself. The full list with numbers lives in the project notes, not here, because this page should read as a library first and a build log second.</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- 6. What happens next - plain. -->
-    <section>
-        <div class="container">
-            <div class="content-block">
-                <span class="eyebrow" data-reveal style="--i:0">What happens next</span>
-                <h2 data-reveal style="--i:1">Making the central claim runnable</h2>
-                <p data-reveal style="--i:2">One change would fix most of the section above, and it is the only one worth listing.</p>
-            </div>
-
-            <ul class="tech-list" data-reveal style="--i:4">
-                <li>Publish the schema for a Corpus roll, so the shape of the thing is inspectable without the pipeline</li>
-                <li>Publish one small roll built from a public source, so the milliseconds can be run rather than read</li>
-                <li>Report the build figures from a second machine, so they stop being one measurement</li>
-            </ul>
-        </div>
-    </section>
-
-    <section class="next-step section--soft">
-        <div class="container">
-            <span class="eyebrow" data-reveal style="--i:0">Next step</span>
-            <h2 data-reveal style="--i:1">This kind of thinking, on your product.</h2>
-            <div class="cta-row" data-reveal style="--i:2">
-                <a href="../contact/" class="cta-link cta-pill"><span>Start a project</span><span class="cta-pill__arrow" aria-hidden="true">↗</span></a>
-            </div>
-        </div>
-    </section>
-
-</main>
-
-
-<!-- FOOTER -->
-<footer>
-    <div class="footer-container">
-        <div class="footer-brand">
-            <p><strong>Beben Design</strong></p>
-            <p>Design-led digital product studio</p>
-            <p>Westlands, Nairobi &middot; <a href="mailto:hello.beben.design@gmail.com">hello.beben.design@gmail.com</a></p>
-        </div>
-        <div class="footer-links">
-            <ul class="footer-nav">
-                <li><a href="/about/">ABOUT</a></li>
-                <li><a href="/contact/">CONTACT</a></li>
-                <li><a href="/legal/">LEGAL</a></li>
-                <li><a href="/privacy/">PRIVACY POLICY</a></li>
-                <li><a href="/credits/">CREDITS</a></li>
-            </ul>
-            <ul class="footer-nav footer-social">
-                <li><a href="https://www.instagram.com/beben.design/" target="_blank" rel="noopener">INSTAGRAM &nearr;</a></li>
-                <li><a href="https://www.behance.net/beben_design" target="_blank" rel="noopener">BEHANCE &nearr;</a></li>
-            </ul>
-            <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="back-to-top">
-                BACK TO TOP ↑
-            </button>
-        </div>
-    </div>
-    <div class="footer-meta">
-        <span>Designed and built by Luis Howin Maina.</span>
-        <span>&copy; 2026 Beben Design. All rights reserved.</span>
-    </div>
-</footer>
-
-<script src="../assets/JS/index.js?v=8.4"></script>
-<script src="../assets/JS/sprite.js?v=8.4"></script>
+    <script src="/assets/JS/index.js?v=9.0"></script>
+    <script src="/assets/JS/sprite.js?v=9.0"></script>
 </body>
 </html>

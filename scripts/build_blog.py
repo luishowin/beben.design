@@ -1,424 +1,254 @@
 #!/usr/bin/env python3
-"""Blog generator for bebendesign.com.
+"""Build the Journal from content/blog/ and preserve old Blog URLs."""
 
-Reads markdown posts from content/blog/, renders real static HTML into
-docs/blog/ using the templates in scripts/templates/, and refreshes the
-blog block of docs/sitemap.xml plus docs/blog/feed.xml.
-
-Usage:
-    py scripts/build_blog.py
-
-Dependency (one):
-    py -m pip install markdown
-
-Post format: content/blog/YYYY-MM-DD-slug.md with front matter between
---- fences. Keys: title, description, date, lane (required; buyer or build);
-author, tags, hero_image, hero_alt, draft (optional).
-The output is committed to git like any other page. Nav or footer
-changes on the site must be mirrored in scripts/templates/, then rebuilt.
-"""
-
-import html
 import json
 import re
 import sys
-from datetime import datetime, timezone
-from pathlib import Path
+from datetime import date
+from email.utils import formatdate
+from html import escape
+from textwrap import indent
 
 try:
     import markdown
 except ImportError:
-    sys.exit("The 'markdown' package is missing. Install it with:  py -m pip install markdown")
+    sys.exit("Install the Markdown dependency with: python3 -m pip install markdown")
 
-ROOT = Path(__file__).resolve().parent.parent
+from site_shell import DOCS, ROOT, SITE, redirect, render_page, write
+
 CONTENT = ROOT / "content" / "blog"
-TEMPLATES = ROOT / "scripts" / "templates"
-DOCS = ROOT / "docs"
-BLOG_OUT = DOCS / "blog"
-SITEMAP = DOCS / "sitemap.xml"
-
-SITE = "https://bebendesign.com"
-FEED_DESCRIPTION = ("Notes from the workshop at Beben Design: design decisions, "
-                    "engineering trade-offs, and the tools I ship, written from inside real projects.")
-WORDS_PER_MINUTE = 200
-MONTHS = ["January", "February", "March", "April", "May", "June",
-          "July", "August", "September", "October", "November", "December"]
-
-warnings = []
-
-
-def warn(msg):
-    warnings.append(msg)
-    print("  WARNING: " + msg)
-
-
-def esc(text):
-    return html.escape(str(text), quote=True)
-
-
-def parse_front_matter(raw, path):
-    m = re.match(r"\A---\s*\n(.*?)\n---\s*\n(.*)\Z", raw, re.DOTALL)
-    if not m:
-        sys.exit(f"{path.name}: missing front matter (--- fences at the top).")
-    meta = {}
-    for line in m.group(1).splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if ":" not in line:
-            sys.exit(f"{path.name}: front matter line without a colon: {line!r}")
-        key, _, value = line.partition(":")
-        meta[key.strip().lower()] = value.strip()
-    return meta, m.group(2).strip()
-
-
-def as_bool(value):
-    return str(value).strip().lower() in ("true", "yes", "1")
-
-
-def human_date(d):
-    return f"{MONTHS[d.month - 1]} {d.day}, {d.year}"
-
-
-def short_date(d):
-    return f"{MONTHS[d.month - 1][:3]} {d.day}, {d.year}"
-
-
-def rfc822(d):
-    dt = datetime(d.year, d.month, d.day, tzinfo=timezone.utc)
-    return dt.strftime("%a, %d %b %Y %H:%M:%S +0000")
+OUT = DOCS / "journal"
+LEGACY = DOCS / "blog"
+DESCRIPTION = "Practical advice and observations on design, websites, photography, technology and independent business."
+FEED_LINK = '    <link rel="alternate" type="application/rss+xml" title="Beben Design Journal" href="/journal/feed.xml">\n'
+LEGACY_SLUGS = {
+    "tools-you-can-own", "rev-log-format-first", "building-sprite",
+    "beben-arcade-offline", "codex-offline-library", "what-a-website-actually-costs",
+    "how-to-brief-a-designer", "before-you-redesign", "your-domain-and-email",
+    "what-foundational-seo-gets-you",
+}
 
 
 def load_posts():
-    if not CONTENT.is_dir():
-        sys.exit(f"Content folder not found: {CONTENT}")
     posts = []
-    for path in sorted(CONTENT.glob("*.md")):
-        raw = path.read_text(encoding="utf-8")
-        meta, body_md = parse_front_matter(raw, path)
-
-        for key in ("title", "description", "date"):
-            if not meta.get(key):
-                sys.exit(f"{path.name}: front matter is missing '{key}'.")
-        if as_bool(meta.get("draft", "")):
-            print(f"  skipping draft: {path.name}")
+    slugs = set()
+    for source in sorted(CONTENT.glob("*.md")):
+        match = re.fullmatch(r"---[ \t]*\n(.*?)\n---[ \t]*\n(.*)", source.read_text(encoding="utf-8"), re.S)
+        if not match:
+            sys.exit(f"{source.name}: missing front matter")
+        meta = {}
+        for line in match[1].splitlines():
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            key, separator, value = line.partition(":")
+            if not separator:
+                sys.exit(f"{source.name}: invalid front matter line: {line}")
+            meta[key.strip().lower()] = value.strip()
+        if meta.get("draft", "").lower() in ("true", "yes", "1"):
             continue
-
-        lane = (meta.get("lane", "").strip() or "build")
-        if lane not in ("buyer", "build"):
-            sys.exit(f"{path.name}: lane must be 'buyer' or 'build', got {lane!r}.")
-
+        if not all(meta.get(key) for key in ("title", "description", "date")):
+            sys.exit(f"{source.name}: title, description and date are required")
+        slug = meta.get("slug") or re.sub(r"^\d{4}-\d{2}-\d{2}-", "", source.stem)
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug) or slug in slugs:
+            sys.exit(f"{source.name}: invalid or duplicate slug: {slug}")
+        slugs.add(slug)
+        lane = meta.get("lane") or "build"
+        if lane not in {"buyer", "build"}:
+            sys.exit(f"{source.name}: lane must be buyer or build")
+        if any(not re.fullmatch(r"[1-9]\d*", meta.get(key, default))
+               for key, default in (("hero_width", "1200"), ("hero_height", "630"))):
+            sys.exit(f"{source.name}: hero dimensions must be positive integers")
         try:
-            date = datetime.strptime(meta["date"], "%Y-%m-%d").date()
+            published = date.fromisoformat(meta["date"])
         except ValueError:
-            sys.exit(f"{path.name}: date must be YYYY-MM-DD, got {meta['date']!r}.")
-
-        slug = meta.get("slug") or re.sub(r"^\d{4}-\d{2}-\d{2}-", "", path.stem)
-        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug):
-            sys.exit(f"{path.name}: slug {slug!r} must be lowercase words joined by hyphens.")
-
-        visible = meta["title"] + " " + meta["description"] + " " + body_md
-        if "—" in visible:
-            warn(f"{path.name} contains an em dash; site copy uses hyphens/colons instead.")
-
-        word_count = len(re.findall(r"\w+", body_md))
+            sys.exit(f"{source.name}: date must be YYYY-MM-DD")
         posts.append({
-            "source": path.name,
-            "slug": slug,
-            "title": meta["title"],
-            "description": meta["description"],
-            "date": date,
+            **meta,
+            "slug": slug, "lane": lane, "published": published, "source": source.relative_to(ROOT),
             "author": meta.get("author", "Luis"),
-            "lane": (meta.get("lane", "").strip() or "build"),
-            "tags": [t.strip() for t in meta.get("tags", "").split(",") if t.strip()],
-            "hero_image": meta.get("hero_image", ""),
-            "hero_alt": meta.get("hero_alt", ""),
-            "minutes": max(1, round(word_count / WORDS_PER_MINUTE)),
-            "body_html": markdown.markdown(body_md, extensions=["extra"]),
+            "minutes": max(1, round(len(re.findall(r"\w+", match[2])) / 200)),
+            "body": markdown.markdown(match[2], extensions=["extra"]),
         })
-
-    slugs = [p["slug"] for p in posts]
-    for s in set(slugs):
-        if slugs.count(s) > 1:
-            sys.exit(f"Duplicate slug {s!r}; rename one of the source files.")
-    posts.sort(key=lambda p: (p["date"], p["source"]), reverse=True)
-    return posts
+    return sorted(posts, key=lambda post: (post["published"], post["slug"]), reverse=True)
 
 
-def pick_layout(posts):
-    """Newest post is the Latest slot; every post stays in the filterable list."""
-    return posts[0], posts
+def post_path(post):
+    return f"/journal/{post['slug']}/"
 
 
-def post_url(post):
-    return f"{SITE}/blog/{post['slug']}/"
+def post_byline(post):
+    published = post["published"]
+    return (f'<time datetime="{published}">{published:%d %B %Y}</time>'
+            f'<span>{escape(post["author"])}</span><span>{post["minutes"]} min read</span>')
 
 
-def lane_label(post):
-    return "For business owners" if post["lane"] == "buyer" else "Build notes"
-
-
-def meta_line(post, with_author=True):
-    bits = [f"<span>{esc(human_date(post['date']))}</span>",
-            "<span>&middot;</span>",
-            f"<span>{post['minutes']} min read</span>"]
-    if with_author:
-        bits += ["<span>&middot;</span>", f"<span>{esc(post['author'])}</span>"]
-    return "".join(bits)
-
-
-def build_post_page(post, newer, older, template):
-    canonical = post_url(post)
-
-    hero_figure = ""
-    if post["hero_image"]:
-        hero_figure = ('            <figure class="post-figure" data-reveal>\n'
-                       f'                <img src="{esc(post["hero_image"])}" alt="{esc(post["hero_alt"])}" '
-                       'width="1200" height="630">\n'
-                       "            </figure>")
-
-    tags_html = ""
-    if post["tags"]:
-        spans = "".join(f"<span>{esc(t)}</span>" for t in post["tags"])
-        tags_html = f'            <div class="post-tags" data-reveal>{spans}</div>'
-
-    nav_rows = []
-    for label, neighbour in (("Newer", newer), ("Older", older)):
-        if neighbour:
-            nav_rows.append(
-                f'                <div class="post-nav-row" data-reveal style="--i:{len(nav_rows) + 1}">\n'
-                f'                    <span class="dir">{label}</span>\n'
-                f'                    <a href="/blog/{neighbour["slug"]}/">{esc(neighbour["title"])}</a>\n'
-                "                </div>")
-    post_nav = "\n".join(nav_rows) if nav_rows else \
-        '                <div class="post-nav-row" data-reveal style="--i:1"><span class="dir">Soon</span><a href="/blog/">More articles are on the way</a></div>'
-
-    json_ld = {
-        "@context": "https://schema.org",
-        "@type": "BlogPosting",
-        "headline": post["title"],
-        "description": post["description"],
-        "datePublished": post["date"].isoformat(),
-        "dateModified": post["date"].isoformat(),
-        "url": canonical,
-        "mainEntityOfPage": {"@type": "WebPage", "@id": canonical},
+def render_post(post, neighbours):
+    path = post_path(post)
+    title = escape(post["title"])
+    image = post.get("hero_image", "")
+    alt = post.get("hero_alt", "")
+    width, height = post.get("hero_width", "1200"), post.get("hero_height", "630")
+    figure = (f'                <figure class="site-media"><img src="{escape(image)}" alt="{escape(alt)}" width="{width}" height="{height}"></figure>\n'
+              if image else "")
+    lane = "For business owners" if post["lane"] == "buyer" else "Build notes"
+    back = "/journal/" if post["lane"] == "buyer" else "/journal/#build-notes"
+    back_label = "Back to the Journal" if post["lane"] == "buyer" else "See all build notes"
+    links = "\n".join(
+        f'                    <li><a class="home-link" href="{post_path(other)}">{direction}: {escape(other["title"])} <span aria-hidden="true">↗</span></a></li>'
+        for direction, other in neighbours)
+    tags = "".join(f"<li>{escape(tag.strip())}</li>" for tag in post.get("tags", "").split(",") if tag.strip())
+    tags_list = f'                    <ul class="site-meta" aria-label="Topics">{tags}</ul>\n' if tags else ""
+    # Wide tables stay within the reading column without clipping.
+    content = post["body"].replace("<table>", '<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>')
+    content = content.replace("</table>", "</table></div>")
+    body = f"""        <section class="site-hero">
+            <div class="home-wrap">
+                <a class="home-link" href="{back}">← Journal</a>
+                <p class="home-label">{lane}</p>
+                <h1>{title}</h1>
+                <p>{escape(post["description"])}</p>
+                <div class="site-meta">{post_byline(post)}</div>
+{figure}            </div>
+        </section>
+        <section class="site-band">
+            <div class="home-wrap">
+                <div class="site-prose site-copy">
+{indent(content, " " * 20)}
+                </div>
+{tags_list}            </div>
+        </section>
+        <section class="site-band site-band--soft">
+            <div class="home-wrap">
+                <h2>More from the Journal.</h2>
+                <ul class="site-list">
+{links}
+                    <li><a class="home-link" href="{back}">{back_label} <span aria-hidden="true">↗</span></a></li>
+                </ul>
+            </div>
+        </section>"""
+    byline = {
+        "@context": "https://schema.org", "@type": "BlogPosting",
+        "headline": post["title"], "description": post["description"],
+        "datePublished": str(post["published"]), "url": SITE + path,
         "author": {"@type": "Person", "name": post["author"]},
         "publisher": {"@type": "Organization", "name": "Beben Design", "url": SITE + "/"},
     }
-    if post["hero_image"]:
-        json_ld["image"] = SITE + post["hero_image"]
-
-    page = template
-    for token, value in {
-        "{{GENERATED_COMMENT}}": ("<!-- GENERATED by scripts/build_blog.py from content/blog/"
-                                  + post["source"] + ". Do not hand-edit; edit the markdown and rebuild. -->"),
-        "{{TITLE}}": esc(post["title"]),
-        "{{DESCRIPTION}}": esc(post["description"]),
-        "{{CANONICAL_URL}}": canonical,
-        "{{DATE_ISO}}": post["date"].isoformat(),
-        "{{DATE_HUMAN}}": esc(human_date(post["date"])),
-        "{{AUTHOR}}": esc(post["author"]),
-        "{{READING_TIME}}": str(post["minutes"]),
-        "{{JSON_LD}}": json.dumps(json_ld, indent=2),
-        "{{HERO_FIGURE}}": hero_figure,
-        "{{BODY_HTML}}": post["body_html"],
-        "{{TAGS_HTML}}": tags_html,
-        "{{POST_NAV_HTML}}": post_nav,
-    }.items():
-        page = page.replace(token, value)
-
-    out = BLOG_OUT / post["slug"] / "index.html"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(page, encoding="utf-8", newline="\n")
-    return out
+    if image:
+        byline["image"] = SITE + image
+    structured_data = json.dumps(byline, indent=4).replace("<", "\\u003c")
+    write(OUT / post["slug"] / "index.html", render_page(
+        path, f'{post["title"]} — Beben Design', post["description"], body,
+        current="/journal/", image=image, image_alt=alt, article=True,
+        extra_head=FEED_LINK + f'    <script type="application/ld+json">\n{structured_data}\n    </script>\n',
+        authoring_source=post["source"],
+    ))
 
 
-def aotd_section(hero, css_class):
-    href = f"/blog/{hero['slug']}/"
-    text = [
-        '            <div class="aotd-text">',
-        '                <span class="aotd-label" data-reveal style="--i:0"><span class="dot" aria-hidden="true"></span>Latest</span>',
-        f'                <h2 data-reveal style="--i:1"><a href="{href}">{esc(hero["title"])}</a></h2>',
-        f'                <div class="post-meta" data-reveal style="--i:2">{meta_line(hero)}</div>',
-        f'                <p data-reveal style="--i:3">{esc(hero["description"])}</p>',
-        '                <div class="cta-wrapper" data-reveal style="--i:4">',
-        f'                    <a href="{href}" class="cta-link">Read the article &rarr;</a>',
-        "                </div>",
-        "            </div>",
-    ]
-    figure = []
-    aotd_class = "aotd"
-    if hero["hero_image"]:
-        figure = [
-            '            <figure class="aotd-figure" data-reveal style="--i:2">',
-            f'                <img src="{esc(hero["hero_image"])}" alt="{esc(hero["hero_alt"])}" width="1200" height="630">',
-            "            </figure>",
-        ]
-    else:
-        aotd_class = "aotd aotd--noimg"
-    return (f'    <section{css_class}>\n        <div class="container">\n'
-            f'        <div class="{aotd_class}">\n' + "\n".join(text + figure)
-            + "\n        </div>\n        </div>\n    </section>")
+def article_rows(posts):
+    return "\n".join(f"""                    <article data-reveal>
+                        <p class="home-label">{escape(post.get("category", "Running a business online" if post["lane"] == "buyer" else "Engineering"))}</p>
+                        <h3><a href="{post_path(post)}">{escape(post["title"])}</a></h3>
+                        <p>{escape(post["description"])}</p>
+                        <div class="site-meta">{post_byline(post)}</div>
+                        <a class="home-link" href="{post_path(post)}" aria-label="Read: {escape(post["title"])}">Read article <span aria-hidden="true">↗</span></a>
+                    </article>""" for post in posts)
 
 
-def archive_section(posts, css_class):
-    rows = []
-    for i, p in enumerate(posts):
-        rows.append(
-            f'                <article class="article-row" data-lane="{p["lane"]}" data-reveal style="--i:{i + 2}">\n'
-            f'                    <span class="date">{esc(short_date(p["date"]))}</span>\n'
-            "                    <div>\n"
-            f'                        <span class="post-lane">{lane_label(p)}</span>\n'
-            f'                        <h3><a href="/blog/{p["slug"]}/">{esc(p["title"])}</a></h3>\n'
-            f'                        <p>{esc(p["description"])}</p>\n'
-            "                    </div>\n"
-            f'                    <span class="mins">{p["minutes"]} min</span>\n'
-            "                </article>")
-    rows_html = "\n".join(rows)
-    filter_html = (
-        '            <div class="lane-filter" data-reveal style="--i:1" role="group" aria-label="Filter articles">\n'
-        '                <button type="button" class="lane-btn" data-lane-filter="all" aria-pressed="true">All</button>\n'
-        '                <button type="button" class="lane-btn" data-lane-filter="buyer" aria-pressed="false">For business owners</button>\n'
-        '                <button type="button" class="lane-btn" data-lane-filter="build" aria-pressed="false">Build notes</button>\n'
-        "            </div>")
-    script = """                <script>
-                (function () {
-                    var buttons = document.querySelectorAll('[data-lane-filter]');
-                    var rows = document.querySelectorAll('.article-row[data-lane]');
-                    buttons.forEach(function (button) {
-                        button.addEventListener('click', function () {
-                            var lane = button.getAttribute('data-lane-filter');
-                            buttons.forEach(function (other) {
-                                other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
-                            });
-                            rows.forEach(function (row) {
-                                row.hidden = lane !== 'all' && row.getAttribute('data-lane') !== lane;
-                            });
-                        });
-                    });
-                })();
-                </script>"""
-    return (f'    <section{css_class}>\n        <div class="container">\n'
-            '            <div class="content-block">\n'
-            '                <span class="eyebrow" data-reveal style="--i:0">All notes</span>\n'
-            '                <h2 data-reveal style="--i:1">Read by lane</h2>\n'
-            "            </div>\n"
-            + filter_html + "\n"
-            '            <div class="article-rows">\n' + rows_html
-            + "\n            </div>\n" + script + "\n        </div>\n    </section>")
+def build_index(buyer, build):
+    body = f"""        <section class="site-hero">
+            <div class="home-wrap"><p class="home-label">Journal</p><h1>Notes from an independent studio.</h1>
+                <p>Observations, practical advice, lessons from projects and thoughts on design, business and technology. Written for people building things of their own.</p>
+                <a class="home-link" href="/journal/feed.xml">Follow via RSS <span aria-hidden="true">↗</span></a>
+            </div>
+        </section>
+        <section class="site-band site-band--soft" id="articles">
+            <div class="home-wrap site-topic">
+                <div><p class="home-label">Practical advice</p><h2>For business owners.</h2><p>Running a business online, design and identity, photography, and everyday business technology.</p></div>
+                <div class="site-list">
+{article_rows(buyer)}
+                </div>
+            </div>
+        </section>
+        <section class="site-band" id="build-notes">
+            <div class="home-wrap site-topic">
+                <div><p class="home-label">From Beben Labs</p><h2>Build notes.</h2><p>Engineering decisions and lessons from independent projects.</p><a class="home-link" href="/labs/">Explore Beben Labs <span aria-hidden="true">↗</span></a></div>
+                <div class="site-list">
+{article_rows(build)}
+                </div>
+            </div>
+        </section>
+        <section class="site-band site-tail site-band--soft">
+            <div class="home-wrap"><h2>Have something you'd like us to explore?</h2><p>If there's a question about design, websites or business technology you've never had answered properly, we'd like to hear it.</p><div class="site-actions"><a class="home-button home-button-primary" href="/contact/">Send us a question <span aria-hidden="true">↗</span></a></div></div>
+        </section>"""
+    write(OUT / "index.html", render_page(
+        "/journal/", "Journal — Beben Design", DESCRIPTION, body,
+        extra_head=FEED_LINK, authoring_source="scripts/build_blog.py",
+    ))
 
 
-def build_index(latest, archive, template):
-    sections = [
-        aotd_section(latest, ' class="section--soft"'),
-        archive_section(archive, ""),
-    ]
-
-    page = template.replace(
-        "{{GENERATED_COMMENT}}",
-        "<!-- GENERATED by scripts/build_blog.py from content/blog/. Do not hand-edit; edit the markdown and rebuild. -->",
-    ).replace("{{SECTIONS_HTML}}", "\n\n".join(sections))
-    out = BLOG_OUT / "index.html"
-    out.write_text(page, encoding="utf-8", newline="\n")
-    return out
-
-
-def build_feed(posts):
-    newest = posts[0]["date"]
+def build_feed(posts, folder):
     items = []
-    for p in posts:
-        items.append(
-            "    <item>\n"
-            f"      <title>{esc(p['title'])}</title>\n"
-            f"      <link>{post_url(p)}</link>\n"
-            f"      <guid>{post_url(p)}</guid>\n"
-            f"      <pubDate>{rfc822(p['date'])}</pubDate>\n"
-            f"      <description>{esc(p['description'])}</description>\n"
-            "    </item>")
-    feed = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
-        "  <channel>\n"
-        "    <title>Beben Design Blog</title>\n"
-        f"    <link>{SITE}/blog/</link>\n"
-        f'    <atom:link href="{SITE}/blog/feed.xml" rel="self" type="application/rss+xml"/>\n'
-        f"    <description>{esc(FEED_DESCRIPTION)}</description>\n"
-        "    <language>en</language>\n"
-        f"    <lastBuildDate>{rfc822(newest)}</lastBuildDate>\n"
-        + "\n".join(items) + "\n"
-        "  </channel>\n"
-        "</rss>\n")
-    out = BLOG_OUT / "feed.xml"
-    out.write_text(feed, encoding="utf-8", newline="\n")
-    return out
+    for post in posts:
+        timestamp = (post["published"] - date(1970, 1, 1)).days * 86400
+        guid = (f"/blog/{post['slug']}/" if post["slug"] in LEGACY_SLUGS else post_path(post))
+        items.append(f"""    <item>
+      <title>{escape(post["title"])}</title>
+      <link>{SITE}{post_path(post)}</link>
+      <guid>{SITE}{guid}</guid>
+      <pubDate>{formatdate(timestamp, usegmt=True)}</pubDate>
+      <description>{escape(post["description"])}</description>
+    </item>""")
+    write(folder / "feed.xml", f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Beben Design Journal</title>
+    <link>{SITE}/journal/</link>
+    <atom:link href="{SITE}/{folder.name}/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>{DESCRIPTION}</description>
+    <language>en</language>
+{chr(10).join(items)}
+  </channel>
+</rss>
+""")
 
 
 def update_sitemap(posts):
+    path = DOCS / "sitemap.xml"
     start, end = "<!-- blog:start (managed by scripts/build_blog.py) -->", "<!-- blog:end -->"
-    entries = [
-        "  <url>\n"
-        f"    <loc>{SITE}/blog/</loc>\n"
-        f"    <lastmod>{posts[0]['date'].isoformat()}</lastmod>\n"
-        "    <changefreq>weekly</changefreq>\n"
-        "    <priority>0.7</priority>\n"
-        "  </url>"
-    ]
-    for p in posts:
-        entries.append(
-            "  <url>\n"
-            f"    <loc>{post_url(p)}</loc>\n"
-            f"    <lastmod>{p['date'].isoformat()}</lastmod>\n"
-            "    <changefreq>monthly</changefreq>\n"
-            "    <priority>0.6</priority>\n"
-            "  </url>")
-    block = start + "\n\n" + "\n\n".join(entries) + "\n\n  " + end
-
-    xml = SITEMAP.read_text(encoding="utf-8")
-    if start in xml and end in xml:
-        pattern = re.escape(start) + r".*?" + re.escape(end)
-        xml = re.sub(pattern, block, xml, flags=re.DOTALL)
-    else:
-        xml = xml.replace("</urlset>", "  " + block + "\n\n</urlset>")
-    SITEMAP.write_text(xml, encoding="utf-8", newline="\n")
-
-
-def check_orphans(posts):
-    if not BLOG_OUT.is_dir():
-        return
-    slugs = {p["slug"] for p in posts}
-    for child in BLOG_OUT.iterdir():
-        if child.is_dir() and child.name not in slugs:
-            warn(f"docs/blog/{child.name}/ has no matching markdown source; "
-                 "delete it manually if the post was removed.")
+    entries = [f"  <url><loc>{SITE}/journal/</loc></url>"]
+    entries += [f"  <url><loc>{SITE}{post_path(post)}</loc><lastmod>{post['published']}</lastmod></url>" for post in posts]
+    block = start + "\n" + "\n".join(entries) + "\n  " + end
+    sitemap, count = re.subn(re.escape(start) + r".*?" + re.escape(end), lambda _: block, path.read_text(encoding="utf-8"), flags=re.S)
+    if count != 1:
+        sys.exit("docs/sitemap.xml: expected one Journal block")
+    write(path, sitemap)
 
 
 def main():
-    print("Building blog...")
     posts = load_posts()
     if not posts:
-        sys.exit("No publishable posts found in content/blog/.")
-
-    latest, archive = pick_layout(posts)
-    post_template = (TEMPLATES / "post.html").read_text(encoding="utf-8")
-    index_template = (TEMPLATES / "blog-index.html").read_text(encoding="utf-8")
-
-    BLOG_OUT.mkdir(parents=True, exist_ok=True)
-    for i, post in enumerate(posts):
-        newer = posts[i - 1] if i > 0 else None
-        older = posts[i + 1] if i < len(posts) - 1 else None
-        out = build_post_page(post, newer, older, post_template)
-        print(f"  wrote {out.relative_to(ROOT)}")
-
-    print(f"  wrote {build_index(latest, archive, index_template).relative_to(ROOT)}")
-    print(f"  wrote {build_feed(posts).relative_to(ROOT)}")
+        sys.exit("No publishable posts in content/blog/")
+    buyer = [post for post in posts if post["lane"] == "buyer"]
+    build = [post for post in posts if post["lane"] == "build"]
+    for lane in (buyer, build):
+        for index, post in enumerate(lane):
+            neighbours = []
+            if index:
+                neighbours.append(("Newer", lane[index - 1]))
+            if index + 1 < len(lane):
+                neighbours.append(("Older", lane[index + 1]))
+            render_post(post, neighbours)
+            if post["slug"] in LEGACY_SLUGS:
+                redirect(LEGACY / post["slug"] / "index.html", post_path(post))
+    redirect(LEGACY / "index.html", "/journal/")
+    build_index(buyer, build)
+    build_feed(posts, OUT)
+    build_feed(posts, LEGACY)
     update_sitemap(posts)
-    print("  updated docs/sitemap.xml (blog block)")
-    check_orphans(posts)
-
-    print(f"Done: {len(posts)} posts. Latest: {latest['slug']}. "
-          f"Archive rows: {len(archive)}.")
-    if warnings:
-        print(f"{len(warnings)} warning(s) above.")
+    for directory in sorted(OUT.iterdir()):
+        if directory.is_dir() and all(directory.name != post["slug"] for post in posts):
+            print(f"WARNING: {directory.relative_to(ROOT)} has no published source")
+    print(f"Built {len(posts)} Journal posts, legacy redirects and both RSS feeds.")
 
 
 if __name__ == "__main__":

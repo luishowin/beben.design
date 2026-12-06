@@ -38,6 +38,7 @@ main {
    The figure is moved into .info-col at runtime, so it always matches
    the text height and never needs fixed pixel values. */
 html, body { overflow-x: clip; }
+html { container-type: inline-size; }
 
 .info-col.has-cover {
     position: relative;
@@ -54,10 +55,11 @@ html, body { overflow-x: clip; }
     bottom: 0;
     left: 50%;
     width: 100vw;
+    width: 100cqw;
     transform: translateX(-50%);
     margin: 0;
     border: none;
-    background: none;
+    background: #141414;
     z-index: 0;
 }
 
@@ -81,6 +83,7 @@ html, body { overflow-x: clip; }
 /* Light ink over the cover, following the site hero precedent where
    the red accent steps aside for yellow on photographic grounds. */
 .info-col.has-cover h1 { color: #F7F4F3; }
+.info-col.has-cover .highlight-box { color: var(--yellow); }
 .info-col.has-cover .description,
 .info-col.has-cover .page-label,
 .info-col.has-cover .spec-label,

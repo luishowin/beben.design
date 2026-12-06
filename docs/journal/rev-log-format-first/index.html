@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<!-- Generated from content/blog/2026-07-15-rev-log-format-first.md. Edit the source and rebuild. -->
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f7f4f0" data-light="#f7f4f0" data-dark="#000000">
+    <title>Rev Log - why the data format is the product — Beben Design</title>
+    <meta name="description" content="My open source motorcycle telemetry project ships a ride-data format before it ships hardware. The reasoning behind that order, and what it changes about everything else.">
+    <link rel="canonical" href="https://bebendesign.com/journal/rev-log-format-first/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Beben Design">
+    <meta property="og:title" content="Rev Log - why the data format is the product — Beben Design">
+    <meta property="og:description" content="My open source motorcycle telemetry project ships a ride-data format before it ships hardware. The reasoning behind that order, and what it changes about everything else.">
+    <meta property="og:url" content="https://bebendesign.com/journal/rev-log-format-first/">
+    <meta property="og:image" content="https://bebendesign.com/assets/images/blog/rev-log-format-first/hero.svg">
+    <meta property="og:image:alt" content="Telemetry traces for throttle, brake and revs drawn over a faint grid">
+    <meta name="twitter:card" content="summary_large_image">
+    <script>
+        try {
+            if (localStorage.getItem('beben-theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                const themeColor = document.querySelector('meta[name="theme-color"]');
+                themeColor.content = themeColor.dataset.dark;
+            }
+        } catch (error) { /* Keep the default when storage is blocked. */ }
+    </script>
+    <link rel="preload" as="font" href="/assets/fonts/cormorant-garamond-500.woff2" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css">
+    <link rel="stylesheet" href="/assets/css/index.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/sprite.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/home.css?v=9.0">
+    <link rel="icon" href="/assets/icons/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css?v=9.0">
+    <link rel="alternate" type="application/rss+xml" title="Beben Design Journal" href="/journal/feed.xml">
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "Rev Log - why the data format is the product",
+    "description": "My open source motorcycle telemetry project ships a ride-data format before it ships hardware. The reasoning behind that order, and what it changes about everything else.",
+    "datePublished": "2026-07-15",
+    "url": "https://bebendesign.com/journal/rev-log-format-first/",
+    "author": {
+        "@type": "Person",
+        "name": "Luis"
+    },
+    "publisher": {
+        "@type": "Organization",
+        "name": "Beben Design",
+        "url": "https://bebendesign.com/"
+    },
+    "image": "https://bebendesign.com/assets/images/blog/rev-log-format-first/hero.svg"
+}
+    </script>
+</head>
+<body class="home-page site-page" id="top">
+    <a class="home-skip" href="#main-content">Skip to content</a>
+    <header class="home-header">
+        <nav class="home-nav" aria-label="Main navigation">
+            <a href="/" class="home-logo" aria-label="Beben Design, home">
+                <svg width="38" height="20" viewBox="0 0 226 118" aria-hidden="true">
+                    <path fill="#FFC710" fill-rule="evenodd" d="M106 14.65V117.2H0V0h92.75ZM36.31 78.57a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM36.31 30.84a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM225.39 14.65V117.2H119.38V0h92.75ZM155.43 38a3.85 3.85 0 0 0-3.85 3.86v33.48a3.85 3.85 0 1 0 7.71 0V41.86a3.85 3.85 0 0 0-3.86-3.86Z"/>
+                </svg>
+                <span>Beben Design</span>
+            </a>
+            <ul class="home-nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/work/">Work</a></li>
+                <li><a href="/services/">Services</a></li>
+                <li><a href="/systems/">Systems</a></li>
+                <li><a href="/about/">About</a></li>
+                <li><a href="/journal/" aria-current="page">Journal</a></li>
+            </ul>
+            <a href="/contact/" class="home-button home-nav-contact home-nav-fill" data-label="Let's talk ↗"><span>Let's talk <span aria-hidden="true">↗</span></span></a>
+            <details class="home-menu">
+                <summary class="home-button home-nav-fill" data-label="Menu +"><span>Menu <span class="home-menu-icon" aria-hidden="true"></span></span></summary>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/work/">Work</a></li>
+                    <li><a href="/services/">Services</a></li>
+                    <li><a href="/systems/">Business systems</a></li>
+                    <li><a href="/about/">About</a></li>
+                    <li><a href="/journal/" aria-current="page">Journal</a></li>
+                    <li><a href="/contact/">Let's talk <span aria-hidden="true">↗</span></a></li>
+                </ul>
+            </details>
+        </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+        <section class="site-hero">
+            <div class="home-wrap">
+                <a class="home-link" href="/journal/#build-notes">← Journal</a>
+                <p class="home-label">Build notes</p>
+                <h1>Rev Log - why the data format is the product</h1>
+                <p>My open source motorcycle telemetry project ships a ride-data format before it ships hardware. The reasoning behind that order, and what it changes about everything else.</p>
+                <div class="site-meta"><time datetime="2026-07-15">15 July 2026</time><span>Luis</span><span>5 min read</span></div>
+                <figure class="site-media"><img src="/assets/images/blog/rev-log-format-first/hero.svg" alt="Telemetry traces for throttle, brake and revs drawn over a faint grid" width="1200" height="630"></figure>
+            </div>
+        </section>
+        <section class="site-band">
+            <div class="home-wrap">
+                <div class="site-prose site-copy">
+                    <p>Rev Log is my open source telemetry project for motorcycles: a logger that records what the machine is doing, throttle, brakes, revs, lean, and how those change as a rider improves. The obvious way to build it is hardware first: design the box, sell the box, let the data be whatever the box happens to write.</p>
+                    <p>I am building it in the opposite order. The ride-data format comes first, published as a versioned, openly licensed spec. The hardware is the reference implementation of that spec, not the product. This post is the reasoning, written down before the first prototype exists, so I can be held to it later.</p>
+                    <h2>Hardware ages, formats compound</h2>
+                    <p>Every hardware revision is mortal. Components go out of stock, enclosures get redesigned, a better sensor makes last year's board a museum piece. If the value of the project lives in the box, the project restarts with every revision.</p>
+                    <p>A data format has the opposite life cycle. Every ride logged in it makes it more valuable. Every tool that reads it makes it harder to abandon. A rider's year of progress, recorded in an open spec, survives the logger that recorded it, the phone it synced to, and frankly the company that designed it. When I say the format is the crown jewel, that is the mechanism: hardware depreciates, a good format compounds.</p>
+                    <p>There is a proof of this pattern in an adjacent hobby. Fitness devices come and go, but activity files outlived every one of them, and whole ecosystems grew around reading and analysing them. Motorcycling deserves that layer, and it does not exist yet for what the machine itself is doing.</p>
+                    <h2>What phones cannot see</h2>
+                    <p>The skeptical question is fair: phones already log rides. GPS, speed, lean angle from the IMU, route maps. If that were the whole picture, Rev Log would have no reason to exist.</p>
+                    <p>What a phone cannot see is the bike's nervous system: revs, throttle position, which brake is being used and how hard, wheel speed. That is exactly the layer that describes how someone is riding rather than where they went. Smoother throttle, earlier and calmer braking, less coasting into corners: it is all in the vehicle inputs, and the vehicle inputs are why dedicated hardware exists at all. So the format treats them as first-class citizens, never as an optional extension.</p>
+                    <h2>Analog first, on purpose</h2>
+                    <p>The reference hardware targets a carburetted 200cc single cylinder machine. No CAN bus, no diagnostic port, nothing modern to plug into. RPM comes off the ignition coil, brake signals from the brake-light switch, wheel speed from a hall sensor.</p>
+                    <p>This looks like a limitation and is actually the discipline. If the system works on a bike with no electronics, it works on almost anything with a battery, which includes most of the small-displacement machines most riders actually learn on, and most of the bikes on roads outside the wealthy markets. CAN support arrives later as a module for modern bikes, a superset rather than a prerequisite. Designing for the oldest, simplest target keeps the format honest about what is essential.</p>
+                    <h2>Progression, not lap times</h2>
+                    <p>Most motorsport data products are built for riders who are already fast. Lap timers assume you know what a good lap feels like. Rev Log starts at the other end: a novice who wants proof they are getting better.</p>
+                    <p>That choice ripples into the spec itself. The format is designed to make month-over-month comparison natural, because the primary question is not how fast was I but am I smoother than March. And it shapes an ethical line I wrote down early: the numbers celebrate improvement, they do not push risk. No machine-generated advice to brake later. A beginner's telemetry should make them calmer, not braver.</p>
+                    <h2>Open source before market</h2>
+                    <p>The whole stack goes public before any product does: schema, firmware, build notes, and a web visualiser that turns a memory card full of numbers into a ride you can watch. Success at this stage is measured in strangers. Ten people who build one. The first pull request from someone I have never met. Another tool, not mine, that reads the format.</p>
+                    <p>That last one is the real finish line, and it is why openness is strategy rather than charity here. A format only becomes a format when a second implementation exists. Keeping the spec proprietary would protect exactly the thing that needs to spread.</p>
+                    <h2>Built by a beginner, honestly</h2>
+                    <p>One more thing worth saying plainly: the person behind this project is a new rider, at the start of training, with the first bike still months away. The project is sequenced around that on purpose. Training first, proper gear second, data third, and the logger gets taped to a bike that is being ridden normally.</p>
+                    <p>I think that is a feature of the project, not an embarrassing footnote. A progression-telemetry system designed by a beginner, logging real rides from day one and publishing them, is the honest test of whether the output means anything. If the data cannot show a novice getting better, the product has no reason to exist.</p>
+                    <p>The project's public logbook lives on the <a href="/rev-log/">Rev Log page</a>, including the six bearings I navigate by and the current roadmap. If you are a rider who wants to own your data, or a firmware or hardware person who wants a project worth soldering, I would like to <a href="/contact/">hear from you</a>.</p>
+                </div>
+                    <ul class="site-meta" aria-label="Topics"><li>open-source</li><li>hardware</li><li>telemetry</li></ul>
+            </div>
+        </section>
+        <section class="site-band site-band--soft">
+            <div class="home-wrap">
+                <h2>More from the Journal.</h2>
+                <ul class="site-list">
+                    <li><a class="home-link" href="/journal/building-sprite/">Newer: Building Sprite - a chat widget with two brains <span aria-hidden="true">↗</span></a></li>
+                    <li><a class="home-link" href="/journal/tools-you-can-own/">Older: A tool you can download and own <span aria-hidden="true">↗</span></a></li>
+                    <li><a class="home-link" href="/journal/#build-notes">See all build notes <span aria-hidden="true">↗</span></a></li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer class="home-footer">
+        <div class="home-wrap">
+            <div class="home-footer-grid">
+                <div class="home-footer-brand">
+                    <p class="home-footer-name">Beben Design.</p>
+                    <p>Independent creative and technology studio.</p>
+                    <p class="home-footer-tagline">Helping good businesses become easier to discover, easier to trust and easier to do business with.</p>
+                    <p>Nairobi, Kenya</p>
+                </div>
+                <div>
+                    <p class="home-label">Studio</p>
+                    <ul>
+                        <li><a href="/work/">Our work</a></li>
+                        <li><a href="/services/">Services</a></li>
+                        <li><a href="/systems/">Business systems</a></li>
+                        <li><a href="/about/">About</a></li>
+                        <li><a href="/journal/">Journal</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="home-label">Explore</p>
+                    <ul>
+                        <li><a href="/labs/">Beben Labs</a></li>
+                        <li><a href="/developers/">For developers</a></li>
+                        <li><a href="https://github.com/luishowin/beben.design">GitHub</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="home-label">Contact</p>
+                    <ul>
+                        <li><a href="mailto:hello.beben.design@gmail.com">hello.beben.design@gmail.com</a></li>
+                        <li><a href="https://wa.me/254114728233">WhatsApp</a></li>
+                        <li><a href="https://www.instagram.com/beben.design/">Instagram</a></li>
+                        <li><a href="https://www.behance.net/beben_design">Behance</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-meta">
+                <p>© 2027 Beben Design</p>
+                <a href="/privacy/">Privacy</a>
+                <a href="/terms/">Website terms</a>
+                <a href="/credits/">Credits</a>
+                <button id="theme-toggle" class="home-footer-theme" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+                    <span class="home-theme-light" aria-hidden="true">☼ Light</span>
+                    <span class="home-theme-dark" aria-hidden="true">☾ Dark</span>
+                </button>
+                <a href="#top">Back to top ↑</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/assets/JS/index.js?v=9.0"></script>
+    <script src="/assets/JS/sprite.js?v=9.0"></script>
+</body>
+</html>

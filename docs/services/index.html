@@ -1,809 +1,310 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<!-- Generated from content/site/services.html. Edit the source and rebuild. -->
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Services | Beben Design, Design-Led Digital Product Studio</title>
-    <meta name="description" content="Websites from $210, brand identity from $210, and product and UX design quoted. Fixed-price proposals from a one-person studio in Westlands, Nairobi.">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f7f4f0" data-light="#f7f4f0" data-dark="#000000">
+    <title>Services &amp; Pricing — Beben Design</title>
+    <meta name="description" content="Thoughtful branding, website design, commercial photography and digital business setup. Website packages starting from $250.">
     <link rel="canonical" href="https://bebendesign.com/services/">
-
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://bebendesign.com/services/">
     <meta property="og:site_name" content="Beben Design">
-    <meta property="og:title" content="Services | Beben Design, Design-Led Digital Product Studio">
-    <meta property="og:description" content="Websites from $210, brand identity from $210, and product and UX design quoted. Fixed-price proposals from a one-person studio in Westlands, Nairobi.">
-    <meta property="og:image" content="https://bebendesign.com/assets/images/og/ogimage.jpg">
-
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://bebendesign.com/services/">
-    <meta property="twitter:title" content="Services | Beben Design, Design-Led Digital Product Studio">
-    <meta property="twitter:description" content="Websites from $210, brand identity from $210, and product and UX design quoted.">
-    <meta property="twitter:image" content="https://bebendesign.com/assets/images/og/ogimage.jpg">
-
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Service",
-      "name": "Beben Design services",
-      "provider": { "@id": "https://bebendesign.com/#organization" },
-      "areaServed": { "@type": "Country", "name": "Kenya" },
-      "url": "https://bebendesign.com/services/",
-      "hasOfferCatalog": {
-        "@type": "OfferCatalog",
-        "name": "Services",
-        "itemListElement": [
-          {
-            "@type": "Offer",
-            "priceCurrency": "USD",
-            "price": "210",
-            "itemOffered": { "@type": "Service", "name": "Websites" }
-          },
-          {
-            "@type": "Offer",
-            "priceCurrency": "USD",
-            "price": "210",
-            "itemOffered": { "@type": "Service", "name": "Brand identity" }
-          },
-          {
-            "@type": "Offer",
-            "itemOffered": { "@type": "Service", "name": "Product and UX design" },
-            "description": "Fixed price after a discovery call."
-          }
-        ]
-      }
-    }
-    </script>
-
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "Who owns the domain and email accounts?",
-          "acceptedAnswer": { "@type": "Answer", "text": "You do. I set them up in your name, and you pay the subscriptions directly." }
-        },
-        {
-          "@type": "Question",
-          "name": "What does foundational SEO cover?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Titles, descriptions, a sitemap and Search Console setup. It gets your site found. Ongoing marketing and ranking work are separate." }
-        },
-        {
-          "@type": "Question",
-          "name": "What counts as a revision?",
-          "acceptedAnswer": { "@type": "Answer", "text": "A round of consolidated feedback on a finished stage." }
-        },
-        {
-          "@type": "Question",
-          "name": "What if my project doesn't fit?",
-          "acceptedAnswer": { "@type": "Answer", "text": "I start with a discovery call. If I'm not the right fit, I tell you clearly and point you somewhere better." }
-        }
-      ]
-    }
-    </script>
-
-
-
-    <link rel="stylesheet" href="/assets/fonts/fonts.css">
-
+    <meta property="og:title" content="Services &amp; Pricing — Beben Design">
+    <meta property="og:description" content="Thoughtful branding, website design, commercial photography and digital business setup. Website packages starting from $250.">
+    <meta property="og:url" content="https://bebendesign.com/services/">
+    <meta property="og:image" content="https://bebendesign.com/assets/images/og/beben-design-cover.png">
+    <meta name="twitter:card" content="summary_large_image">
     <script>
-        /* Apply the stored theme before first paint. A new visitor gets the
-           house default, dark; a saved choice always wins. The hardcoded
-           data-theme="dark" on <html> gives no-JS visitors the same, and
-           index.js re-applies the choice at the end of body. Guarded:
-           reading storage throws when site data is blocked. */
-        (function () {
-            try {
-                var t = localStorage.getItem('beben-theme');
-                if (t !== 'light' && t !== 'dark') t = 'dark';
-                document.documentElement.setAttribute('data-theme', t);
-            } catch (e) { /* keep the default */ }
-        })();
-    </script>
-
-    <link rel="stylesheet" href="../assets/css/index.css?v=8.4">
-    <link rel="stylesheet" href="../assets/css/sprite.css?v=8.4">
-
-    <link rel="icon" href="../assets/icons/favicon.ico" sizes="any">
-    <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
-
-    <style>
-        /* ─────────────────────────────────────────────────────────
-           SERVICES PAGE — scoped additions only.
-           Tokens, nav, footer, page-hero, grid, cards, FAQ,
-           reveal from index.css.
-        ───────────────────────────────────────────────────────── */
-
-        /* Cover hero: blueprint-workshop art with a slightly dark
-           left-weighted gradient so the copy stays legible while the
-           dragon and drawings show through on the right. Dark surface
-           in both themes, same recipe as .hero: first layer paints
-           topmost, content paints above every layer. */
-        .page-hero--cover {
-            --headers: #F7F4F3;
-            --text: #F7F4F3;
-            --text-muted: rgba(247, 244, 243, 0.88);
-            --bg: #141414;
-            --highlight: var(--yellow);
-            --highlight-text: var(--yellow);
-
-            background-color: #141414;
-            background-image:
-                linear-gradient(95deg,
-                    rgba(9, 11, 14, 0.91) 0%,
-                    rgba(9, 11, 14, 0.71) 48%,
-                    rgba(9, 11, 14, 0.41) 100%),
-                url("../assets/images/services-blueprint-workshop.webp");
-            background-size: cover;
-            background-position: 50% 30%;
-            background-repeat: no-repeat;
-            /* Cover art runs edge to edge, so drop the 1px rule every
-               other section gets from the global section style. */
-            border-bottom: none;
-        }
-
-        /* Insurance over the brighter drafting-table areas of the art. */
-        .page-hero--cover .eyebrow,
-        .page-hero--cover h1,
-        .page-hero--cover p { text-shadow: 0 1px 2px rgba(9, 11, 14, 0.5); }
-
-        /* Pipeline numbers inside the shared service cards */
-        .pipeline-num {
-            display: block;
-            font-family: var(--font-mono);
-            font-size: 0.78rem;
-            font-weight: 500;
-            color: var(--text-muted);
-            letter-spacing: 0.06em;
-            margin-bottom: 0.75rem;
-        }
-
-        /* Pipeline flow: a tiny chevron riding each divider between
-           the four stages, so the row reads as a process. Shown only
-           on wide screens where all four cards sit in one row. */
-        .pipeline-flow .service-card { position: relative; }
-        .pipeline-flow .service-card:not(:last-child)::after {
-            content: "›";
-            position: absolute;
-            right: -11px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 22px;
-            height: 22px;
-            display: grid;
-            place-items: center;
-            font-size: 0.8rem;
-            line-height: 1;
-            color: var(--text-muted);
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: 50%;
-            z-index: 1;
-        }
-        @media (max-width: 1023px) {
-            .pipeline-flow .service-card:not(:last-child)::after { content: none; }
-        }
-
-        .section-intro {
-            font-size: 0.95rem;
-            color: var(--text-muted);
-            max-width: 60ch;
-            line-height: 1.8;
-            margin-bottom: 2rem;
-        }
-
-        /* ── Service catalogue — filled cards, 280px tall, 30px apart.
-           Hierarchy: muted number, serif name, tagline; the goal and the
-           read-more pill in the second column. Copy is condensed so every
-           card fits one 280px box. ── */
-        .service-row {
-            min-height: 280px;
-            display: flex;
-            align-items: center;
-            background: var(--bg-soft);
-            border: 1px solid var(--border);
-            padding: clamp(1.5rem, 3vw, 2rem) clamp(1.6rem, 3.2vw, 2.5rem);
-            margin-bottom: 30px;
-        }
-        .service-row:last-child { margin-bottom: 0; }
-
-        .service-num {
-            display: block;
-            font-family: var(--font-mono);
-            font-size: 0.74rem;
-            font-weight: 500;
-            letter-spacing: 0.08em;
-            color: var(--text-muted);
-            margin-bottom: 0.7rem;
-        }
-
-        .service-row__grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: clamp(2rem, 5vw, 4.5rem);
-            align-items: center;
-            flex: 1;
-            width: 100%;
-        }
-
-        .service-row h3 {
-            font-family: var(--font-title);
-            font-weight: 400;
-            font-size: clamp(1.3rem, 2.2vw, 1.65rem);
-            line-height: 1.15;
-            color: var(--headers);
-            margin-bottom: 0.6rem;
-        }
-
-        .service-tagline {
-            font-size: 0.88rem;
-            color: var(--text-muted);
-            line-height: 1.6;
-            max-width: 44ch;
-            margin-bottom: 0;
-        }
-
-        /* ── Edge-case panel ── */
-        .edge-block {
-            border: 1px solid var(--border);
-            background: var(--bg-soft);
-            padding: clamp(1.75rem, 4vw, 3rem);
-            margin-top: 4rem;
-            display: grid;
-            grid-template-columns: 1fr 2fr;
-            gap: 3rem;
-            align-items: start;
-        }
-
-        .edge-label {
-            font-family: var(--font-mono);
-            font-size: 0.7rem;
-            font-weight: 500;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            margin-bottom: 0.75rem;
-        }
-
-        .edge-block h3 {
-            font-family: var(--font-title);
-            font-weight: 400;
-            font-size: clamp(1.3rem, 2.4vw, 1.7rem);
-            line-height: 1.15;
-            color: var(--headers);
-        }
-
-        .edge-body {
-            font-size: 0.9rem;
-            line-height: 1.8;
-            color: var(--text-muted);
-        }
-
-        .edge-body strong { color: var(--text); font-weight: 600; }
-
-        /* ── Next-step: one pill to contact, glowing WhatsApp green. ── */
-        .contact-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.6rem;
-            border: 1px solid var(--border-strong);
-            border-radius: 999px;
-            background: var(--bg);
-            color: var(--headers);
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            font-weight: 500;
-            letter-spacing: 0.02em;
-            text-decoration: none;
-            padding: 0.8rem 1.8rem;
-            transition: border-color 200ms ease, box-shadow 300ms ease,
-                        transform 200ms var(--ease-snap);
-        }
-        .contact-pill:hover,
-        .contact-pill:focus-visible {
-            border-color: #25D366;
-            box-shadow: 0 0 0 1px rgba(37, 211, 102, 0.55),
-                        0 0 24px rgba(37, 211, 102, 0.35),
-                        0 0 64px rgba(18, 140, 126, 0.28);
-            transform: translateY(-2px);
-        }
-
-        /* ── Read-more pill: bordered pill carrying the homepage
-           diagonal-arrow SVG. The arrow is 1em tall so it matches the
-           text height, and the 30px flex gap keeps text and arrow apart. ── */
-        .read-more-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 30px;
-            border: 1px solid var(--border-strong);
-            border-radius: 999px;
-            background: var(--bg);
-            color: var(--headers);
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            font-weight: 500;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            text-decoration: none;
-            white-space: nowrap;
-            padding: 0.7rem 1.5rem;
-            transition: border-color 200ms ease, box-shadow 300ms ease,
-                        transform 200ms var(--ease-snap);
-        }
-        .read-more-pill:hover,
-        .read-more-pill:focus-visible {
-            border-color: var(--highlight-text);
-            box-shadow: 0 0 0 1px var(--highlight-text);
-            transform: translateY(-2px);
-        }
-        .read-more-pill__arrow {
-            height: 1em;
-            width: auto;
-            flex: none;
-            display: block;
-            transition: transform 200ms var(--ease-snap);
-        }
-        .read-more-pill:hover .read-more-pill__arrow,
-        .read-more-pill:focus-visible .read-more-pill__arrow {
-            transform: translate(3px, -3px);
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .read-more-pill,
-            .read-more-pill__arrow { transition: none; }
-            .read-more-pill:hover,
-            .read-more-pill:focus-visible { transform: none; }
-        }
-
-
-        /* ── Index rows. The six rows link through to a detail page; the
-           deliverables and questions now live there. ── */
-        .service-row--index .service-row__grid { grid-template-columns: 1.15fr 1fr; }
-        .service-row--index h3 a { color: inherit; }
-        .service-row--index h3 a:hover { color: var(--highlight-text); }
-
-        .service-row__aside {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 1rem;
-        }
-
-        /* On the index the goal IS the commercial promise and the main thing to
-           read, so it drops the uppercase mono treatment it carries as a small
-           label elsewhere. The "Goal //" prefix keeps it. */
-        .service-row--index .service-goal {
-            font-family: var(--font-body);
-            font-size: 0.9rem;
-            font-weight: 400;
-            line-height: 1.6;
-            letter-spacing: 0;
-            text-transform: none;
-            color: var(--text);
-            max-width: 34ch;
-        }
-        .service-row--index .service-goal::before {
-            display: block;
-            font-family: var(--font-mono);
-            font-size: 0.72rem;
-            font-weight: 500;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            margin-bottom: 0.45rem;
-        }
-
-        /* ── Full-bleed inverted band for the custom-scope section.
-           Uses the existing recipe, --headers as the ground and --bg as the
-           ink, rather than inventing a token. Muted text is currentColor with
-           opacity: a hardcoded rgba would be invisible in one of the themes,
-           because this band flips with them. ── */
-        .section--invert {
-            background: var(--headers);
-            color: var(--bg);
-            padding: clamp(3rem, 7vw, 5.5rem) 0;
-        }
-        .section--invert .edge-block {
-            border: 0;
-            background: transparent;
-            padding: 0;
-            margin-top: 0;
-        }
-        .section--invert .edge-block h3 { color: currentColor; }
-        .section--invert .edge-label { color: currentColor; opacity: 0.62; }
-        .section--invert .edge-body { color: currentColor; opacity: 0.78; }
-        .section--invert .edge-body strong { color: currentColor; opacity: 1; }
-
-        /* ── Responsive ── */
-        @media (max-width: 900px) {
-            .service-row { min-height: 0; padding: 1.5rem; }
-            .service-row__grid { grid-template-columns: 1fr; gap: 1.25rem; }
-            /* The index rows pin two columns at a higher specificity, so
-               restate them here: on mobile the Goal // aside wraps under
-               the tagline paragraph instead of sitting beside it. */
-            .service-row--index .service-row__grid { grid-template-columns: 1fr; }
-            .edge-block { grid-template-columns: 1fr; gap: 1.5rem; }
-            /* Copy runs full width down here, so the left-weighted ramp
-               would leave line ends under-scrimmed. Go vertical instead. */
-            .page-hero--cover {
-                background-image:
-                    linear-gradient(180deg,
-                        rgba(9, 11, 14, 0.87) 0%,
-                        rgba(9, 11, 14, 0.75) 55%,
-                        rgba(9, 11, 14, 0.91) 100%),
-                    url("../assets/images/services-blueprint-workshop.webp");
-                background-position: 60% 20%;
+        try {
+            if (localStorage.getItem('beben-theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                const themeColor = document.querySelector('meta[name="theme-color"]');
+                themeColor.content = themeColor.dataset.dark;
             }
-        }
-    </style>
+        } catch (error) { /* Keep the default when storage is blocked. */ }
+    </script>
+    <link rel="preload" as="font" href="/assets/fonts/cormorant-garamond-500.woff2" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css">
+    <link rel="stylesheet" href="/assets/css/index.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/sprite.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/home.css?v=9.0">
+    <link rel="icon" href="/assets/icons/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css?v=9.0">
 </head>
-<body>
+<body class="home-page site-page" id="top">
+    <a class="home-skip" href="#main-content">Skip to content</a>
+    <header class="home-header">
+        <nav class="home-nav" aria-label="Main navigation">
+            <a href="/" class="home-logo" aria-label="Beben Design, home">
+                <svg width="38" height="20" viewBox="0 0 226 118" aria-hidden="true">
+                    <path fill="#FFC710" fill-rule="evenodd" d="M106 14.65V117.2H0V0h92.75ZM36.31 78.57a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM36.31 30.84a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM225.39 14.65V117.2H119.38V0h92.75ZM155.43 38a3.85 3.85 0 0 0-3.85 3.86v33.48a3.85 3.85 0 1 0 7.71 0V41.86a3.85 3.85 0 0 0-3.86-3.86Z"/>
+                </svg>
+                <span>Beben Design</span>
+            </a>
+            <ul class="home-nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/work/">Work</a></li>
+                <li><a href="/services/" aria-current="page">Services</a></li>
+                <li><a href="/systems/">Systems</a></li>
+                <li><a href="/about/">About</a></li>
+                <li><a href="/journal/">Journal</a></li>
+            </ul>
+            <a href="/contact/" class="home-button home-nav-contact home-nav-fill" data-label="Let's talk ↗"><span>Let's talk <span aria-hidden="true">↗</span></span></a>
+            <details class="home-menu">
+                <summary class="home-button home-nav-fill" data-label="Menu +"><span>Menu <span class="home-menu-icon" aria-hidden="true"></span></span></summary>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/work/">Work</a></li>
+                    <li><a href="/services/" aria-current="page">Services</a></li>
+                    <li><a href="/systems/">Business systems</a></li>
+                    <li><a href="/about/">About</a></li>
+                    <li><a href="/journal/">Journal</a></li>
+                    <li><a href="/contact/">Let's talk <span aria-hidden="true">↗</span></a></li>
+                </ul>
+            </details>
+        </nav>
+    </header>
 
-<a class="skip-link" href="#main-content" style="position:absolute;left:-999px;top:0;background:#141414;color:#F7F4F3;padding:10px 16px;font-family:'IBM Plex Mono',monospace;font-size:13px;z-index:999;">Skip to content</a>
-<style>.skip-link:focus{left:12px;top:12px;}</style>
+    <main id="main-content" tabindex="-1">
+        <section class="site-hero">
+            <div class="home-wrap">
+                <p class="home-label">Services &amp; pricing</p>
+                <h1>Good design. Practical technology. Thoughtful work.</h1>
+                <p>We bring branding, photography and technology together so you don't have to coordinate several people just to get your business online. Everything begins with understanding what your business actually needs.</p>
+                <div class="site-actions">
+                    <a class="home-button home-button-primary" href="#packages">See packages <span aria-hidden="true">↓</span></a>
+                    <a class="home-link" href="#process">How we work <span aria-hidden="true">↓</span></a>
+                </div>
+            </div>
+        </section>
 
-<!-- ═══════════════════════════════════════════
-     MOVE TICKER — delete this block when the move is done
-════════════════════════════════════════════ -->
-<div class="move-ticker" id="move-ticker" role="region" aria-label="Site announcement">
-    <a class="move-ticker__link" href="/new-home/" aria-label="Beben Design has moved to bebendesign.com. Read why.">
-        <span class="move-ticker__track" aria-hidden="true">
-            <span class="move-ticker__group">
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-            </span>
-            <span class="move-ticker__group">
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-                <span class="move-ticker__item">
-                    <span class="move-ticker__long">Beben Design has a new home. Welcome to bebendesign.com</span>
-                    <span class="move-ticker__short">Now at bebendesign.com</span>
-                    <span class="move-ticker__sep">&#10022;</span>
-                </span>
-            </span>
-        </span>
-    </a>
-    <button class="move-ticker__pause" id="ticker-pause" type="button" aria-pressed="false" aria-label="Pause announcement">
-        <svg class="ticker-icon ticker-icon--pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1" width="3" height="10" fill="currentColor"/><rect x="7" y="1" width="3" height="10" fill="currentColor"/></svg>
-        <svg class="ticker-icon ticker-icon--play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l8 5-8 5z" fill="currentColor"/></svg>
-    </button>
-</div>
+        <section class="site-band site-band--soft" aria-labelledby="services-title">
+            <div class="home-wrap">
+                <p class="home-label">What we do</p>
+                <h2 id="services-title">Everything you need to show up properly.</h2>
+                <div class="site-list">
+                    <article class="site-topic" id="brand-identity" data-reveal>
+                        <div><p class="home-label">01 · Brand identity</p><h3>Be recognisable. Be yourself.</h3></div>
+                        <div class="site-copy">
+                            <p>Your brand should communicate the character of your business. We develop identities that feel distinctive and consistent wherever customers encounter you.</p>
+                            <p>Logo design and refinement, colour and typography, brand guidelines, visual direction, stationery, promotional materials, packaging and signage concepts, and digital assets.</p>
+                        </div>
+                    </article>
+                    <article class="site-topic" id="websites" data-reveal>
+                        <div><p class="home-label">02 · Websites</p><h3>Your own place on the internet.</h3></div>
+                        <div class="site-copy">
+                            <p>We design and build clear, fast, responsive websites that make your business easier to understand and easier to engage with.</p>
+                            <p>Business, hospitality and organisation websites; catalogues and portfolios; booking and enquiry experiences; search foundations, redesigns and custom functionality.</p>
+                        </div>
+                    </article>
+                    <article class="site-topic" id="photography" data-reveal>
+                        <div><p class="home-label">03 · Photography</p><h3>Show the real thing.</h3></div>
+                        <div class="site-copy">
+                            <p>Real photographs of your spaces, products, people and work, with the details that make your business yours.</p>
+                            <p>Hospitality and property, interiors and exteriors, products, environmental portraits, workplaces and automotive photography. For specialised assignments, we work with suitable collaborators.</p>
+                        </div>
+                    </article>
+                    <article class="site-topic" id="digital-foundations" data-reveal>
+                        <div><p class="home-label">04 · Digital foundations</p><h3>Start with the important things in place.</h3></div>
+                        <div class="site-copy">
+                            <p>Our Setup Pack is included with every website package. Where applicable, it covers:</p>
+                            <ul>
+                                <li>Domain registration assistance, configuration and professional email.</li>
+                                <li>Foundational SEO, search indexing and Google Business Profile setup or improvement.</li>
+                                <li>Essential social assets, profile photographs and banners.</li>
+                                <li>Website launch configuration and basic analytics setup.</li>
+                            </ul>
+                            <p>Third-party subscriptions and renewals are explained separately before work begins.</p>
+                        </div>
+                    </article>
+                    <article class="site-topic" id="product-ux" data-reveal>
+                        <div><p class="home-label">05 · Design and technology</p><h3>Better tools for the way you work.</h3></div>
+                        <div class="site-copy">
+                            <p>When spreadsheets and disconnected apps slow you down, we build practical tools around how your business operates. We also collaborate with software teams that need product and interface design.</p>
+                            <div class="site-actions"><a class="home-link" href="/systems/">Business systems <span aria-hidden="true">↗</span></a><a class="home-link" href="/developers/">For developers <span aria-hidden="true">↗</span></a></div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
 
-<!-- ═══════════════════════════════════════════
-     NAVBAR
-════════════════════════════════════════════ -->
-<nav>
-    <a href="/" class="logo" aria-label="Beben Design - home">
-        <svg class="logo__mark" viewBox="0 0 768 255" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M637.641 117.198L555.832 117.198V63.9144C555.832 61.7615 554.086 60.0162 551.933 60.0162C549.781 60.0162 548.035 61.7615 548.035 63.9144V117.198H520.446V0.000212398L561.832 0.000212398L603.684 72.487C604.761 74.3512 607.144 74.9895 609.008 73.9132C610.873 72.8367 611.511 70.4533 610.435 68.5888L570.836 0.000212398L637.641 0.000212398V117.198Z" fill="#FFC710"/>
-            <path d="M767.754 254.489H685.944V201.206C685.944 199.053 684.199 197.308 682.046 197.308C679.893 197.308 678.148 199.053 678.148 201.206V254.489H650.559V137.292H691.944L733.797 209.779C734.873 211.643 737.257 212.281 739.121 211.205C740.986 210.128 741.624 207.745 740.547 205.881L700.948 137.292H767.754V254.489Z" fill="#FFC710"/>
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M106.005 14.6494L106.005 117.197L0 117.197L0 0L92.7541 0L106.005 14.6494ZM36.3094 78.5656C34.1564 78.5656 32.4111 80.3129 32.4111 82.4658C32.4117 84.6183 34.1568 86.3621 36.3094 86.3621L69.6956 86.3621C71.8485 86.3621 73.5938 84.6168 73.5938 82.4639C73.5933 80.3114 71.8482 78.5656 69.6956 78.5656L36.3094 78.5656ZM36.3094 30.8333C34.1564 30.8333 32.4111 32.5786 32.4111 34.7316C32.4111 36.8845 34.1564 38.6298 36.3094 38.6298L69.6956 38.6298C71.8485 38.6298 73.5938 36.8845 73.5938 34.7316C73.5938 32.5786 71.8485 30.8333 69.6956 30.8333L36.3094 30.8333Z" fill="#FFC710"/>
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M366.228 14.6495V117.198L260.223 117.198V0.000106199L352.977 0.000106199L366.228 14.6495ZM296.532 78.5657C294.379 78.5657 292.634 80.313 292.634 82.4659C292.635 84.6184 294.38 86.3622 296.532 86.3622L329.919 86.3622C332.072 86.3622 333.817 84.6169 333.817 82.464C333.816 80.3115 332.071 78.5657 329.919 78.5657L296.532 78.5657ZM296.532 30.8334C294.379 30.8334 292.634 32.5787 292.634 34.7317C292.634 36.8846 294.379 38.6299 296.532 38.6299H329.919C332.072 38.6299 333.817 36.8846 333.817 34.7317C333.817 32.5787 332.072 30.8334 329.919 30.8334L296.532 30.8334Z" fill="#FFC710"/>
-            <path d="M236.117 73.4432L217.934 41.95C216.855 40.0804 214.464 39.4398 212.594 40.5193C210.725 41.5988 210.084 43.9896 211.163 45.8592L236.117 89.0793L172.607 89.0824C170.448 89.0824 168.698 90.8325 168.698 92.9914C168.698 95.1502 170.448 96.9006 172.607 96.9006L236.117 96.9006V117.196L130.112 117.196L130.112 0.000106199L236.117 0.000106199V73.4432Z" fill="#FFC710"/>
-            <path d="M496.34 73.4451L478.157 41.9519C477.078 40.0822 474.687 39.4415 472.817 40.521C470.948 41.6004 470.307 43.9912 471.387 45.8609L496.34 89.081L432.83 89.0841C430.671 89.0841 428.921 90.8343 428.921 92.9933C428.921 95.1522 430.671 96.9025 432.83 96.9025L496.34 96.9025V117.198L390.335 117.198V0.00201779L496.34 0.00201779V73.4451Z" fill="#FFC710"/>
-            <path d="M236.119 210.741L217.936 179.248C216.857 177.378 214.466 176.737 212.597 177.817C210.727 178.896 210.086 181.287 211.166 183.157L236.119 226.377L172.609 226.38C170.451 226.38 168.701 228.13 168.701 230.289C168.701 232.448 170.451 234.198 172.609 234.198H236.119V254.493H130.114V137.298H236.119V210.741Z" fill="#FFC710"/>
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M106.007 151.943L106.007 254.491L0.00229732 254.491L0.00229732 137.294L92.7563 137.294L106.007 151.943ZM36.0552 175.3C33.9283 175.3 32.204 177.024 32.204 179.151L32.204 212.634C32.204 214.761 33.9283 216.486 36.0552 216.486C38.1823 216.486 39.9068 214.761 39.9068 212.634L39.9068 179.151C39.9068 177.024 38.1823 175.3 36.0552 175.3Z" fill="#FFC710"/>
-            <path d="M366.231 192.243L329.434 173.024C327.536 172.033 325.194 172.768 324.203 174.666C323.212 176.564 323.946 178.906 325.844 179.897L366.231 200.99V254.489L260.225 254.489V234.156L288.297 234.156C290.438 234.156 292.174 232.42 292.174 230.279C292.174 228.138 290.438 226.402 288.297 226.402L260.225 226.402L260.225 137.294L366.231 137.294L366.231 192.243Z" fill="#FFC710"/>
-            <path d="M496.342 254.489L390.337 254.489L390.337 163.095L496.342 163.095L496.342 254.489Z" fill="#FFC710"/>
-            <path d="M496.342 155.341L390.337 155.341V137.294L496.342 137.294V155.341Z" fill="#FFC710"/>
-            <path d="M626.453 195.892L603.073 195.892L598.536 195.891L598.507 195.892L593.3 201.519L593.31 201.539L585.897 209.551L591.589 214.816L601.925 203.645L626.453 203.645V239.84L613.202 254.489H520.448V137.292L626.453 137.292V195.892Z" fill="#FFC710"/>
-        </svg>
-            <span class="logo__tagline">Design-led digital product studio</span>
-        </a>
-    <div class="nav-right">
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode">
-            <span class="theme-toggle__label theme-toggle__label--light" aria-hidden="true">LIGHT</span>
-            <span class="theme-toggle__label theme-toggle__label--dark" aria-hidden="true">DARK</span>
-            <span class="theme-toggle__mover" aria-hidden="true">
-                <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 57 57" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M30.3037 54.4873C30.3037 55.614 29.3904 56.5273 28.2637 56.5273C27.137 56.5273 26.2236 55.614 26.2236 54.4873V47.5342C26.2236 46.4075 27.137 45.4941 28.2637 45.4941C29.3904 45.4941 30.3037 46.4075 30.3037 47.5342V54.4873Z" fill="url(#paint0_linear_723_42)"/>
-<path d="M16.0796 40.4478C16.8765 41.2446 16.8765 42.5366 16.0796 43.3335L11.1636 48.2495C10.3667 49.0464 9.07471 49.0464 8.27783 48.2495C7.48096 47.4526 7.48096 46.1606 8.27783 45.3638L13.1938 40.4478C13.9907 39.6509 15.2827 39.6509 16.0796 40.4478Z" fill="url(#paint1_linear_723_42)"/>
-<path d="M48.2495 45.3647C49.0463 46.1616 49.0462 47.4535 48.2493 48.2502C47.4525 49.0468 46.1609 49.0466 45.3643 48.25L40.4478 43.3335C39.6509 42.5367 39.651 41.2447 40.448 40.448C41.2448 39.6515 42.5364 39.6516 43.333 40.4482L48.2495 45.3647Z" fill="url(#paint2_linear_723_42)"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M28.2627 16.0215C35.0239 16.0215 40.5057 21.5025 40.5059 28.2637L40.502 28.5801C40.3343 35.1954 34.9184 40.5068 28.2627 40.5068L27.9473 40.5029C21.3319 40.3354 16.0205 34.9194 16.0205 28.2637C16.0207 21.5027 21.5017 16.0217 28.2627 16.0215ZM28.2627 20.0215C23.7108 20.0217 20.0207 23.7118 20.0205 28.2637C20.0205 32.8157 23.7107 36.5066 28.2627 36.5068C32.8149 36.5068 36.5059 32.8159 36.5059 28.2637C36.5057 23.7116 32.8148 20.0215 28.2627 20.0215Z" fill="url(#paint3_linear_723_42)"/>
-<path d="M11.0332 28.2642C11.0332 29.3911 10.1196 30.3047 8.99268 30.3047H2.04053C0.913575 30.3047 0 29.3911 0 28.2642C0 27.1372 0.913575 26.2236 2.04053 26.2236H8.99268C10.1196 26.2236 11.0332 27.1372 11.0332 28.2642Z" fill="url(#paint4_linear_723_42)"/>
-<path d="M56.5273 28.2642C56.5273 29.3911 55.6138 30.3047 54.4868 30.3047H47.5347C46.4077 30.3047 45.4941 29.3911 45.4941 28.2642C45.4941 27.1372 46.4077 26.2236 47.5347 26.2236H54.4868C55.6138 26.2236 56.5273 27.1372 56.5273 28.2642Z" fill="url(#paint5_linear_723_42)"/>
-<path d="M16.0796 13.1948C16.8765 13.9917 16.8765 15.2837 16.0796 16.0806C15.2827 16.8774 13.9907 16.8774 13.1938 16.0806L8.27783 11.1645C7.48096 10.3677 7.48096 9.07568 8.27783 8.27881C9.07471 7.48193 10.3667 7.48193 11.1636 8.27881L16.0796 13.1948Z" fill="url(#paint6_linear_723_42)"/>
-<path d="M48.2495 8.27881C49.0464 9.07568 49.0464 10.3677 48.2495 11.1646L43.3335 16.0806C42.5366 16.8774 41.2446 16.8774 40.4478 16.0806C39.6509 15.2837 39.6509 13.9917 40.4478 13.1948L45.3638 8.27881C46.1606 7.48193 47.4526 7.48193 48.2495 8.27881Z" fill="url(#paint7_linear_723_42)"/>
-<path d="M30.3037 8.99414C30.3037 10.1208 29.3904 11.0342 28.2637 11.0342C27.137 11.0342 26.2236 10.1208 26.2236 8.99414V2.04004C26.2236 0.913356 27.137 0 28.2637 0C29.3904 0 30.3037 0.913357 30.3037 2.04004V8.99414Z" fill="url(#paint8_linear_723_42)"/>
-<defs>
-<linearGradient id="paint0_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint1_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint2_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint3_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint4_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint5_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint6_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint7_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-<linearGradient id="paint8_linear_723_42" x1="34.1408" y1="32.922" x2="53.0327" y2="11.5152" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FF9D00"/>
-<stop offset="1" stop-color="#FFDB21"/>
-</linearGradient>
-</defs></svg>
-                <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 57 57" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M18.6084 0C17.5413 3.02651 16.96 6.28223 16.96 9.67383C16.96 25.7381 29.9826 38.7616 46.0469 38.7617C49.7405 38.7617 53.2728 38.071 56.5234 36.8154C52.5363 48.1235 41.7594 56.2285 29.0869 56.2285C13.0227 56.2284 0.000128601 43.2058 0 27.1416C7.93753e-05 14.7716 7.72213 4.20574 18.6084 0Z" fill="url(#paint0_linear_723_41)"/>
-<defs>
-<linearGradient id="paint0_linear_723_41" x1="28.2617" y1="12.3139" x2="28.2617" y2="77.3354" gradientUnits="userSpaceOnUse">
-<stop stop-color="#93ADCE"/>
-<stop offset="1" stop-color="#1F242B"/>
-</linearGradient>
-</defs></svg>
-            </span>
-        </button>
-        <ul class="menu desktop-only">
-            <li><a href="/services/" class="active">SERVICES</a></li>
-            <li><a href="/work/">WORK</a></li>
-            <li><a href="/labs/">LABS</a></li>
-            <li><a href="/shop/">SHOP</a></li>
-            <li><a href="/blog/">BLOG</a></li>
-            <li><a href="/contact/">CONTACT</a></li>
-        </ul>
+        <section class="site-band" id="packages" aria-labelledby="packages-title">
+            <div class="home-wrap">
+                <p class="home-label">Website packages</p>
+                <h2 id="packages-title">Start where you are.</h2>
+                <p>You don't need to invest in everything at once. The packages differ in depth, creative work and functionality, with the same care at every level.</p>
+                <div class="site-grid site-grid--three">
+                    <article class="site-card" data-reveal>
+                        <h3>Foundation</h3>
+                        <p class="site-price"><small>From</small> $250</p>
+                        <p class="site-currency">KSh 32,750</p>
+                        <p>For new and independent businesses finding their feet.</p>
+                        <ul>
+                            <li>Initial business consultation and one to five primary pages.</li>
+                            <li>Foundational branding or refinement of your existing identity.</li>
+                            <li>Responsive website with your photographs and light image editing.</li>
+                            <li>Standard contact and enquiry tools, foundational accessibility and SEO.</li>
+                        </ul>
+                        <a class="home-link" href="/contact/?package=foundation#enquiry">Get started with Foundation <span aria-hidden="true">↗</span></a>
+                    </article>
+                    <article class="site-card" data-reveal>
+                        <h3>Studio</h3>
+                        <p class="site-price"><small>From</small> $580</p>
+                        <p class="site-currency">KSh 75,980</p>
+                        <p>For growing businesses ready for a more complete identity and website.</p>
+                        <ul>
+                            <li>Business and customer discovery and visual identity development.</li>
+                            <li>A custom responsive website, typically five to eight primary pages.</li>
+                            <li>Half-day photography, with selection and editing.</li>
+                            <li>Content organisation, enquiry integrations and SEO foundations.</li>
+                        </ul>
+                        <a class="home-link" href="/contact/?package=studio#enquiry">Discuss a Studio project <span aria-hidden="true">↗</span></a>
+                    </article>
+                    <article class="site-card" data-reveal>
+                        <h3>Signature</h3>
+                        <p class="site-price"><small>From</small> $1,600</p>
+                        <p class="site-currency">KSh 209,600</p>
+                        <p>For established businesses with ambitious plans.</p>
+                        <ul>
+                            <li>Strategic discovery, comprehensive identity and brand guidelines.</li>
+                            <li>Custom website, extended design system and agreed functionality.</li>
+                            <li>Full-day photography, with detailed selection and editing.</li>
+                            <li>Customer journey and content planning, search strategy and recommendations for future work.</li>
+                        </ul>
+                        <a class="home-link" href="/contact/?package=signature#enquiry">Discuss a Signature project <span aria-hidden="true">↗</span></a>
+                    </article>
+                </div>
+                <div class="site-note site-copy" id="terms">
+                    <p><strong>Included in every package:</strong> the applicable Setup Pack, two consolidated review rounds and a 90-day post-launch warranty for defects in the agreed work.</p>
+                    <p><strong>Project hours are capped.</strong> Your proposal sets out the hour limit, deliverables, schedule and final price. Starting rates depend on scope; travel outside the agreed area, subscriptions and specialist collaborators may be quoted separately.</p>
+                </div>
+            </div>
+        </section>
 
-        <a href="/contact/" class="nav-cta">Start a project</a>
+        <section class="site-band site-band--soft" aria-labelledby="individual-title">
+            <div class="home-wrap site-topic">
+                <div><p class="home-label">Individual services</p><h2 id="individual-title">Already have part of the picture?</h2></div>
+                <div class="site-copy">
+                    <p>If you already have a brand, site or photographs you're happy with, we can work with what you have. We also take on stand-alone branding, photography, website improvements and design engagements.</p>
+                    <a class="home-link" href="/contact/#enquiry">Request an individual quotation <span aria-hidden="true">↗</span></a>
+                </div>
+            </div>
+        </section>
 
-        <button id="hamburger" aria-label="Toggle Menu" aria-expanded="false" aria-controls="mobile-menu-overlay">
-            <span></span><span></span><span></span>
-        </button>
-    </div>
-</nav>
+        <section class="site-band" id="support" aria-labelledby="support-title">
+            <div class="home-wrap">
+                <p class="home-label">Ongoing support</p>
+                <h2 id="support-title">Good work doesn't have to end at launch.</h2>
+                <p>Menus change, new products arrive and services expand. We offer ongoing creative and technical support with a clear scope and no compulsory maintenance contract.</p>
+                <div class="site-grid site-grid--three">
+                    <article class="site-card" data-reveal><h3>Beben Care</h3><p class="site-price"><small>From</small> $50<small>/month</small></p><p>Agreed maintenance, monitoring, minor content updates and periodic performance summaries.</p></article>
+                    <article class="site-card" data-reveal><h3>Beben Growth</h3><p class="site-price"><small>From</small> $150<small>/month</small></p><p>Website improvements, promotional assets, seasonal content and analysis of customer enquiries.</p></article>
+                    <article class="site-card" data-reveal><h3>Beben Design Partner</h3><p class="site-price"><small>From</small> $600<small>/month</small></p><p>A defined monthly allocation of design capacity, agreed around your needs.</p></article>
+                </div>
+                <div class="site-actions"><a class="home-button" href="/contact/?package=support#enquiry">Discuss ongoing support <span aria-hidden="true">↗</span></a></div>
+            </div>
+        </section>
 
-<div id="mobile-menu-overlay" role="dialog" aria-label="Navigation menu">
-    <ul class="mobile-menu">
-        <li><a href="/">Home</a></li>
-        <li><a href="/services/" class="active">Services</a></li>
-        <li><a href="/work/">Work</a></li>
-        <li><a href="/labs/">Labs</a></li>
-        <li><a href="/shop/">Shop</a></li>
-        <li><a href="/blog/">Blog</a></li>
-        <li><a href="/contact/">Contact</a></li>
-        <li><a href="/contact/" class="mobile-menu__cta">Start a project</a></li>
-    </ul>
-</div>
+        <section class="site-band site-band--soft" id="process" aria-labelledby="process-title">
+            <div class="home-wrap site-topic">
+                <div><p class="home-label">How we work</p><h2 id="process-title">Clear from the beginning.</h2></div>
+                <ol class="site-list">
+                    <li data-reveal><h3>Discovery</h3><p>We discuss your goals, existing materials and what needs to improve.</p></li>
+                    <li data-reveal><h3>Proposal</h3><p>You receive a written proposal covering deliverables, responsibilities, project hours, timelines and costs.</p></li>
+                    <li data-reveal><h3>Agreement</h3><p>We agree the details and arrange the initial payment.</p></li>
+                    <li data-reveal><h3>Production</h3><p>We carry out the agreed design, development, photography and digital setup.</p></li>
+                    <li data-reveal><h3>Review</h3><p>Standard packages include two rounds of consolidated feedback.</p></li>
+                    <li data-reveal><h3>Launch and handover</h3><p>We run final checks and hand over the relevant access and documentation.</p></li>
+                    <li data-reveal><h3>After launch</h3><p>We resolve covered defects and remain available to discuss future improvements.</p></li>
+                </ol>
+            </div>
+        </section>
 
-<!-- ═══════════════════════════════════════════
-     MAIN
-════════════════════════════════════════════ -->
-<main id="main-content">
+        <section class="site-band" id="faq" aria-labelledby="faq-title">
+            <div class="home-wrap site-topic">
+                <div><p class="home-label">Frequently asked questions</p><h2 id="faq-title">Good to know.</h2></div>
+                <div class="site-list site-copy">
+                    <details><summary>Do I need to know exactly what I want?</summary><p>No. Working out what's useful for your business is part of the conversation.</p></details>
+                    <details><summary>Can I start small and expand later?</summary><p>Yes. We prefer building what makes sense now, with room to grow when you need it.</p></details>
+                    <details><summary>Can you work with my existing logo?</summary><p>Yes. If your existing identity serves you well, we can build on it.</p></details>
+                    <details><summary>Do I need to provide photographs?</summary><p>Foundation generally uses your images. Studio and Signature include photography within their agreed scope.</p></details>
+                    <details><summary>How long does a project take?</summary><p>That depends on the scope, available materials and reviews. We agree a schedule before production.</p></details>
+                    <details><summary>How does payment work?</summary><p>Typically, 50% before production and 50% before final launch or handover. Larger projects may use agreed milestones.</p></details>
+                    <details><summary>Will I own my website?</summary><p>Yes. Your agreement explains ownership, access, licensing and any third-party dependencies.</p></details>
+                    <details><summary>Can I keep my existing domain?</summary><p>Yes. We can generally work with your existing domain and relevant services.</p></details>
+                    <details><summary>Are hosting and email included forever?</summary><p>No. Third-party subscriptions and renewals are explained before work starts.</p></details>
+                    <details><summary>What does the 90-day warranty cover?</summary><p>Defects in the agreed work discovered within 90 days of launch. New features, redesigns and content changes are separate.</p></details>
+                    <details><summary>Do you work outside Nairobi?</summary><p>Yes, across Kenya and remotely internationally. Photography and on-site work depend on location and availability.</p></details>
+                    <details><summary>Can you build something more complicated than a website?</summary><p>Yes. <a href="/systems/">Custom business systems</a> are scoped and quoted separately.</p></details>
+                </div>
+            </div>
+        </section>
 
-    <section class="page-hero page-hero--cover">
-        <div class="container">
-            <span class="eyebrow" data-reveal style="--i:0">Services</span>
-            <h1 data-reveal style="--i:1">Design that works <br>before it <em class="highlight-box">looks</em> good.</h1>
-            <p data-reveal style="--i:2">Three services, fixed-price proposals, one person doing the work. Pick one stage
-                or the whole pipeline.</p>
-            <p data-reveal style="--i:3" class="offer__meta"><a href="/#process" class="hero-secondary">See the four stages</a></p>
-        </div>
-    </section>
+        <section class="site-band site-tail site-band--soft">
+            <div class="home-wrap">
+                <h2>Not sure where to start?</h2>
+                <p>Tell us a little about your business. We'll work out what makes sense together.</p>
+                <div class="site-actions"><a class="home-button home-button-primary" href="/contact/">Start a conversation <span aria-hidden="true">↗</span></a></div>
+            </div>
+        </section>
+    </main>
 
-    <section>
-        <div class="container">
-            <span class="eyebrow" data-reveal style="--i:0">What I do</span>
-            <h2 data-reveal style="--i:1">Three ways to start</h2>
-
-            <article class="offer" id="websites" data-reveal>
+    <footer class="home-footer">
+        <div class="home-wrap">
+            <div class="home-footer-grid">
+                <div class="home-footer-brand">
+                    <p class="home-footer-name">Beben Design.</p>
+                    <p>Independent creative and technology studio.</p>
+                    <p class="home-footer-tagline">Helping good businesses become easier to discover, easier to trust and easier to do business with.</p>
+                    <p>Nairobi, Kenya</p>
+                </div>
                 <div>
-                    <h3>Websites</h3>
-                    <p class="offer__price">From $210 USD</p>
-                    <p class="offer__lead">For businesses, startups and campaigns that need to exist properly online.</p>
-                </div>
-                <div class="offer__body">
-                    <p class="offer__label">Included</p>
-                    <ul class="included-list">
-                        <li>Design and build of a fast, responsive website, with the page count agreed in the quote.</li>
-                        <li>Help securing your domain name, registered in your name.</li>
-                        <li>A custom email address on Google Workspace, set up and tested.</li>
-                        <li>Foundational SEO, so Google can find your site: titles, descriptions, a sitemap and Search Console setup.</li>
-                        <li>Foundational branding: colour, type and tone that capture your personality on the site, not a full brand identity.</li>
-                        <li>A defined number of revision rounds, agreed in the quote.</li>
-                    </ul>
-                    <p class="offer__meta">Timeline: 20 business days. A 10-business-day sprint is +$100.<br>Price: from $210. Larger scopes get a fixed-price quote with line items.</p>
-                </div>
-            </article>
-
-            <article class="offer" id="brand-identity" data-reveal>
-                <div>
-                    <h3>Brand identity</h3>
-                    <p class="offer__price">From $210 USD</p>
-                    <p class="offer__lead">For businesses starting from zero, or reworking what they already have.</p>
-                </div>
-                <div class="offer__body">
-                    <p class="offer__label">Included</p>
-                    <ul class="included-list">
-                        <li>Logo.</li>
-                        <li>Colours and typography.</li>
-                        <li>Brand voice.</li>
-                        <li>Print material: business cards and one flyer.</li>
-                        <li>Clothing applications: a cap and a t-shirt.</li>
-                        <li>A brand guide as a PDF, with editable source files.</li>
-                    </ul>
-                    <p class="offer__meta">When reworking an existing brand, I first work out which parts people already recognise and keep those.<br>Timeline: 20 business days. A 10-business-day sprint is +$100.<br>Price: from $210.</p>
-                </div>
-            </article>
-
-            <article class="offer" id="product-ux" data-reveal>
-                <div>
-                    <h3>Product &amp; UX design</h3>
-                    <p class="offer__price">Quoted</p>
-                    <p class="offer__lead">For products and software: web apps, mobile, desktop and hardware interfaces.</p>
-                </div>
-                <div class="offer__body">
-                    <p class="offer__label">Choose what you need</p>
-                    <ul class="included-list">
-                        <li>UX research: interviews, journey maps, information architecture.</li>
-                        <li>Wireframes and a clickable prototype.</li>
-                        <li>Usability testing with prioritised findings.</li>
-                        <li>UI design and a component library, with WCAG AA accessibility checks.</li>
-                        <li>Developer handoff.</li>
-                        <li>Product strategy and a discovery workshop.</li>
-                    </ul>
-                    <p class="offer__meta">Price: fixed, after a free discovery call.</p>
-                </div>
-            </article>
-
-            <p class="offer__meta" data-reveal style="margin-top:1.6rem;"><a href="/#process" class="hero-secondary">The four stages appear once, on the Home page.</a></p>
-        </div>
-    </section>
-
-    <section id="terms" class="section--soft">
-        <div class="container">
-            <span class="eyebrow" data-reveal style="--i:0">Terms</span>
-            <h2 data-reveal style="--i:1">Terms that protect your time</h2>
-            <table class="terms-table" data-reveal style="--i:2">
-                <thead><tr><th scope="col">Option</th><th scope="col">Terms</th></tr></thead>
-                <tbody>
-                    <tr><td>Standard</td><td>20 business days. The clock pauses while I wait on your content or feedback.</td></tr>
-                    <tr><td>Sprint</td><td>+$100, 10 business days. You give feedback within the same day, and I run one sprint at a time.</td></tr>
-                    <tr><td>Retainer</td><td>A monthly block of capped hours, with the response time and minimum term agreed in writing. No emergency work.</td></tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <section id="promises">
-        <div class="container">
-            <span class="eyebrow" data-reveal style="--i:0">Promises</span>
-            <h2 data-reveal style="--i:1">What I will and will not promise</h2>
-            <div class="promise-grid">
-                <div class="promise-card" data-reveal style="--i:2">
-                    <h3>I will not promise</h3>
+                    <p class="home-label">Studio</p>
                     <ul>
-                        <li>Search rankings or traffic numbers.</li>
-                        <li>Sales or conversion lifts.</li>
-                        <li>Unlimited revisions.</li>
+                        <li><a href="/work/">Our work</a></li>
+                        <li><a href="/services/">Services</a></li>
+                        <li><a href="/systems/">Business systems</a></li>
+                        <li><a href="/about/">About</a></li>
+                        <li><a href="/journal/">Journal</a></li>
                     </ul>
                 </div>
-                <div class="promise-card" data-reveal style="--i:3">
-                    <h3>I do promise</h3>
-                    <p>A fixed price, a delivery date, and direct contact with the person doing the work.</p>
+                <div>
+                    <p class="home-label">Explore</p>
+                    <ul>
+                        <li><a href="/labs/">Beben Labs</a></li>
+                        <li><a href="/developers/">For developers</a></li>
+                        <li><a href="https://github.com/luishowin/beben.design">GitHub</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="home-label">Contact</p>
+                    <ul>
+                        <li><a href="mailto:hello.beben.design@gmail.com">hello.beben.design@gmail.com</a></li>
+                        <li><a href="https://wa.me/254114728233">WhatsApp</a></li>
+                        <li><a href="https://www.instagram.com/beben.design/">Instagram</a></li>
+                        <li><a href="https://www.behance.net/beben_design">Behance</a></li>
+                    </ul>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <section id="faq" class="section--soft">
-        <div class="container">
-            <span class="eyebrow" data-reveal style="--i:0">Questions</span>
-            <h2 data-reveal style="--i:1">Common questions</h2>
-
-            <div class="faq-item" data-reveal style="--i:2">
-                <button class="faq-trigger" aria-expanded="false">Who owns the domain and email accounts?</button>
-                <div class="faq-answer"><p>You do. I set them up in your name, and you pay the subscriptions directly.</p></div>
-            </div>
-            <div class="faq-item" data-reveal style="--i:2">
-                <button class="faq-trigger" aria-expanded="false">What does foundational SEO cover?</button>
-                <div class="faq-answer"><p>Titles, descriptions, a sitemap and Search Console setup. It gets your site found. Ongoing marketing and ranking work are separate.</p></div>
-            </div>
-            <div class="faq-item" data-reveal style="--i:3">
-                <button class="faq-trigger" aria-expanded="false">What counts as a revision?</button>
-                <div class="faq-answer"><p>A round of consolidated feedback on a finished stage.</p></div>
-            </div>
-            <div class="faq-item" data-reveal style="--i:3">
-                <button class="faq-trigger" aria-expanded="false">What if my project doesn't fit?</button>
-                <div class="faq-answer"><p>I start with a discovery call. If I'm not the right fit, I tell you clearly and point you somewhere better.</p></div>
+            <div class="footer-meta">
+                <p>© 2027 Beben Design</p>
+                <a href="/privacy/">Privacy</a>
+                <a href="/terms/">Website terms</a>
+                <a href="/credits/">Credits</a>
+                <button id="theme-toggle" class="home-footer-theme" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+                    <span class="home-theme-light" aria-hidden="true">☼ Light</span>
+                    <span class="home-theme-dark" aria-hidden="true">☾ Dark</span>
+                </button>
+                <a href="#top">Back to top ↑</a>
             </div>
         </div>
-    </section>
+    </footer>
 
-    <section class="next-step">
-        <div class="container">
-            <span class="eyebrow" data-reveal style="--i:0">Next step</span>
-            <h2 data-reveal style="--i:1">Start with the problem.</h2>
-            <p data-reveal style="--i:2">A few lines about what you're building is enough. I reply within one working day.</p>
-            <div class="cta-row" data-reveal style="--i:3">
-                <a href="/contact/" class="cta-link">Start a project ↗</a>
-            </div>
-        </div>
-    </section>
-
-</main>
-
-<!-- ═══════════════════════════════════════════
-     FOOTER
-════════════════════════════════════════════ -->
-<footer>
-    <div class="footer-container">
-        <div class="footer-brand">
-            <p><strong>Beben Design</strong></p>
-            <p>Design-led digital product studio</p>
-            <p>Westlands, Nairobi &middot; <a href="mailto:hello.beben.design@gmail.com">hello.beben.design@gmail.com</a></p>
-        </div>
-        <div class="footer-links">
-            <ul class="footer-nav">
-                <li><a href="/about/">ABOUT</a></li>
-                <li><a href="/contact/">CONTACT</a></li>
-                <li><a href="/legal/">LEGAL</a></li>
-                <li><a href="/privacy/">PRIVACY POLICY</a></li>
-                <li><a href="/credits/">CREDITS</a></li>
-            </ul>
-            <ul class="footer-nav footer-social">
-                <li><a href="https://www.instagram.com/beben.design/" target="_blank" rel="noopener">INSTAGRAM &nearr;</a></li>
-                <li><a href="https://www.behance.net/beben_design" target="_blank" rel="noopener">BEHANCE &nearr;</a></li>
-            </ul>
-            <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="back-to-top">
-                BACK TO TOP ↑
-            </button>
-        </div>
-    </div>
-    <div class="footer-meta">
-        <span>Designed and built by Luis Howin Maina.</span>
-        <span>&copy; 2026 Beben Design. All rights reserved.</span>
-    </div>
-</footer>
-
-<script src="../assets/JS/index.js?v=8.4"></script>
-<script src="../assets/JS/sprite.js?v=8.4"></script>
+    <script src="/assets/JS/index.js?v=9.0"></script>
+    <script src="/assets/JS/sprite.js?v=9.0"></script>
 </body>
 </html>

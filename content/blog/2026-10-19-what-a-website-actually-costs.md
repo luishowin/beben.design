@@ -1,6 +1,6 @@
 ---
 title: What a website actually costs, and what to check in a quote
-description: A practical way to read a website quote, compare line items, and spot the costs that get left out. Prices in USD, from $250.
+description: A practical way to read a website quote, compare line items, and spot the costs that get left out.
 date: 2026-10-19
 author: Luis
 tags: business, pricing, websites
@@ -17,7 +17,7 @@ The number at the bottom is the least useful part of the page. The line items ab
 
 A fixed price is not the same as a cheap price. It means the scope is defined enough for both sides to name a number and stand behind it. If a quote is hourly, you are buying time. If it is fixed, you are buying a result.
 
-My websites start at $250 USD. That is the smallest useful version: a fast, responsive site, designed and built by me, with the domain and email set up, foundational SEO, and foundational branding. Larger scopes get a fixed-price quote with line items after a discovery call.
+Our [Foundation package](/services/#packages) is a starting point for a responsive site with foundational branding and SEO, plus the applicable Setup Pack. Larger scopes get a written quote with line items after discovery.
 
 That starting price is not a trick. It is the floor of the offer, and the quote should tell you what sits above it.
 
@@ -75,6 +75,6 @@ You do not need a 20-page proposal to answer these. One page with line items is 
 
 ## What I do
 
-I publish the starting price, the timeline, the included work and the ownership rules before you ask. The [Websites service](/services/#websites) lists what is in the $250 start, and the [contact form](/contact/) is the discovery call. If your project does not fit, I say so and point you somewhere better.
+The [Services & Pricing page](/services/) lists current starting prices and what each package includes. The proposal sets the final scope, project-hour cap, timeline and cost. If you'd like to compare options for your business, [tell us what you're working on](/contact/).
 
 A quote should make the decision easier, not more mysterious.

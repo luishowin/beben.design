@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<!-- Generated from content/blog/2026-07-16-building-sprite.md. Edit the source and rebuild. -->
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f7f4f0" data-light="#f7f4f0" data-dark="#000000">
+    <title>Building Sprite - a chat widget with two brains — Beben Design</title>
+    <meta name="description" content="How I built a zero-dependency site guide that answers from an LLM when it can and from a pattern engine when it can&#x27;t, on a static site with no backend and no keys in the repo.">
+    <link rel="canonical" href="https://bebendesign.com/journal/building-sprite/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Beben Design">
+    <meta property="og:title" content="Building Sprite - a chat widget with two brains — Beben Design">
+    <meta property="og:description" content="How I built a zero-dependency site guide that answers from an LLM when it can and from a pattern engine when it can&#x27;t, on a static site with no backend and no keys in the repo.">
+    <meta property="og:url" content="https://bebendesign.com/journal/building-sprite/">
+    <meta property="og:image" content="https://bebendesign.com/assets/images/blog/building-sprite/hero.svg">
+    <meta property="og:image:alt" content="Diagram of Sprite&#x27;s two brains, an offline pattern engine and a Cloudflare Worker proxy, both feeding one chat bubble">
+    <meta name="twitter:card" content="summary_large_image">
+    <script>
+        try {
+            if (localStorage.getItem('beben-theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                const themeColor = document.querySelector('meta[name="theme-color"]');
+                themeColor.content = themeColor.dataset.dark;
+            }
+        } catch (error) { /* Keep the default when storage is blocked. */ }
+    </script>
+    <link rel="preload" as="font" href="/assets/fonts/cormorant-garamond-500.woff2" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css">
+    <link rel="stylesheet" href="/assets/css/index.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/sprite.css?v=9.0">
+    <link rel="stylesheet" href="/assets/css/home.css?v=9.0">
+    <link rel="icon" href="/assets/icons/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css?v=9.0">
+    <link rel="alternate" type="application/rss+xml" title="Beben Design Journal" href="/journal/feed.xml">
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "Building Sprite - a chat widget with two brains",
+    "description": "How I built a zero-dependency site guide that answers from an LLM when it can and from a pattern engine when it can't, on a static site with no backend and no keys in the repo.",
+    "datePublished": "2026-07-16",
+    "url": "https://bebendesign.com/journal/building-sprite/",
+    "author": {
+        "@type": "Person",
+        "name": "Luis"
+    },
+    "publisher": {
+        "@type": "Organization",
+        "name": "Beben Design",
+        "url": "https://bebendesign.com/"
+    },
+    "image": "https://bebendesign.com/assets/images/blog/building-sprite/hero.svg"
+}
+    </script>
+</head>
+<body class="home-page site-page" id="top">
+    <a class="home-skip" href="#main-content">Skip to content</a>
+    <header class="home-header">
+        <nav class="home-nav" aria-label="Main navigation">
+            <a href="/" class="home-logo" aria-label="Beben Design, home">
+                <svg width="38" height="20" viewBox="0 0 226 118" aria-hidden="true">
+                    <path fill="#FFC710" fill-rule="evenodd" d="M106 14.65V117.2H0V0h92.75ZM36.31 78.57a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM36.31 30.84a3.9 3.9 0 0 0 0 7.8H69.7a3.9 3.9 0 0 0 0-7.8ZM225.39 14.65V117.2H119.38V0h92.75ZM155.43 38a3.85 3.85 0 0 0-3.85 3.86v33.48a3.85 3.85 0 1 0 7.71 0V41.86a3.85 3.85 0 0 0-3.86-3.86Z"/>
+                </svg>
+                <span>Beben Design</span>
+            </a>
+            <ul class="home-nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/work/">Work</a></li>
+                <li><a href="/services/">Services</a></li>
+                <li><a href="/systems/">Systems</a></li>
+                <li><a href="/about/">About</a></li>
+                <li><a href="/journal/" aria-current="page">Journal</a></li>
+            </ul>
+            <a href="/contact/" class="home-button home-nav-contact home-nav-fill" data-label="Let's talk ↗"><span>Let's talk <span aria-hidden="true">↗</span></span></a>
+            <details class="home-menu">
+                <summary class="home-button home-nav-fill" data-label="Menu +"><span>Menu <span class="home-menu-icon" aria-hidden="true"></span></span></summary>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/work/">Work</a></li>
+                    <li><a href="/services/">Services</a></li>
+                    <li><a href="/systems/">Business systems</a></li>
+                    <li><a href="/about/">About</a></li>
+                    <li><a href="/journal/" aria-current="page">Journal</a></li>
+                    <li><a href="/contact/">Let's talk <span aria-hidden="true">↗</span></a></li>
+                </ul>
+            </details>
+        </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+        <section class="site-hero">
+            <div class="home-wrap">
+                <a class="home-link" href="/journal/#build-notes">← Journal</a>
+                <p class="home-label">Build notes</p>
+                <h1>Building Sprite - a chat widget with two brains</h1>
+                <p>How I built a zero-dependency site guide that answers from an LLM when it can and from a pattern engine when it can&#x27;t, on a static site with no backend and no keys in the repo.</p>
+                <div class="site-meta"><time datetime="2026-07-16">16 July 2026</time><span>Luis</span><span>5 min read</span></div>
+                <figure class="site-media"><img src="/assets/images/blog/building-sprite/hero.svg" alt="Diagram of Sprite&#x27;s two brains, an offline pattern engine and a Cloudflare Worker proxy, both feeding one chat bubble" width="1200" height="630"></figure>
+            </div>
+        </section>
+        <section class="site-band">
+            <div class="home-wrap">
+                <div class="site-prose site-copy">
+                    <p>Sprite is the small pixel character that lives in the corner of every page on this site. Visitors ask it about pricing, services, or the projects, and it answers in character. It looks like the kind of feature that needs a platform behind it. It runs on none.</p>
+                    <p>This site is static HTML on GitHub Pages: no build step, no server, no database. That constraint was the design brief. Whatever Sprite became, it had to ship as two files, a stylesheet and a script, and keep working if everything else failed.</p>
+                    <h2>The constraint is the architecture</h2>
+                    <p>A chat widget on a static site has three classic problems.</p>
+                    <p>First, there is nowhere to put an API key. Anything in the repo is public, and anything the browser downloads is public, so the browser can never talk to an LLM provider directly.</p>
+                    <p>Second, there is nowhere to hide slow failures. If the model is down, a static site has no ops page, no queue, no retry worker. The widget itself has to decide what happens next, instantly.</p>
+                    <p>Third, nobody wants a dependency tree for a mascot. Pulling a chat SDK plus a framework onto every page of a portfolio site is backwards. Sprite is written in plain JavaScript, injects its own DOM, and a page that wants it adds exactly two includes.</p>
+                    <p>The answer to all three was to give Sprite two brains and a strong opinion about which one to trust.</p>
+                    <h2>Brain one: the pattern engine</h2>
+                    <p>The first brain is a dialogue table that ships inside the script: a list of intents, each a set of regular expressions mapped to a pool of written replies. Ask about pricing and a pricing pattern matches; ask for a joke and you get one of the jokes; ask something it cannot place and it says so honestly and offers the sections it knows.</p>
+                    <p>This engine is deliberately unfashionable, and it has properties the fashionable option cannot match. It costs nothing per message. It answers in zero network round trips. It never hallucinates a discount. And it works on a train, in a demo, and on the day the API provider has an incident.</p>
+                    <p>Every reply in the table was written by hand, in Sprite's voice, with suggestion chips attached so a visitor can keep moving with one tap. The pattern engine is not the fallback that shipped because I ran out of time. It is the floor the whole feature stands on.</p>
+                    <h2>Brain two: a Worker in front of an LLM</h2>
+                    <p>The second brain is a small Cloudflare Worker that sits between the site and Fireworks AI. The browser sends the conversation to the Worker; the Worker holds the API key, builds the system prompt, forwards the exchange upstream, and returns the reply. The key never appears in the repo or in the browser.</p>
+                    <p>The Worker is also where the safety rails live:</p>
+                    <ul>
+                    <li>CORS is locked to the site's own origins, so other pages cannot borrow the proxy.</li>
+                    <li>History is capped at twelve messages and a thousand characters each, so one visitor cannot burn the budget.</li>
+                    <li>Replies are capped in tokens, which keeps Sprite concise by force rather than by prompt engineering alone.</li>
+                    </ul>
+                    <p>The interesting part is how the Worker knows things. Sprite's knowledge base is a markdown file that lives in the site repo and is served like any other page. The Worker fetches it, caches it for five minutes, and folds it into the system prompt. Updating the mascot's brain is a git push, the same motion as updating any page on the site. No dashboard, no retraining, no deploy beyond the one I was already doing.</p>
+                    <h2>Failure is a feature boundary</h2>
+                    <p>The rule that makes the two-brain design work: any failure of the live brain, timeout, non-200, CORS mismatch, malformed reply, silently routes the message to the pattern engine. The visitor sees an answer either way. There is no error state in the UI at all, because the offline brain means I never need one.</p>
+                    <p>That rule earns its keep constantly. Run the site on a local port the Worker does not allow, and Sprite quietly answers offline. Break the proxy config, same. The demo never dies in front of a client.</p>
+                    <h2>Three small lessons that cost me something</h2>
+                    <p><strong>Links need an allowlist.</strong> When an LLM writes markdown links, it will eventually write one you do not want rendered. Sprite's renderer escapes everything first, then linkifies only paths on this site, WhatsApp, mailto, and tel. Anything else stays plain text. Trust the model with tone, never with hrefs.</p>
+                    <p><strong>Continuity beats memory.</strong> Chat history is kept in sessionStorage, so the conversation follows a visitor from the services page to the contact page and dies when the tab closes. That is the right lifespan for a site guide: helpful across a visit, forgetful by design.</p>
+                    <p><strong>Browsers cache harder than you think.</strong> Both Sprite files carry a version query string, and every change bumps it on every page. I learned this the way everyone does: shipping a fix and watching returning visitors keep the bug for a week.</p>
+                    <h2>What to steal</h2>
+                    <p>If you are adding an assistant to a static site, steal the shape, not the code. Put the key in a tiny proxy you control. Cap everything at that proxy. Write an offline answer set by hand and treat it as the primary experience, then let the LLM be the upgrade rather than the dependency. The result reads as one brain to visitors, and that is the point.</p>
+                    <p>Sprite has a full case study on the <a href="/sprite/">work page</a>, and it is probably in the corner of your screen right now if you would rather interview it directly.</p>
+                </div>
+                    <ul class="site-meta" aria-label="Topics"><li>engineering</li><li>javascript</li><li>ai</li></ul>
+            </div>
+        </section>
+        <section class="site-band site-band--soft">
+            <div class="home-wrap">
+                <h2>More from the Journal.</h2>
+                <ul class="site-list">
+                    <li><a class="home-link" href="/journal/codex-offline-library/">Newer: Codex - an offline library that answers in milliseconds <span aria-hidden="true">↗</span></a></li>
+                    <li><a class="home-link" href="/journal/rev-log-format-first/">Older: Rev Log - why the data format is the product <span aria-hidden="true">↗</span></a></li>
+                    <li><a class="home-link" href="/journal/#build-notes">See all build notes <span aria-hidden="true">↗</span></a></li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer class="home-footer">
+        <div class="home-wrap">
+            <div class="home-footer-grid">
+                <div class="home-footer-brand">
+                    <p class="home-footer-name">Beben Design.</p>
+                    <p>Independent creative and technology studio.</p>
+                    <p class="home-footer-tagline">Helping good businesses become easier to discover, easier to trust and easier to do business with.</p>
+                    <p>Nairobi, Kenya</p>
+                </div>
+                <div>
+                    <p class="home-label">Studio</p>
+                    <ul>
+                        <li><a href="/work/">Our work</a></li>
+                        <li><a href="/services/">Services</a></li>
+                        <li><a href="/systems/">Business systems</a></li>
+                        <li><a href="/about/">About</a></li>
+                        <li><a href="/journal/">Journal</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="home-label">Explore</p>
+                    <ul>
+                        <li><a href="/labs/">Beben Labs</a></li>
+                        <li><a href="/developers/">For developers</a></li>
+                        <li><a href="https://github.com/luishowin/beben.design">GitHub</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="home-label">Contact</p>
+                    <ul>
+                        <li><a href="mailto:hello.beben.design@gmail.com">hello.beben.design@gmail.com</a></li>
+                        <li><a href="https://wa.me/254114728233">WhatsApp</a></li>
+                        <li><a href="https://www.instagram.com/beben.design/">Instagram</a></li>
+                        <li><a href="https://www.behance.net/beben_design">Behance</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-meta">
+                <p>© 2027 Beben Design</p>
+                <a href="/privacy/">Privacy</a>
+                <a href="/terms/">Website terms</a>
+                <a href="/credits/">Credits</a>
+                <button id="theme-toggle" class="home-footer-theme" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+                    <span class="home-theme-light" aria-hidden="true">☼ Light</span>
+                    <span class="home-theme-dark" aria-hidden="true">☾ Dark</span>
+                </button>
+                <a href="#top">Back to top ↑</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/assets/JS/index.js?v=9.0"></script>
+    <script src="/assets/JS/sprite.js?v=9.0"></script>
+</body>
+</html>

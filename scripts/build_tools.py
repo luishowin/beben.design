@@ -38,7 +38,6 @@ REGISTRY = ROOT / "content" / "tools.json"
 SOURCES = ROOT / "content" / "tools"
 TEMPLATE = ROOT / "scripts" / "templates" / "tool.html"
 DOCS = ROOT / "docs"
-TOOLS_INDEX = DOCS / "labs" / "index.html"
 SITEMAP = DOCS / "sitemap.xml"
 LLMS = DOCS / "llms.txt"
 SPRITE = DOCS / "sprite.md"
@@ -46,7 +45,7 @@ SPRITE = DOCS / "sprite.md"
 SPRITE_MAX_CHARS = 12000
 
 SITE = "https://bebendesign.com"
-OG_IMAGE = SITE + "/assets/images/og/ogimage.jpg"
+OG_IMAGE = SITE + "/assets/images/og/beben-design-cover.png"
 MAX_STAGGER = 6
 
 # Grid grouping. Order here is the order on the page.
@@ -252,7 +251,7 @@ def build_tool_page(tool, template):
         "{{META_DESCRIPTION}}": esc(tool["meta_description"]),
         "{{CANONICAL_URL}}": canonical,
         "{{OG_IMAGE}}": OG_IMAGE,
-        "{{PAGE_LABEL}}": esc(f"[ LABS.{tool['number']} ] - {tool['tag']}"),
+        "{{PAGE_LABEL}}": esc(f"Beben Labs · {tool['tag']}"),
         "{{H1_HTML}}": h1_html(tool["h1"]),
         "{{LEAD}}": esc(tool["lead"]),
         "{{SPECS_HTML}}": specs_html(tool.get("specs")),
@@ -295,7 +294,7 @@ def run_modes_html(tool, indent):
 def card_html(tool, stagger):
     slug = tool["slug"]
     i = min(stagger, MAX_STAGGER)
-    tag = f'<span class="card-tag">// {esc(tool["tag"])}</span>'
+    tag = f'<span class="card-tag">{esc(tool["tag"])}</span>'
     title = f'<h3>{esc(tool["name"])}</h3>'
     desc = f'<p>{esc(tool["description"])}</p>'
     modes = run_modes_html(tool, " " * 28)
@@ -318,11 +317,7 @@ def card_html(tool, stagger):
     banner = ""
     classes = "tool-card tool-card--" + slug
     if tool.get("banner"):
-        classes += " tool-card--visual"
-        banner = (f'                        <a href="{esc(href)}" class="card-banner" '
-                  f'aria-label="Open {esc(tool["name"])}">\n'
-                  '                            <span class="card-banner-inner"></span>\n'
-                  "                        </a>\n")
+        banner = f'                        <img class="card-banner" src="{esc(tool["banner"])}" alt="" loading="lazy" decoding="async">\n'
 
     footer = f'                            <a href="{esc(href)}" class="card-open">{open_label}</a>\n'
     if tool.get("note_url"):
@@ -391,24 +386,8 @@ def verify_browser_badge(tool, rendered):
                      "wrong or the tool is.")
 
 
-def replace_block(text, start, end, block, path):
-    if start not in text or end not in text:
-        sys.exit(f"{path}: missing the markers {start!r} and {end!r}.")
-    pattern = re.escape(start) + r".*?" + re.escape(end)
-    return re.sub(pattern, lambda _: start + "\n\n" + block + "\n\n" + " " * 12 + end,
-                  text, flags=re.DOTALL)
-
-
-def update_tools_index(tools):
-    start = "<!-- tools:start (managed by scripts/build_tools.py) -->"
-    end = "<!-- tools:end -->"
-    text = TOOLS_INDEX.read_text(encoding="utf-8")
-    block = grid_html(tools)
-    extra = next_up_html(tools)
-    if extra:
-        block += "\n\n" + extra
-    text = replace_block(text, start, end, block, "docs/labs/index.html")
-    TOOLS_INDEX.write_text(text, encoding="utf-8", newline="\n")
+def collection_html(tools):
+    return "\n\n".join(filter(None, (grid_html(tools), next_up_html(tools))))
 
 
 def update_sitemap(tools):
@@ -456,8 +435,8 @@ def replace_md_section(path, heading, body):
 def update_llms(tools):
     lines = [
         f"- [Labs]({SITE}/labs/): Free browser tools, offline-first apps and hardware "
-        "experiments. No accounts, no uploads, no server calls, no data collection. "
-        "Every free tool is downloadable as a standalone HTML file that runs offline forever."
+        "experiments. The free tools use no accounts or uploads and download as "
+        "standalone HTML files that run offline."
     ]
     for tool in tools:
         if tool["status"] != "live":
@@ -513,6 +492,8 @@ def check_orphans(tools):
 # ── MAIN ──────────────────────────────────────────────────────────────
 
 def main():
+    from build_site import build_page
+
     print("Building tools...")
     tools = load_registry()
     template = TEMPLATE.read_text(encoding="utf-8")
@@ -524,8 +505,8 @@ def main():
             print(f"  wrote {out.relative_to(ROOT)}")
             built += 1
 
-    update_tools_index(tools)
-    print("  updated docs/labs/index.html (grid block)")
+    build_page("labs", collection_html(tools))
+    print("  rebuilt docs/labs/index.html")
     update_sitemap(tools)
     print("  updated docs/sitemap.xml (tools block)")
     update_llms(tools)

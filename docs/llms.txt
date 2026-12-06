@@ -1,23 +1,22 @@
 # Beben Design
 
-> Beben Design is a one-person, design-led digital product studio in Westlands, Nairobi. Luis Howin Maina researches, designs and builds every project himself. Websites and brand identities start at $210 USD; product and UX design is quoted after a discovery call. Fixed prices, 20 business days as standard, no hourly billing.
-
-I work with businesses and founders who need a clear, fast site and a brand that matches how they run. Every engagement is direct: the person you brief is the person who does the work. There are no account managers and no handoffs.
+> An independent creative and technology studio in Nairobi, Kenya, helping good businesses become easier to discover, easier to trust and easier to do business with.
 
 ## Services
 
-- [Websites](https://bebendesign.com/services/#websites): From $210 USD. Design and build of a fast, responsive website, domain and Google Workspace email setup, foundational SEO, and foundational branding. 20 business days, or a 10-business-day sprint for +$100.
-- [Brand identity](https://bebendesign.com/services/#brand-identity): From $210 USD. Logo, colours, typography, voice, print and clothing applications, and a brand guide, from zero or a rework. 20 business days.
-- [Product and UX design](https://bebendesign.com/services/#product-ux): Quoted after a discovery call. Research, wireframes and prototypes, usability testing, UI design and component libraries, accessibility checks, and developer handoff.
-- [How I work](https://bebendesign.com/#process): Four stages, one person: Research, Structure, Visual, Build.
+- [Services & Pricing](https://bebendesign.com/services/): Branding, websites, photography and digital foundations.
+- [Website packages](https://bebendesign.com/services/#packages): Foundation starts at $250 (KSh 32,750), Studio at $580 (KSh 75,980), and Signature at $1,600 (KSh 209,600). Project hours are capped and agreed in the proposal.
+- [Ongoing support](https://bebendesign.com/services/#support): Beben Care from $50/month, Beben Growth from $150/month and Beben Design Partner from $600/month.
+- [Business systems](https://bebendesign.com/systems/): Individually scoped software for bookings, customer information, stock, records and everyday operations.
+- [For Developers](https://bebendesign.com/developers/): UX research, product and interface design, design systems, prototyping and review.
 
 ## Work
 
-- [Work](https://bebendesign.com/work/): Client projects with a brief and a result. Neopolaris, Nanyuki Country Home and Frontier Moto, each live at its own address.
+- [Our Work](https://bebendesign.com/work/): Case studies for Nanyuki Country Home, Frontier Moto, Neopolaris and HerNext Network.
 
 ## Labs
 
-- [Labs](https://bebendesign.com/labs/): Free browser tools, offline-first apps and hardware experiments. No accounts, no uploads, no server calls, no data collection. Every free tool is downloadable as a standalone HTML file that runs offline forever.
+- [Labs](https://bebendesign.com/labs/): Free browser tools, offline-first apps and hardware experiments. The free tools use no accounts or uploads and download as standalone HTML files that run offline.
 - [QR Code Generator](https://bebendesign.com/qr-code-generator/): Make unlimited free QR codes with custom colors, patterns, frames, and logos. No sign-up, no watermark.
 - [EXIF Viewer and Stripper](https://bebendesign.com/exif-stripper/): See the GPS coordinates, camera serial, and timestamps hidden in a photo, then download a clean copy.
 - [Checksum Verifier](https://bebendesign.com/checksum-verifier/): Hash a downloaded file with SHA-1, SHA-256, SHA-384, or SHA-512 and compare it to the published value.
@@ -31,22 +30,11 @@ I work with businesses and founders who need a clear, fast site and a brand that
 - [Rev Log](https://bebendesign.com/rev-log/): An open source telemetry system for motorcycles: lean, throttle, braking and revs captured on the bike, visualised in the browser, owned by the rider.
 - In development: JWT Decoder, Passphrase Generator, Colour Blindness Simulator, SVG Cleaner, Favicon Forge, Fluid Type Calculator, Invoice Builder, Freelance Rate Calculator, Screenshot Framer, Barcode Generator.
 
-## Blog
+## Studio
 
-- [Blog](https://bebendesign.com/blog/): Notes from the workshop in two lanes. For business owners covers pricing, briefs, redesigns, domains and SEO. Build notes cover the tools and projects. RSS feed at https://bebendesign.com/blog/feed.xml.
-- [What a website actually costs](https://bebendesign.com/blog/what-a-website-actually-costs/): How to read a quote and compare line items.
-- [How to brief a designer in one page](https://bebendesign.com/blog/how-to-brief-a-designer/): The five answers a useful brief needs.
-- [Before you redesign](https://bebendesign.com/blog/before-you-redesign/): The checks worth doing before you brief anyone.
-- [Your domain and email](https://bebendesign.com/blog/your-domain-and-email/): The accounts that should be in your name.
-- [What foundational SEO gets you](https://bebendesign.com/blog/what-foundational-seo-gets-you/): The launch basics, and what they do not promise.
-
-## Company
-
-- [About](https://bebendesign.com/about/): Luis Howin Maina, owner, lead designer and builder. A one-person studio in Westlands, Nairobi.
-- [Contact](https://bebendesign.com/contact/): Tell me what you're building. A few lines is enough. Reply within one working day. Direct email, phone and WhatsApp.
-- [Legal](https://bebendesign.com/legal/): Terms of use, IP ownership terms, and data-handling practices under Kenya's Data Protection Act.
-- [Privacy Policy](https://bebendesign.com/privacy/): Data collection, cookies, and privacy practices. Fonts are self-hosted.
-
-## Optional
-
-- [Shop](https://bebendesign.com/shop/): Beben-made products, coming soon. Digital design assets first, then a small physical range. Join the waitlist for 48-hour early access.
+- [About](https://bebendesign.com/about/): Meet founder Luis Howin Maina and learn how the studio works.
+- [Journal](https://bebendesign.com/journal/): Practical advice, observations and notes on independent projects. [RSS](https://bebendesign.com/journal/feed.xml).
+- [Contact](https://bebendesign.com/contact/): Project enquiries, email and WhatsApp.
+- [Privacy Policy](https://bebendesign.com/privacy/): Enquiry data, Sprite chat, and optional analytics.
+- [Website Terms](https://bebendesign.com/terms/): Conditions on use of the site and public resources.
+- [Credits](https://bebendesign.com/credits/): Attributions and licences.
