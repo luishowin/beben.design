@@ -1,6 +1,7 @@
 ---
 title: What a website actually costs, and what to check in a quote
-description: A practical way to read a website quote, compare line items, and spot the costs that get left out.
+meta_title: "What a Website Costs, and What to Check — Beben Design"
+description: A practical way to read a website quote, compare line items, and spot the costs that are often left out, from domain renewals to content and photography.
 date: 2026-10-19
 author: Luis
 tags: business, pricing, websites

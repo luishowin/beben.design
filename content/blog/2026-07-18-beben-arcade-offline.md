@@ -1,6 +1,7 @@
 ---
 title: Beben Arcade - twenty-three games that work with the wifi off
-description: Beben Arcade is a pocket arcade of tiny games. No ads, no account, works offline, and plays on anything with a browser.
+meta_title: "Beben Arcade: 23 Games That Work Offline"
+description: Beben Arcade is a pocket arcade of twenty-three tiny browser games. No ads, no account, and it works offline on anything with a browser.
 date: 2026-10-19
 author: Luis
 tags: engineering, games, offline

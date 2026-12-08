@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Build the Journal from content/blog/ and preserve old Blog URLs."""
 
-import json
 import re
 import sys
 from datetime import date
@@ -14,12 +13,17 @@ try:
 except ImportError:
     sys.exit("Install the Markdown dependency with: python3 -m pip install markdown")
 
-from site_shell import DOCS, ROOT, SITE, redirect, render_page, write
+from site_shell import (
+    DOCS, ORG_ID, PERSON_ID, ROOT, SITE, WEBSITE_ID, redirect, render_page, write,
+)
 
 CONTENT = ROOT / "content" / "blog"
 OUT = DOCS / "journal"
 LEGACY = DOCS / "blog"
-DESCRIPTION = "Practical advice and observations on design, websites, photography, technology and independent business."
+DESCRIPTION = (
+    "Practical advice on design, websites, photography, technology and "
+    "independent business, written by Beben Design in Nairobi, Kenya."
+)
 FEED_LINK = '    <link rel="alternate" type="application/rss+xml" title="Beben Design Journal" href="/journal/feed.xml">\n'
 LEGACY_SLUGS = {
     "tools-you-can-own", "rev-log-format-first", "building-sprite",
@@ -43,7 +47,10 @@ def load_posts():
             key, separator, value = line.partition(":")
             if not separator:
                 sys.exit(f"{source.name}: invalid front matter line: {line}")
-            meta[key.strip().lower()] = value.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+                value = value[1:-1]
+            meta[key.strip().lower()] = value
         if meta.get("draft", "").lower() in ("true", "yes", "1"):
             continue
         if not all(meta.get(key) for key in ("title", "description", "date")):
@@ -85,6 +92,7 @@ def post_byline(post):
 def render_post(post, neighbours):
     path = post_path(post)
     title = escape(post["title"])
+    title_tag = post.get("meta_title") or f'{post["title"]} — Beben Design'
     image = post.get("hero_image", "")
     alt = post.get("hero_alt", "")
     width, height = post.get("hero_width", "1200"), post.get("hero_height", "630")
@@ -96,11 +104,39 @@ def render_post(post, neighbours):
     links = "\n".join(
         f'                    <li><a class="home-link" href="{post_path(other)}">{direction}: {escape(other["title"])} <span aria-hidden="true">↗</span></a></li>'
         for direction, other in neighbours)
-    tags = "".join(f"<li>{escape(tag.strip())}</li>" for tag in post.get("tags", "").split(",") if tag.strip())
+    tag_names = [tag.strip() for tag in post.get("tags", "").split(",") if tag.strip()]
+    tags = "".join(f"<li>{escape(tag)}</li>" for tag in tag_names)
     tags_list = f'                    <ul class="site-meta" aria-label="Topics">{tags}</ul>\n' if tags else ""
     # Wide tables stay within the reading column without clipping.
     content = post["body"].replace("<table>", '<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>')
     content = content.replace("</table>", "</table></div>")
+    if post["lane"] == "buyer":
+        cta_title = "Need help with this?"
+        cta_copy = (
+            "Beben Design helps businesses with branding, websites, photography and "
+            "practical business systems. Tell us what you are working on and we can "
+            "talk it through."
+        )
+        cta_links = (
+            '<a class="home-button home-button-primary" href="/contact/">Start a conversation <span aria-hidden="true">↗</span></a>'
+            '<a class="home-link" href="/services/">Explore our services <span aria-hidden="true">↗</span></a>'
+        )
+    else:
+        cta_title = "Building something similar?"
+        cta_copy = (
+            "Beben Design works with developers and product teams on UX research, "
+            "interface design and design systems."
+        )
+        cta_links = (
+            '<a class="home-button home-button-primary" href="/contact/">Start a conversation <span aria-hidden="true">↗</span></a>'
+            '<a class="home-link" href="/developers/">For developers <span aria-hidden="true">↗</span></a>'
+        )
+    cta = f"""        <section class="site-band site-band--soft">
+            <div class="home-wrap site-topic">
+                <div><p class="home-label">Work with Beben</p><h2>{cta_title}</h2></div>
+                <div class="site-copy"><p>{cta_copy}</p><div class="site-actions">{cta_links}</div></div>
+            </div>
+        </section>"""
     body = f"""        <section class="site-hero">
             <div class="home-wrap">
                 <a class="home-link" href="{back}">← Journal</a>
@@ -117,6 +153,7 @@ def render_post(post, neighbours):
                 </div>
 {tags_list}            </div>
         </section>
+{cta}
         <section class="site-band site-band--soft">
             <div class="home-wrap">
                 <h2>More from the Journal.</h2>
@@ -126,20 +163,34 @@ def render_post(post, neighbours):
                 </ul>
             </div>
         </section>"""
-    byline = {
-        "@context": "https://schema.org", "@type": "BlogPosting",
-        "headline": post["title"], "description": post["description"],
-        "datePublished": str(post["published"]), "url": SITE + path,
-        "author": {"@type": "Person", "name": post["author"]},
-        "publisher": {"@type": "Organization", "name": "Beben Design", "url": SITE + "/"},
+    article_id = SITE + path + "#article"
+    article = {
+        "@type": "BlogPosting",
+        "@id": article_id,
+        "headline": post["title"],
+        "description": post["description"],
+        "datePublished": str(post["published"]),
+        "dateModified": str(post["published"]),
+        "url": SITE + path,
+        "mainEntityOfPage": {"@id": SITE + path + "#webpage"},
+        "author": {"@id": PERSON_ID},
+        "publisher": {"@id": ORG_ID},
+        "isPartOf": {"@id": WEBSITE_ID},
+        "inLanguage": "en",
     }
     if image:
-        byline["image"] = SITE + image
-    structured_data = json.dumps(byline, indent=4).replace("<", "\\u003c")
+        article["image"] = SITE + image
+    if tag_names:
+        article["keywords"] = tag_names
     write(OUT / post["slug"] / "index.html", render_page(
-        path, f'{post["title"]} — Beben Design', post["description"], body,
+        path, title_tag, post["description"], body,
         current="/journal/", image=image, image_alt=alt, article=True,
-        extra_head=FEED_LINK + f'    <script type="application/ld+json">\n{structured_data}\n    </script>\n',
+        image_width=width, image_height=height,
+        extra_head=FEED_LINK,
+        schema_extra=[article],
+        schema_main_entity={"@id": article_id},
+        breadcrumb_name=post["title"],
+        breadcrumb_parent=("Journal", "/journal/"),
         authoring_source=post["source"],
     ))
 
@@ -180,9 +231,47 @@ def build_index(buyer, build):
         <section class="site-band site-tail site-band--soft">
             <div class="home-wrap"><h2>Have something you'd like us to explore?</h2><p>If there's a question about design, websites or business technology you've never had answered properly, we'd like to hear it.</p><div class="site-actions"><a class="home-button home-button-primary" href="/contact/">Send us a question <span aria-hidden="true">↗</span></a></div></div>
         </section>"""
+    posts = sorted(buyer + build, key=lambda post: (post["published"], post["slug"]), reverse=True)
+    item_list = {
+        "@type": "ItemList",
+        "@id": SITE + "/journal/#articles",
+        "name": "Beben Design Journal articles",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": position,
+                "name": post["title"],
+                "url": SITE + post_path(post),
+            }
+            for position, post in enumerate(posts, 1)
+        ],
+    }
+    blog = {
+        "@type": "Blog",
+        "@id": SITE + "/journal/#blog",
+        "name": "Beben Design Journal",
+        "description": DESCRIPTION,
+        "url": SITE + "/journal/",
+        "publisher": {"@id": ORG_ID},
+        "isPartOf": {"@id": WEBSITE_ID},
+        "blogPost": [
+            {
+                "@type": "BlogPosting",
+                "@id": SITE + post_path(post) + "#article",
+                "headline": post["title"],
+                "url": SITE + post_path(post),
+                "datePublished": str(post["published"]),
+            }
+            for post in posts
+        ],
+    }
     write(OUT / "index.html", render_page(
         "/journal/", "Journal — Beben Design", DESCRIPTION, body,
         extra_head=FEED_LINK, authoring_source="scripts/build_blog.py",
+        schema_type="CollectionPage",
+        schema_extra=[blog, item_list],
+        schema_main_entity={"@id": item_list["@id"]},
+        breadcrumb_name="Journal",
     ))
 
 

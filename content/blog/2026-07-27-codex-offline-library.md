@@ -1,6 +1,7 @@
 ---
 title: Codex - an offline library that answers in milliseconds
-description: I had 180GB of offline archives that worked and were almost unusable. Codex rebuilds them into plain SQLite, 25x smaller, searchable in single-digit milliseconds, readable by any language. What it is, why it exists, and how it was built.
+meta_title: "Codex: An Offline Library That Answers Fast — Beben Design"
+description: I had 180GB of offline archives that were almost unusable. Codex rebuilds them into plain SQLite, 25x smaller and searchable in milliseconds.
 date: 2026-07-27
 author: Luis
 tags: engineering, offline, search, python

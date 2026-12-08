@@ -1,6 +1,6 @@
 ---
 title: Rev Log - why the data format is the product
-description: My open source motorcycle telemetry project ships a ride-data format before it ships hardware. The reasoning behind that order, and what it changes about everything else.
+description: Why my open source motorcycle telemetry project ships a ride-data format before it ships hardware, and what that order changes.
 date: 2026-07-15
 author: Luis
 tags: open-source, hardware, telemetry

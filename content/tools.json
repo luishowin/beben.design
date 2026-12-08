@@ -54,7 +54,7 @@
    "description": "Make unlimited free QR codes with custom colors, patterns, frames, and logos. No sign-up, no watermark.",
    "h1": "Free QR|Generator",
    "lead": "Make unlimited free QR codes from any URL, text, phone number, or contact info. Customize the pattern, colors, finders, frame, and logo, then export SVG or PNG. No watermarks, no limits, no data leaves your browser.",
-   "meta_title": "Free QR Code Generator, Customizable and Unlimited - Beben Design Labs",
+   "meta_title": "Free QR Code Generator - Beben Design Labs",
    "meta_description": "Make unlimited free QR codes with custom colors, patterns, frames, and logos. Export SVG or PNG. No sign-up, no watermark, works offline.",
    "specs": [
     [
@@ -97,7 +97,7 @@
    "description": "See the GPS coordinates, camera serial, and timestamps hidden in a photo, then download a clean copy.",
    "h1": "EXIF|Viewer & Stripper",
    "lead": "Drop a photo and see what it carries beyond the image: GPS coordinates, camera make and serial, capture times, software, and orientation. Then download a copy with the metadata stripped. JPEG, PNG, WebP, and HEIC/HEIF files are read locally and never uploaded.",
-   "meta_title": "EXIF Viewer and Stripper - Remove Photo Metadata - Beben Design Labs",
+   "meta_title": "EXIF Viewer and Metadata Stripper - Beben Labs",
    "meta_description": "View the GPS, camera serial, and timestamps hidden in a photo, then download a clean copy with the metadata stripped. Runs in your browser. No upload.",
    "specs": [
     [
@@ -139,7 +139,7 @@
    "description": "Hash a downloaded file with SHA-1, SHA-256, SHA-384, or SHA-512 and compare it to the published value.",
    "h1": "Checksum|Verifier",
    "lead": "Drop a download and hash it with SHA-1, SHA-256, SHA-384, or SHA-512, then paste the value the publisher listed. The tool compares them and tells you whether the file is the one you asked for. Nothing is uploaded.",
-   "meta_title": "Checksum Verifier - SHA-1, SHA-256, SHA-384, SHA-512 - Beben Design Labs",
+   "meta_title": "Checksum Verifier: SHA-256 & More - Beben Labs",
    "meta_description": "Hash a downloaded file with SHA-1, SHA-256, SHA-384, or SHA-512 and compare it with the published checksum. Free browser tool, nothing uploaded.",
    "specs": [
     [
@@ -181,7 +181,7 @@
    "description": "Compare two revisions of a contract or a copy deck side by side, without uploading either one.",
    "h1": "Text|Diff",
    "lead": "Paste two revisions of a contract, a copy deck, or a config file and see every line added, removed, or changed side by side. Ignore case or whitespace when those differences do not matter. Neither version leaves your browser.",
-   "meta_title": "Text Diff - Compare Two Revisions Side by Side - Beben Design Labs",
+   "meta_title": "Text Diff: Compare Two Revisions - Beben Labs",
    "meta_description": "Compare two versions of a document side by side, with line and word highlights. Ignore case or whitespace. Free browser tool, nothing uploaded, works offline.",
    "specs": [
     [
@@ -224,7 +224,7 @@
    "h1": "Contrast|Grid",
    "lead": "Most checkers test one pair at a time. Paste your entire palette and this one scores every combination against WCAG AA and AAA in a single matrix, so you can see which pairs are actually safe to ship.",
    "meta_title": "Contrast Grid - WCAG Palette Checker - Beben Design Labs",
-   "meta_description": "Check every colour pair in your palette against WCAG AA and AAA at once. Free contrast matrix tool that runs entirely in your browser, no sign-up, works offline.",
+   "meta_description": "Check every colour pair in your palette against WCAG AA and AAA at once. Free contrast tool that runs entirely in your browser, no sign-up, works offline.",
    "specs": [
     [
      "Standard",
@@ -307,7 +307,7 @@
    "description": "One text box, checked live against every limit that matters: title tags, meta descriptions, posts, subject lines.",
    "h1": "Does It|Fit?",
    "lead": "Every platform truncates at a different place and none of them warn you first. Type once and watch the counts against title tags, meta descriptions, social posts, and subject lines all at the same time.",
-   "meta_title": "Does It Fit? Character Counter for Every Platform - Beben Design Labs",
+   "meta_title": "Does It Fit? Character Counter - Beben Labs",
    "meta_description": "Count characters against title tag, meta description, X, LinkedIn, and email subject limits at once. Free browser tool, no sign-up, works offline.",
    "specs": [
     [

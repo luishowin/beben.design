@@ -1,6 +1,6 @@
 ---
 title: When spreadsheets stop being enough
-description: A practical way to decide whether your business needs a clearer spreadsheet, a different process or a dedicated tool.
+description: A practical way to decide whether your business needs a clearer spreadsheet, a different process or a dedicated tool, and what to check before you replace it.
 date: 2026-12-05
 author: Luis
 tags: business, software, operations

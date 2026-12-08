@@ -27,8 +27,10 @@ GitHub Pages now has `bebendesign.com` in both `CNAME` files. The owner has
 configured Cloudflare DNS and verified the new Search Console property.
 Website URLs, metadata, generators, documentation and Sprite sources have
 been migrated to the new domain. The repository name, email address and
-social handles remain unchanged. Earlier entries below describe the old
-site state, including the former custom domain.
+social handles remain unchanged. The old domain expired on 25 November 2026
+and is being retired; external profiles and client-site credits should use
+`bebendesign.com`. Earlier entries below describe the old site state,
+including the former custom domain.
 
 GA4 `G-RN3XPCCE2S` is integrated directly in the shared site script, not
 through GTM. No Google analytics code loads before explicit acceptance.
@@ -70,8 +72,53 @@ External deployment/checklist still required:
   without GTM. Offline tools/games and client previews stay excluded.
   Review the web stream URL, enhanced measurement and retention settings,
   then verify consented visits in Realtime after publishing.
-- Configure an HTTPS permanent redirect at the old domain if desired.
-  `beben.design` is parked, which does not itself preserve old links.
+- Retire the old domain. `beben.design` expired on 25 November 2026 and will
+  not be renewed or redirected, so external profiles and client-site credits
+  should point to `bebendesign.com`.
+
+## Search and structured-data pass (8 Dec 2026)
+
+A search-focused pass ran after the domain migration. It did not change the
+visual system, voice or prices.
+
+- **Links:** 1,948 internal links checked with 0 broken. No `beben.design`
+  URL remains in `docs/`. `docs/CNAME`, `robots.txt`, canonicals, OG URLs,
+  feeds and the sitemap all use `bebendesign.com`.
+- **Sitemap:** 41 URLs now match the 41 indexable pages. `/games/` was added
+  by hand; the Labs and Journal blocks remain generator-managed.
+- **Structured data:** 40 indexable pages carry one shared `@graph`
+  (Organization/ProfessionalService, Person, WebSite, WebPage and
+  BreadcrumbList). Page-specific nodes add the services and package offers,
+  12-question FAQPage, AboutPage/ContactPage, work and Labs ItemLists,
+  Blog/BlogPosting, and SoftwareApplication for the seven tools and Arcadia.
+- **Metadata:** every indexable page has a title of 19-64 characters, a
+  description of 121-158 characters, self-referencing canonical, complete
+  OG/Twitter tags, image dimensions and image alt text.
+- **On-page:** the homepage names Beben Design and Nairobi next to the H1;
+  the About page has a Studio facts block; services and contact repeat the
+  location naturally; case studies, blog posts and tools link back to
+  services or contact.
+- **Housekeeping:** the 404 no longer self-canonicalises; README,
+  PROJECT-STATE and Worker documentation no longer describe the old domain
+  as parked; the Organization logo points at the 180x180 icon.
+
+Validation for this pass: `build_status.py --check` (1,948 links, 0 broken),
+`check_voice.py`, `check_facts.py` (68 files), `test_analytics.mjs`, a
+JSON-LD parse/reference audit, a sitemap/indexable-page comparison, and
+`git diff --check`. Headless Chrome checks covered the homepage and About at
+1280px.
+
+Owner follow-up outside the repo:
+
+- Replace the old-domain website links on the GitHub profile,
+  `luishowin.github.io`, the Nanyuki Country Home and Essential Watch
+  footers, and the social bios.
+- Allow `bebendesign.com` and `www.bebendesign.com` in Formspree.
+- Enable Enforce HTTPS in GitHub Pages, then submit the sitemap in Search
+  Console.
+
+Unrelated local arcade artwork/styling, manuscripts and scratch scripts are
+not included in this commit.
 
 ---
 
@@ -104,7 +151,7 @@ not re-scoped against things that are already true.
 | Voice | Zoned, not banned. See the Voice section of the README. |
 | About page | No `/about/`. The philosophy is folded into `/services/how-we-work/`, the one zone where the studio may describe itself. |
 | Support pricing | Structure published, figures marked `Price TBC`. Nothing invented. |
-| Formspree spam | Dashboard domain restriction to `beben.design`. Nothing further is possible in the codebase; the reasoning is in the README. |
+| Formspree spam | Dashboard domain restriction, now to `bebendesign.com` and `www.bebendesign.com`. Nothing further is possible in the codebase; the reasoning is in the README. |
 
 ---
 
@@ -762,9 +809,9 @@ all match real tokens exactly. Do not "fix" them.
    `cloudflare-worker/sprite-proxy.js` only when that *file* changes, which now
    means personality, contact details, the linking rules or the model. Leave the
    `MODEL` variable unset unless overriding the 120b default.
-3. **Formspree dashboard:** restrict allowed domains to `beben.design`, and turn
-   on submission notifications. The free tier caps at 50 a month and fails
-   silently once hit.
+3. **Formspree dashboard:** restrict allowed domains to `bebendesign.com` and
+   `www.bebendesign.com`, and turn on submission notifications. The free tier
+   caps at 50 a month and fails silently once hit.
 4. **Advocate review** before any of `legal-draft/` is treated as contractual.
    The highest-risk item is the 25% cancellation fee, which risks being struck
    as a penalty. v2 section 6 adds six more clauses to draft: retrofit

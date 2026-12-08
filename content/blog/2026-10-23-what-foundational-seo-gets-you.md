@@ -1,6 +1,7 @@
 ---
 title: What foundational SEO gets you, and what it doesn't
-description: The SEO work worth doing at launch, the parts that are a separate job, and how to tell the difference in a quote.
+meta_title: "Foundational SEO: What It Gets You — Beben Design"
+description: The SEO work worth doing at launch, the parts that are a separate job, and how to tell the difference when you compare a quote.
 date: 2026-10-23
 author: Luis
 tags: business, seo, websites

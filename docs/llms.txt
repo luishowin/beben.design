@@ -1,6 +1,6 @@
 # Beben Design
 
-> An independent creative and technology studio in Nairobi, Kenya, helping good businesses become easier to discover, easier to trust and easier to do business with.
+> Beben Design is an independent creative and technology studio in Nairobi, Kenya, founded by Luis Howin Maina. It helps good businesses become easier to discover, easier to trust and easier to do business with.
 
 ## Services
 
@@ -32,7 +32,7 @@
 
 ## Studio
 
-- [About](https://bebendesign.com/about/): Meet founder Luis Howin Maina and learn how the studio works.
+- [About](https://bebendesign.com/about/): Meet founder Luis Howin Maina and learn how the studio works. Beben Design is based in Nairobi, Kenya and works with businesses across Kenya and remotely.
 - [Journal](https://bebendesign.com/journal/): Practical advice, observations and notes on independent projects. [RSS](https://bebendesign.com/journal/feed.xml).
 - [Contact](https://bebendesign.com/contact/): Project enquiries, email and WhatsApp.
 - [Privacy Policy](https://bebendesign.com/privacy/): Enquiry data, Sprite chat, and optional analytics.

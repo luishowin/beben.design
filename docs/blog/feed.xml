@@ -4,28 +4,28 @@
     <title>Beben Design Journal</title>
     <link>https://bebendesign.com/journal/</link>
     <atom:link href="https://bebendesign.com/blog/feed.xml" rel="self" type="application/rss+xml"/>
-    <description>Practical advice and observations on design, websites, photography, technology and independent business.</description>
+    <description>Practical advice on design, websites, photography, technology and independent business, written by Beben Design in Nairobi, Kenya.</description>
     <language>en</language>
     <item>
       <title>When spreadsheets stop being enough</title>
       <link>https://bebendesign.com/journal/when-spreadsheets-stop-being-enough/</link>
       <guid>https://bebendesign.com/journal/when-spreadsheets-stop-being-enough/</guid>
       <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
-      <description>A practical way to decide whether your business needs a clearer spreadsheet, a different process or a dedicated tool.</description>
+      <description>A practical way to decide whether your business needs a clearer spreadsheet, a different process or a dedicated tool, and what to check before you replace it.</description>
     </item>
     <item>
       <title>Good photographs are a business asset</title>
       <link>https://bebendesign.com/journal/good-photographs-are-a-business-asset/</link>
       <guid>https://bebendesign.com/journal/good-photographs-are-a-business-asset/</guid>
       <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
-      <description>How to plan one photography session around the places customers will actually see the images.</description>
+      <description>How to plan one photography session around the places customers will actually see the images, from your website to social profiles and listings.</description>
     </item>
     <item>
       <title>What foundational SEO gets you, and what it doesn&#x27;t</title>
       <link>https://bebendesign.com/journal/what-foundational-seo-gets-you/</link>
       <guid>https://bebendesign.com/blog/what-foundational-seo-gets-you/</guid>
       <pubDate>Fri, 23 Oct 2026 00:00:00 GMT</pubDate>
-      <description>The SEO work worth doing at launch, the parts that are a separate job, and how to tell the difference in a quote.</description>
+      <description>The SEO work worth doing at launch, the parts that are a separate job, and how to tell the difference when you compare a quote.</description>
     </item>
     <item>
       <title>Your domain and email: what you should own, and why</title>
@@ -53,35 +53,35 @@
       <link>https://bebendesign.com/journal/what-a-website-actually-costs/</link>
       <guid>https://bebendesign.com/blog/what-a-website-actually-costs/</guid>
       <pubDate>Mon, 19 Oct 2026 00:00:00 GMT</pubDate>
-      <description>A practical way to read a website quote, compare line items, and spot the costs that get left out.</description>
+      <description>A practical way to read a website quote, compare line items, and spot the costs that are often left out, from domain renewals to content and photography.</description>
     </item>
     <item>
       <title>Beben Arcade - twenty-three games that work with the wifi off</title>
       <link>https://bebendesign.com/journal/beben-arcade-offline/</link>
       <guid>https://bebendesign.com/blog/beben-arcade-offline/</guid>
       <pubDate>Mon, 19 Oct 2026 00:00:00 GMT</pubDate>
-      <description>Beben Arcade is a pocket arcade of tiny games. No ads, no account, works offline, and plays on anything with a browser.</description>
+      <description>Beben Arcade is a pocket arcade of twenty-three tiny browser games. No ads, no account, and it works offline on anything with a browser.</description>
     </item>
     <item>
       <title>Codex - an offline library that answers in milliseconds</title>
       <link>https://bebendesign.com/journal/codex-offline-library/</link>
       <guid>https://bebendesign.com/blog/codex-offline-library/</guid>
       <pubDate>Mon, 27 Jul 2026 00:00:00 GMT</pubDate>
-      <description>I had 180GB of offline archives that worked and were almost unusable. Codex rebuilds them into plain SQLite, 25x smaller, searchable in single-digit milliseconds, readable by any language. What it is, why it exists, and how it was built.</description>
+      <description>I had 180GB of offline archives that were almost unusable. Codex rebuilds them into plain SQLite, 25x smaller and searchable in milliseconds.</description>
     </item>
     <item>
       <title>Building Sprite - a chat widget with two brains</title>
       <link>https://bebendesign.com/journal/building-sprite/</link>
       <guid>https://bebendesign.com/blog/building-sprite/</guid>
       <pubDate>Thu, 16 Jul 2026 00:00:00 GMT</pubDate>
-      <description>How I built a zero-dependency site guide that answers from an LLM when it can and from a pattern engine when it can&#x27;t, on a static site with no backend and no keys in the repo.</description>
+      <description>How I built a zero-dependency site guide that answers from an LLM when it can and from a pattern engine when it cannot, with no backend or exposed keys.</description>
     </item>
     <item>
       <title>Rev Log - why the data format is the product</title>
       <link>https://bebendesign.com/journal/rev-log-format-first/</link>
       <guid>https://bebendesign.com/blog/rev-log-format-first/</guid>
       <pubDate>Wed, 15 Jul 2026 00:00:00 GMT</pubDate>
-      <description>My open source motorcycle telemetry project ships a ride-data format before it ships hardware. The reasoning behind that order, and what it changes about everything else.</description>
+      <description>Why my open source motorcycle telemetry project ships a ride-data format before it ships hardware, and what that order changes.</description>
     </item>
     <item>
       <title>A tool you can download and own</title>

@@ -1,6 +1,6 @@
 ---
 title: Building Sprite - a chat widget with two brains
-description: How I built a zero-dependency site guide that answers from an LLM when it can and from a pattern engine when it can't, on a static site with no backend and no keys in the repo.
+description: How I built a zero-dependency site guide that answers from an LLM when it can and from a pattern engine when it cannot, with no backend or exposed keys.
 date: 2026-07-16
 author: Luis
 tags: engineering, javascript, ai

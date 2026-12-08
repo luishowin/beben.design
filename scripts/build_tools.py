@@ -33,6 +33,8 @@ import re
 import sys
 from pathlib import Path
 
+from site_shell import ORG_ID, structured_data_script
+
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "content" / "tools.json"
 SOURCES = ROOT / "content" / "tools"
@@ -242,6 +244,25 @@ def build_tool_page(tool, template):
         warn(f"{slug}: body.html contains an em dash.")
 
     canonical = tool_url(tool)
+    app_id = canonical + "#app"
+    application = {
+        "@type": "SoftwareApplication",
+        "@id": app_id,
+        "name": tool["name"],
+        "url": canonical,
+        "description": tool["description"],
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "isAccessibleForFree": True,
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "publisher": {"@id": ORG_ID},
+    }
+    schema = structured_data_script(
+        f"/{slug}/", tool["meta_title"], tool["meta_description"],
+        image=OG_IMAGE, extra_nodes=[application],
+        main_entity={"@id": app_id},
+        breadcrumb_name=tool["name"], breadcrumb_parent=("Labs", "/labs/"),
+    )
     page = template
     for token, value in {
         "{{GENERATED_COMMENT}}": (
@@ -251,6 +272,7 @@ def build_tool_page(tool, template):
         "{{META_DESCRIPTION}}": esc(tool["meta_description"]),
         "{{CANONICAL_URL}}": canonical,
         "{{OG_IMAGE}}": OG_IMAGE,
+        "{{SCHEMA_JSON}}": schema,
         "{{PAGE_LABEL}}": esc(f"Beben Labs · {tool['tag']}"),
         "{{H1_HTML}}": h1_html(tool["h1"]),
         "{{LEAD}}": esc(tool["lead"]),
@@ -505,7 +527,26 @@ def main():
             print(f"  wrote {out.relative_to(ROOT)}")
             built += 1
 
-    build_page("labs", collection_html(tools))
+    live_tools = [tool for tool in tools if tool["status"] == "live"]
+    labs_list = {
+        "@type": "ItemList",
+        "@id": SITE + "/labs/#tools",
+        "name": "Beben Labs tools and projects",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": position,
+                "name": tool["name"],
+                "url": tool_url(tool),
+            }
+            for position, tool in enumerate(live_tools, 1)
+        ],
+    }
+    build_page(
+        "labs", collection_html(tools),
+        schema_extra=[labs_list],
+        schema_main_entity={"@id": labs_list["@id"]},
+    )
     print("  rebuilt docs/labs/index.html")
     update_sitemap(tools)
     print("  updated docs/sitemap.xml (tools block)")

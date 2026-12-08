@@ -59,14 +59,19 @@ and existing social handles are unchanged.
   form interactions, site search and browser-history page changes). Never
   send contact form values or chat text to Analytics. Verify consented
   traffic in Realtime after publishing; rejecting visitors will not appear.
-- **Old domain:** `beben.design` is parked at Porkbun. Parking does not redirect
-  visitors. A permanent HTTPS redirect preserving paths and query strings
-  must be configured separately if old links are to keep working.
+- **Old domain:** `beben.design` expired on 25 November 2026 and is being
+  retired. External profiles and client-site credits should point to
+  `bebendesign.com`; links to the old domain will stop resolving once it drops.
 
 Canonical URLs, structured data, social metadata, feeds, robots and sitemap
 URLs use the new domain. The blog/tool generators and their templates must
 keep using it too; do not rename the repository or replace email/social
 handles when updating domain references.
+
+The shared JSON-LD graph lives in `scripts/site_shell.py`; page-specific
+nodes are added in `scripts/build_site.py`, `scripts/build_blog.py` and
+`scripts/build_tools.py`. When adding an indexable page, add it to
+`docs/sitemap.xml` as well; `/games/` is maintained by hand.
 
 ### Analytics checks
 

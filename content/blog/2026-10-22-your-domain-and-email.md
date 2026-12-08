@@ -1,5 +1,6 @@
 ---
 title: Your domain and email: what you should own, and why
+meta_title: "Your Domain and Email: What to Own — Beben Design"
 description: The accounts that should be in your name before a website project starts, and the handover checklist that stops a supplier from holding your business hostage.
 date: 2026-10-22
 author: Luis

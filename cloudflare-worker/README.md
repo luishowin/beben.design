@@ -49,13 +49,13 @@ key is needed.
 The updated code allows `https://bebendesign.com` and
 `https://www.bebendesign.com` (plus the existing local development origins),
 and fetches its knowledge from `https://bebendesign.com/sprite.md`. The
-parked old domain is no longer an allowed origin. Pushing the GitHub repo
-does **not** deploy this Worker change.
+retired old domain is not an allowed origin. Pushing the GitHub repo does
+**not** deploy this Worker change.
 
 After publishing the site, check that the knowledge URL returns markdown,
 then use the test below with your existing Worker URL. An OPTIONS request
 with the new origin should return `Access-Control-Allow-Origin` matching
-that origin; a POST from `https://beben.design` should return 403.
+that origin; a POST from `https://example.com` should return 403.
 
 In `sprite.js` (or in a `window.SPRITE_CONFIG` block before it):
 

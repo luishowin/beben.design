@@ -1,6 +1,6 @@
 ---
 title: Good photographs are a business asset
-description: How to plan one photography session around the places customers will actually see the images.
+description: How to plan one photography session around the places customers will actually see the images, from your website to social profiles and listings.
 date: 2026-12-05
 author: Luis
 tags: photography, content, websites
