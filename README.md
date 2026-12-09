@@ -309,15 +309,16 @@ its own `manifest.webmanifest` and service worker (`docs/games/sw.js`, scope
   seven `--neon-*` accents. Every game owns one neon via a per-game `--accent`
   (set inline on `<html>` and through `Arcade.init({accent:'lime'})`), used for
   its card, in-game chrome, canvas art, and a game-over jingle. Game chrome
-  stays dark. The optional skatepark backdrop around the playfield follows the
-  device's light or dark appearance. Arcadia uses its own settings store.
+  stays dark. The optional backdrop around the playfield follows the device's
+  appearance, with a skatepark in light mode and a moonlit savannah in dark
+  mode. Arcadia uses its own settings store.
 - **Hub cards.** The hero card and all 23 game cards are `#000` with a 1px
   `#171717` border (border flips to the game's neon on hover). Each game card
   shows a frameless icon, the name in pixel type, a one-line description, and
   one to three `> GENRE` lines. CRT scanlines are **on by default** (static,
   no flicker — a strobe made fast sprites trail) and can be toggled off in
   settings. The in-game bar shows `< BACK` in pixel type next to the game
-  title. The skatepark and Blockfall artwork are local WebP files precached
+  title. The game backdrops and Blockfall artwork are local WebP files precached
   for offline play.
 - **Pixel display font.** `docs/games/fonts/press-start-2p.woff2` is a ~5KB OFL
   subset (uppercase glyphs only, so always pair it with

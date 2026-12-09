@@ -188,7 +188,8 @@ html.arc-game-background .arc-playing .arc-stage {
 
 @media (prefers-color-scheme: dark) {
     html.arc-game-background .arc-playing .arc-stage {
-        --stage-art: url('./art/skatepark-night.webp');
+        --stage-art: url('./art/savannah-night.webp');
+        background-position: 78% center;
     }
 }
 
