@@ -13,7 +13,8 @@
     --headers: #141414;
     --text: #141414;
     --text-muted: rgba(20, 20, 20, 0.62);
-    --yellow-text: #806200;
+    --yellow-text: #828282;
+    --gold-text: #806200;   /* darker gold: yellow fails contrast on light (5.2:1) */
     --border-strong: rgba(20, 20, 20, 0.34);
 }
 
@@ -22,7 +23,8 @@
     --headers: #f7f4f3;
     --text: #f7f4f3;
     --text-muted: rgba(247, 244, 243, 0.8);
-    --yellow-text: #ffc710;
+    --yellow-text: #828282;
+    --gold-text: var(--yellow);
     --border-strong: rgba(247, 244, 243, 0.32);
 }
 
