@@ -457,3 +457,9 @@ html { container-type: inline-size; }
     .qr-actions { grid-template-columns: 1fr; }
     .qr-actions #copyBtn { grid-column: auto; }
 }
+
+/* Touch: section toggles and the swap link get a usable hit area. */
+@media (pointer: coarse) {
+    .qr-section summary { min-height: 44px; }
+    .qr-link { min-height: 32px; }
+}

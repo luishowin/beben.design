@@ -61,6 +61,7 @@ h1, h2 { color: var(--headers); }
 .analytics-consent {
     position: fixed;
     inset: auto 1rem 1rem;
+    width: auto;   /* it is a <section>; undo the global width: 100% so inset can size it */
     z-index: 10010;
     max-width: 460px;
     max-height: calc(100dvh - 2rem);

@@ -141,7 +141,10 @@ html.ios-standalone .arc-bar {
 /* back link: plain pixel-font text, same height as the game title,
    a bit fainter so the title still leads */
 .arc-bar .arc-back {
-    margin-right: 0.45rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;   /* tap area matches .arc-btn; the text stays small */
+    padding-right: 0.45rem;
     color: var(--bezel-text);
     opacity: 0.62;
     white-space: nowrap;

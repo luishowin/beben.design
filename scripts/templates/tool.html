@@ -650,6 +650,13 @@
 
         .footer-right { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.06em; }
 
+        /* Touch: grow the small text links' hit area without moving the layout. */
+        @media (pointer: coarse) {
+            .nav-back, .footer-right { display: inline-flex; align-items: center; min-height: 44px; }
+            .cta-link { padding-block: 0.6rem; }
+            .cta-link::after { bottom: calc(0.6rem - 2px); }
+        }
+
         /* ── RESPONSIVE ────────────────────────────────────────────── */
         @media (max-width: 768px) {
             main { grid-template-columns: 1fr; padding: 80px 1.2rem 3rem; }

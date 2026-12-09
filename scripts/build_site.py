@@ -196,7 +196,7 @@ def build_page(slug, tools_html="", schema_extra=None, schema_main_entity=None):
     body = source.read_text(encoding="utf-8")
     scripts = ""
     if slug in {"work", "contact"}:
-        scripts = f'    <script src="/assets/JS/{slug}.js?v=9.0"></script>\n'
+        scripts = f'    <script src="/assets/JS/{slug}.js?v=9.1"></script>\n'
     if slug == "labs":
         body = body.replace("<!-- tool cards -->", tools_html)
     schema = page_schema(slug)

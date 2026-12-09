@@ -249,7 +249,7 @@ def render_page(path, title, description, body, *, image="", current="",
     <meta name="twitter:title" content="{escape(title)}">
     <meta name="twitter:description" content="{escape(description)}">
     <meta name="twitter:image" content="{image_url}">
-{twitter_alt}{shared_head}    <link rel="stylesheet" href="/assets/css/site.css?v=9.0">
+{twitter_alt}{shared_head}    <link rel="stylesheet" href="/assets/css/site.css?v=9.1">
 {extra_head}</head>
 <body class="{body_class}" id="top">
     <a class="home-skip" href="#main-content">Skip to content</a>

@@ -405,6 +405,7 @@
         ctx.clearRect(0, 0, view.w, view.h);
         ctx.fillStyle = p.bgSoft;
         ctx.fillRect(g.ox, g.oy, g.size, g.size);
+        if (!grid) return;   // first visit: no puzzle until a difficulty is picked
 
         var selV = sel >= 0 ? grid[sel] : 0;
         var selR = sel >= 0 ? Math.floor(sel / 9) : -1, selC = sel >= 0 ? sel % 9 : -1;
