@@ -825,7 +825,7 @@
 
 /* Inputs under 16px trigger iOS Safari's focus auto-zoom. */
 @media (pointer: coarse), (max-width: 480px) {
-  #sprite-widget .chat-input { font-size: 16px; }
+  #sprite-widget .chat-input { font-size: calc(16px / var(--site-zoom, 1)); }
 }
 
 @media (max-height: 500px) {

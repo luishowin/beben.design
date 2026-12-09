@@ -1267,20 +1267,31 @@ const SpriteChat = (() => {
      grows out of the pill (or circle) and shrinks back into it wherever the
      launcher sits. The panel may be mid-transition, so its untransformed box
      is recovered from the current scale and origin. */
+  /* The host page may apply CSS zoom. Client rects are then in screen
+     pixels while transform-origin and custom properties are in the widget's
+     own (zoomed) pixels, so measurements are divided by this factor. */
+  function pageZoom() {
+    var root = document.getElementById('sprite-widget');
+    if (!root || !root.offsetWidth) return 1;
+    var z = root.getBoundingClientRect().width / root.offsetWidth;
+    return z > 0 ? z : 1;
+  }
+
   function aimPanelAtLauncher(panel, launcher) {
     if (!panel || !launcher) return;
     var w = panel.offsetWidth;
     if (!w) return;
+    var z = pageZoom();
     var rect = panel.getBoundingClientRect();
     var origin = getComputedStyle(panel).transformOrigin.split(' ');
     var ox = parseFloat(origin[0]) || 0;
     var oy = parseFloat(origin[1]) || 0;
-    var scale = rect.width / w;
-    var left = rect.left - ox * (1 - scale);
-    var top = rect.top - oy * (1 - scale);
+    var scale = rect.width / z / w;
+    var left = rect.left / z - ox * (1 - scale);
+    var top = rect.top / z - oy * (1 - scale);
     var pill = launcher.getBoundingClientRect();
-    var x = pill.left + pill.width / 2 - left;
-    var y = pill.top + pill.height / 2 - top;
+    var x = (pill.left + pill.width / 2) / z - left;
+    var y = (pill.top + pill.height / 2) / z - top;
     panel.style.transformOrigin = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px';
   }
 
@@ -1296,8 +1307,9 @@ const SpriteChat = (() => {
     var keyboard = isOpen && covered > 150 && vv.scale < 1.01;
     var top = keyboard ? Math.max(0, vv.offsetTop) : 0;
     var bottom = keyboard ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-    root.style.setProperty('--sprite-kb-top', top + 'px');
-    root.style.setProperty('--sprite-kb-bottom', bottom + 'px');
+    var z = pageZoom();
+    root.style.setProperty('--sprite-kb-top', (top / z).toFixed(1) + 'px');
+    root.style.setProperty('--sprite-kb-bottom', (bottom / z).toFixed(1) + 'px');
   }
 
   function open() {

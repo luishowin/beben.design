@@ -41,12 +41,50 @@ document.documentElement.classList.add('js');
         });
     }
 
+    // Mobile menu: <details> opens with a CSS animation. Closing would hide the
+    // sheet instantly, so play the exit animation first, then close it.
     const menu = document.querySelector('.home-menu');
-    menu?.addEventListener('keydown', event => {
-        if (event.key !== 'Escape' || !menu.open) return;
-        menu.open = false;
-        menu.querySelector('summary').focus();
-    });
+    if (menu) {
+        const summary = menu.querySelector('summary');
+        const sheet = menu.querySelector('ul');
+        const closeMenu = () => {
+            if (!menu.open || menu.classList.contains('is-closing')) return;
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reduce || !sheet || typeof sheet.getAnimations !== 'function') {
+                menu.open = false;
+                return;
+            }
+            menu.classList.add('is-closing');
+            const finish = () => {
+                menu.classList.remove('is-closing');
+                menu.open = false;
+            };
+            const running = sheet.getAnimations();
+            if (running.length) Promise.all(running.map(a => a.finished)).then(finish, finish);
+            else finish();
+        };
+
+        summary?.addEventListener('click', event => {
+            if (!menu.open) {
+                menu.classList.remove('is-closing');
+                return;
+            }
+            event.preventDefault();
+            closeMenu();
+        });
+
+        menu.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !menu.open) return;
+            closeMenu();
+            summary?.focus();
+        });
+
+        // Same-page links (such as Home on the homepage) leave the sheet open
+        // without this.
+        sheet?.addEventListener('click', event => {
+            if (event.target.closest('a')) closeMenu();
+        });
+    }
 
     // ── 3. STAGGERED REVEAL ──────────────────────────────────────
     // Reveal each element once, leaving the timing to CSS.
