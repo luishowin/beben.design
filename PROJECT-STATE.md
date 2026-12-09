@@ -9,8 +9,9 @@
   `python3 scripts/build_tools.py`. The outputs are static under `docs/`.
 - Foundation starts at $250 / KSh 32,750, Studio at $580 / KSh 75,980, and
   Signature at $1,600 / KSh 209,600. The proposal sets the project-hour
-  cap; exact caps have not been supplied. Ongoing support starts at
-  $50, $150 and $600 per month.
+  cap; exact caps have not been supplied. Ongoing support (Care, Growth,
+  Design Partner) is no longer priced publicly: the Services page says each
+  project needs a different level of involvement and is scoped individually.
 - The portfolio includes four projects with scope details available in the
   brief or repository. Add the remaining projects when their descriptions,
   deliverables and imagery are available. For Nanyuki, the site describes

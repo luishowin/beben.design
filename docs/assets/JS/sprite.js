@@ -864,6 +864,7 @@ const SpriteChat = (() => {
   let recognition = null;
   let pillRevealed = false;
   let apiWarned = false;
+  let pillReturnTimer = null;
 
   const HISTORY_KEY = 'sprite-history-v1';
 
@@ -891,7 +892,7 @@ const SpriteChat = (() => {
       '<div class="panel-header">' +
         '<div class="panel-header__bar">' +
           '<div class="sprite-character panel-avatar" id="panelSprite" data-emotion="neutral" aria-hidden="true"></div>' +
-          '<span class="sprite-name">SPRITE</span>' +
+          '<span class="sprite-name">Sprite</span>' +
           '<div class="sprite-status" id="spriteStatus" data-status="online" role="status" aria-live="polite" aria-label="Sprite is online">' +
             '<span class="status-dot"></span>' +
             '<span class="status-text">online</span>' +
@@ -1204,6 +1205,11 @@ const SpriteChat = (() => {
     if (chatArea) chatArea.addEventListener('scroll', updateChatFade, { passive: true });
     window.addEventListener('resize', updateChatFade);
 
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncKeyboardInset);
+      window.visualViewport.addEventListener('scroll', syncKeyboardInset);
+    }
+
     if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
       var mic = document.getElementById('micBtn');
       if (mic) mic.style.display = 'none';
@@ -1257,16 +1263,57 @@ const SpriteChat = (() => {
 
   /* ── Panel ── */
 
+  /* Point the panel's transform-origin at the centre of the launcher, so it
+     grows out of the pill (or circle) and shrinks back into it wherever the
+     launcher sits. The panel may be mid-transition, so its untransformed box
+     is recovered from the current scale and origin. */
+  function aimPanelAtLauncher(panel, launcher) {
+    if (!panel || !launcher) return;
+    var w = panel.offsetWidth;
+    if (!w) return;
+    var rect = panel.getBoundingClientRect();
+    var origin = getComputedStyle(panel).transformOrigin.split(' ');
+    var ox = parseFloat(origin[0]) || 0;
+    var oy = parseFloat(origin[1]) || 0;
+    var scale = rect.width / w;
+    var left = rect.left - ox * (1 - scale);
+    var top = rect.top - oy * (1 - scale);
+    var pill = launcher.getBoundingClientRect();
+    var x = pill.left + pill.width / 2 - left;
+    var y = pill.top + pill.height / 2 - top;
+    panel.style.transformOrigin = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px';
+  }
+
+  /* Mobile keyboards shrink the visual viewport but not the box fixed
+     elements are laid out in. While the chat is open, lift the panel by the
+     keyboard's height so the composer stays visible. Small differences are
+     browser toolbars, which the CSS already handles, so they are ignored. */
+  function syncKeyboardInset() {
+    var root = document.getElementById('sprite-widget');
+    var vv = window.visualViewport;
+    if (!root || !vv) return;
+    var covered = window.innerHeight - vv.height;
+    var keyboard = isOpen && covered > 150 && vv.scale < 1.01;
+    var top = keyboard ? Math.max(0, vv.offsetTop) : 0;
+    var bottom = keyboard ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+    root.style.setProperty('--sprite-kb-top', top + 'px');
+    root.style.setProperty('--sprite-kb-bottom', bottom + 'px');
+  }
+
   function open() {
+    if (isOpen) return;
     isOpen = true;
+    clearTimeout(pillReturnTimer);
     SpriteEmotion.hold('panel');
     SpriteEmotion.wake();
+    syncKeyboardInset();
     var launcher = document.getElementById('spritePill');
+    var panel = document.getElementById('spritePanel');
+    aimPanelAtLauncher(panel, launcher);
     if (launcher) {
       launcher.setAttribute('aria-expanded', 'true');
       launcher.classList.add('hidden');
     }
-    var panel = document.getElementById('spritePanel');
     if (panel) panel.classList.add('open');
 
     var area = document.getElementById('chatArea');
@@ -1288,27 +1335,34 @@ const SpriteChat = (() => {
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       setTimeout(function () {
         var input = document.getElementById('chatInput');
-        if (input) input.focus();
-      }, 350);
+        if (input && isOpen) input.focus({ preventScroll: true });
+      }, 200);
     }
 
     requestAnimationFrame(updateChatFade);
   }
 
   function close() {
+    if (!isOpen) return;
     isOpen = false;
     var panel = document.getElementById('spritePanel');
-    if (panel) panel.classList.remove('open');
     var launcher = document.getElementById('spritePill');
+    var hadFocus = panel && panel.contains(document.activeElement);
+    aimPanelAtLauncher(panel, launcher);
+    if (panel) panel.classList.remove('open');
     if (launcher) launcher.setAttribute('aria-expanded', 'false');
     SpriteEmotion.touch();
     SpriteEmotion.release('panel');
-    setTimeout(function () {
-      if (!launcher) return;
+    if (!launcher) return;
+    /* Bring the launcher back while the panel is still shrinking into it. */
+    clearTimeout(pillReturnTimer);
+    pillReturnTimer = setTimeout(function () {
+      if (isOpen) return;
       launcher.classList.remove('hidden');
       launcher.classList.add('visible');
-      if (document.activeElement === document.body) launcher.focus();
-    }, 300);
+      syncKeyboardInset();
+      if (hadFocus || document.activeElement === document.body) launcher.focus({ preventScroll: true });
+    }, 90);
   }
 
   /* ── Messages ── */
@@ -1531,6 +1585,7 @@ const SpriteChat = (() => {
     input.style.height = 'auto';
     var next = Math.min(Math.max(input.scrollHeight, 36), 160);
     input.style.height = next + 'px';
+    input.style.overflowY = input.scrollHeight > 160 ? 'auto' : 'hidden';
     var typing = Boolean(input.value.trim());
     shell.classList.toggle('is-typing', typing);
     requestAnimationFrame(updateChatFade);
