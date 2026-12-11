@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#f7f4f0" data-light="#f7f4f0" data-dark="#000000">
+    <meta name="theme-color" content="#000000" data-light="#f7f4f0" data-dark="#000000">
     <title>Beben Design — Web Design, Branding &amp; Photography in Nairobi</title>
     <meta name="description" content="Beben Design is an independent studio in Nairobi, Kenya, helping businesses build professional brands, thoughtful websites and authentic photography.">
     <link rel="canonical" href="https://bebendesign.com/">
@@ -84,10 +84,10 @@
     <!-- shared head:start -->
     <script>
         try {
-            if (localStorage.getItem('beben-theme') === 'dark') {
-                document.documentElement.setAttribute('data-theme', 'dark');
+            if (localStorage.getItem('beben-theme') === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
                 const themeColor = document.querySelector('meta[name="theme-color"]');
-                themeColor.content = themeColor.dataset.dark;
+                themeColor.content = themeColor.dataset.light;
             }
         } catch (error) { /* Keep the default when storage is blocked. */ }
     </script>
@@ -95,7 +95,7 @@
     <link rel="stylesheet" href="/assets/fonts/fonts.css">
     <link rel="stylesheet" href="/assets/css/index.css?v=9.2">
     <link rel="stylesheet" href="/assets/css/sprite.css?v=9.4">
-    <link rel="stylesheet" href="/assets/css/home.css?v=9.8">
+    <link rel="stylesheet" href="/assets/css/home.css?v=10.3">
     <link rel="icon" href="/assets/icons/favicon.ico" sizes="any">
     <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
@@ -241,7 +241,7 @@
                 <div class="home-section-heading">
                     <div data-reveal>
                         <p class="home-label">What we do</p>
-                        <h2 id="services-title">Everything you need to show up properly.</h2>
+                        <h2 id="services-title">Everything you need to <mark class="home-highlight">show up properly</mark>.</h2>
                     </div>
                 </div>
                 <ul class="home-service-grid">
@@ -305,7 +305,7 @@
             <h2 id="contact-title" data-reveal>Tell us what you're building.</h2>
             <p data-reveal="follow">Whether you're starting something new or wondering what could work better, we'd be happy to hear about it. You don't need to have everything figured out.</p>
             <a href="/contact/" class="home-button home-button-primary">Start a conversation <span aria-hidden="true">↗</span></a>
-            <img class="home-closing-art" src="/assets/images/design-table-team.webp" alt="Illustration of four inventors in turbans and robes working together around a stone design table, sketching, soldering and planning" width="1400" height="700" loading="lazy" decoding="async" data-reveal="follow">
+            <img class="home-closing-art" src="/assets/images/design-table-team.webp" alt="Illustration of four inventors in turbans and robes working together around a stone design table, sketching, soldering and planning" width="1400" height="682" loading="lazy" decoding="async" data-reveal="follow">
         </section>
     </main>
 

@@ -1,6 +1,6 @@
 {{GENERATED_COMMENT}}
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -36,11 +36,11 @@
 
     <!-- Progressive enhancement only. Offline the system stack below takes over. -->
     <script>
-        /* A saved choice beats the light default. Keep the default if storage is blocked. */
+        /* A saved choice beats the dark default. Keep the default if storage is blocked. */
         (function () {
             try {
                 var t = localStorage.getItem('beben-theme');
-                if (t !== 'light' && t !== 'dark') t = 'light';
+                if (t !== 'light' && t !== 'dark') t = 'dark';
                 document.documentElement.setAttribute('data-theme', t);
             } catch (e) { /* keep the default */ }
         })();
@@ -854,7 +854,7 @@ var Tool = (function () {
 
     var stored = null;
     try { stored = localStorage.getItem('beben-theme'); } catch (e) { /* private mode */ }
-    applyTheme(stored === 'dark' ? 'dark' : 'light');
+    applyTheme(stored === 'light' ? 'light' : 'dark');
 
     toggle.addEventListener('click', function () {
         var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';

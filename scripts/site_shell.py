@@ -229,12 +229,12 @@ def render_page(path, title, description, body, *, image="", current="",
     )
     source = f"<!-- Generated from {authoring_source}. Edit the source and rebuild. -->\n" if authoring_source else ""
     return f"""<!DOCTYPE html>
-{source}<html lang="en" data-theme="light">
+{source}<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#f7f4f0" data-light="#f7f4f0" data-dark="#000000">
+    <meta name="theme-color" content="#000000" data-light="#f7f4f0" data-dark="#000000">
     <title>{escape(title)}</title>
     <meta name="description" content="{escape(description)}">
 {canonical_tag}{robots}{schema}    <meta property="og:type" content="{og_type}">
@@ -249,7 +249,7 @@ def render_page(path, title, description, body, *, image="", current="",
     <meta name="twitter:title" content="{escape(title)}">
     <meta name="twitter:description" content="{escape(description)}">
     <meta name="twitter:image" content="{image_url}">
-{twitter_alt}{shared_head}    <link rel="stylesheet" href="/assets/css/site.css?v=9.2">
+{twitter_alt}{shared_head}    <link rel="stylesheet" href="/assets/css/site.css?v=9.3">
 {extra_head}</head>
 <body class="{body_class}" id="top">
     <a class="home-skip" href="#main-content">Skip to content</a>
