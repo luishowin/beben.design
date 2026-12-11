@@ -3,3 +3,4 @@ scripts/.cache/
 .venv/
 __pycache__/
 *.pyc
+briefs/

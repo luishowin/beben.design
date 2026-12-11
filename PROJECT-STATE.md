@@ -1454,3 +1454,69 @@ no longer exists). The published `/beben-arcade/` case study was refreshed to
 match: precache 60 → 57 entries, total 3,588,286 → 1,623,504 bytes, 3,504 →
 1,585 KB, its "inline icon map" line now names the 256px WebP card icon, and
 the stale "12 games" metric now says 23 folders.
+
+### Homepage set pieces, dark default, repo clean-up (11 Dec 2026, `home.css` 10.3, `site.css` 9.3)
+
+Shipped in `353d8d3` and `00ae102`, both on `main`. The `homepage-pills-cog`
+branch was merged by fast-forward and then deleted locally and on GitHub.
+
+**Work.** HerNext Network is gone: its card, case study
+(`/work/hernext-network/`), sitemap entry and `llms.txt` / `sprite.md` mentions
+were removed. Sprite takes the fourth card, linking to `/sprite/` with
+`assets/images/projects/sprite-cover.webp`. Old HerNext links now 404; add a
+redirect stub if one turns up in the wild.
+
+**Homepage.**
+- "Your business is better than it looks online." is now a pile of tilted pills
+  and round badges above a hairline and the copy. "We help close that gap."
+  follows the paragraph, and the camera image is gone.
+- "Everything you need to show up properly." has a lime highlighter on the last
+  three words, here and on `/services/`.
+- The closing "Tell us what you're building" panel has a slowly turning
+  cogwheel behind it, with its axle 50px past the right edge. The design-table
+  illustration sits on the panel's bottom edge.
+- The footer tagline is removed on every page, and the theme toggle shows sun and
+  moon icons.
+- Mobile menu links are larger.
+- How each piece works is in README, under Design system.
+
+**Theme and chrome.** Dark is now the default everywhere: studio pages, Journal and
+tools. Only a saved `beben-theme = light` switches to light. The navbar is
+translucent and blurred. The blur is on `::before`, which keeps the fixed
+mobile menu full height.
+
+**Contact.** The hero draws an Archimedean spiral from the top-left corner and
+keeps turning it slowly. It is static when the visitor asks for reduced motion.
+
+**Clean-up.** A repo-wide reference check, now `scripts/find_unused_assets.py`,
+found 41 tracked files under `docs/` that nothing loads. They were deleted, and
+`docs/` dropped from 28 MB to 8.6 MB. All of them are still in git history:
+- Sprite 1.0's seasonal banners (`images/banners/`, 8 files). They were
+  orphaned when Sprite 2.0 dropped the seasonal banner.
+- The old homepage tooling pills (`images/tooling/`, 6 files).
+- Pre-2027 photos and covers: `blurnoise.png`, `space cover.png`,
+  `game cover.png`, `sprite cover.png`, `porch.jpg`, `outside.jpg`,
+  `crystal.jpg`, `tree.jpg`, `hero.jpg`, `colin stars.jpg`, `coverr.jpg`,
+  `door to space.jpg`, `fristaid.jpg`, `repkit.jpg`, `watch.jpg`,
+  `beben_favi.jpg` and `moto21`–`moto25.jpg`.
+- Unused images and icons: `projects/codex-cover.webp`, `sprite-neutral.svg`,
+  `icons/pixel-abacus.png`, `icons/pixel-camera.png`,
+  `icons/pixel-wet-area-a-frame.png` and `icons/favicon-96x96.png`.
+
+`docs/BingSiteAuth.xml` is unreferenced but kept, because Bing verification fetches it.
+The Sprite playground's includes were bumped from 8.4 to 9.4 to match the rest
+of the site. `legal-review.md` pointed at an old draft path; it now names
+`legal-draft/`. After the clean-up there are 1,980 internal links with 0
+broken, and the facts and voice checks are clean.
+
+**Kept on purpose, though nothing links to them:**
+- `/new-home/` and `/shop/`: noindex archives.
+- `/legal/`, `/business-intelligence/`, `/trek-watch/`, `/tools/` and `/blog/`:
+  redirect stubs for old URLs.
+- `/dev/sprite/`: the Sprite playground.
+- `/redoubt/` and `/kemmy-spa-concierge-preview/`: client previews.
+
+The untracked crossword grid-search scripts in `scripts/` (scratch work from
+23 Oct for the Five Letter game) were deleted. The site-copy PDF and the
+positioning manuscript moved out of `docs/` into a git-ignored `briefs/`
+folder, so they cannot be published by accident.

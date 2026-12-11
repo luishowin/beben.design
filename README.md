@@ -115,7 +115,18 @@ cloudflare-worker/     Sprite's LLM proxy (deploys to Cloudflare, NOT part of th
 legal-draft/           drafted Terms of Engagement, parked OUTSIDE docs/ so nothing
                        unreviewed is served. See legal-review.md
 legal-review.md        what a Kenyan advocate needs to look at, and why
+briefs/                local copy decks and manuscripts; git-ignored and outside docs/,
+                       so they are never committed or served
+scripts/build_site.py  renders content/site/ into docs/<slug>/ with the shared chrome
+scripts/site_shell.py  shared <head>, header, footer and JSON-LD for generated pages
+scripts/build_status.py site measurements and the internal link checker (--check)
 scripts/check_voice.py checks copy against the voice zoning (see Voice)
+scripts/check_facts.py checks that repeated facts (prices, address...) agree
+scripts/find_unused_assets.py lists files under docs/ nothing references
+scripts/make_arcade_icons.py, subset_arcade_font.py, remove_icon_bg.py
+                       one-off asset generators for the arcade (see The arcade)
+scripts/assets/        source artwork for those generators (not served)
+scripts/test_analytics.mjs  mocked consent tests for the analytics code
 PROJECT-STATE.md       where this revision stands, what is left, what needs the owner
 ```
 
@@ -127,9 +138,43 @@ PROJECT-STATE.md       where this revision stands, what is left, what needs the 
   use `.site-band`, `.site-topic` and `.site-grid` from `site.css`.
 - **Animation:** the shared observer reveals `[data-reveal]` once. Use
   `data-reveal="follow"` for a supporting element and respect reduced motion.
-- **Theme and chrome:** light is the default; the footer toggle saves
-  `beben-theme`. Shared navigation, footer and assets come from `docs/index.html`.
+- **Theme and chrome:** dark is the default. The footer toggle (sun and moon
+  icons from `assets/icons/`) saves `beben-theme`; only a saved `light` switches
+  the page to light, so a missing or unknown value means dark. The pre-paint
+  script in `docs/index.html`, `scripts/site_shell.py` and
+  `scripts/templates/tool.html` all follow that rule; keep them in step.
+  Shared navigation, footer and assets come from `docs/index.html`.
   The standalone tool template uses similar colours with its own compact chrome.
+- **Navbar:** translucent and blurred where `backdrop-filter` is supported. The
+  blur sits on `.home-header::before`, not on the header itself: a
+  `backdrop-filter` on the header would become the containing block for the
+  fixed mobile menu sheet and squash it into the header bar. Mobile menu links
+  are 1.25rem with a 60px tap height.
+- **Homepage set pieces** (all in `home.css`, all with reduced-motion fallbacks):
+  - *Pill pile* under "Your business is better than it looks online."
+    (`.home-pills`). Each pill and dot is placed with inline `--x`, `--y`,
+    `--r` (rotation) and `--d` (drop delay) custom properties. Sizes use
+    container query units (`cqi`), so the whole pile scales with its box, and
+    it drops in when `[data-reveal]` turns visible. The pills are decorative
+    (`aria-hidden`); the heading and copy carry the meaning.
+  - *Lime highlighter* on "show up properly" (`mark.home-highlight`), swept in
+    by animating `background-size`. In dark mode the marked text turns near
+    black as the lime arrives so it stays readable.
+  - *Cogwheel* behind "Tell us what you're building" (`.home-closing-cog`).
+    The shape is `assets/images/cogwheel.svg` used as a CSS `mask`, so its
+    colour comes from the theme (a grey just lighter than the panel), not
+    from the SVG's own stroke. The axle sits 50px past the panel's right
+    edge; one turn takes 150s.
+  - *Design-table illustration* (`.home-closing-art`,
+    `assets/images/design-table-team.webp`) sits on the bottom edge of the
+    closing panel through a negative bottom margin that matches the panel's
+    padding.
+- **Contact hero spiral:** an inline SVG in `content/site/contact.html`
+  (`.site-spiral`, styles in `site.css`). The path is an Archimedean spiral
+  from the top-left corner built from cubic Bézier segments (about 7 KB;
+  a point-by-point polyline was 130 KB). `pathLength="1"` lets the CSS draw it
+  with a dash offset, and `vector-effect: non-scaling-stroke` keeps the line
+  thin at any size. Edit the page source, then run `build_site.py`.
 
 ## Journal
 
@@ -215,8 +260,8 @@ Nav, footer, or token changes on the site must be mirrored in
 `sprite.js` injects its own DOM, so a page only needs the two includes:
 
 ```html
-<link rel="stylesheet" href="/assets/css/sprite.css?v=9.0">
-<script src="/assets/JS/sprite.js?v=9.0"></script>
+<link rel="stylesheet" href="/assets/css/sprite.css?v=9.4">
+<script src="/assets/JS/sprite.js?v=9.4"></script>
 ```
 
 **Sprite's source of truth is now [github.com/luishowin/sprite](https://github.com/luishowin/sprite).**
@@ -225,16 +270,19 @@ The two files in `docs/assets` are vendored copies. Develop the face, motion and
 chat in the standalone repo, then copy `sprite.js` and `sprite.css` back here.
 The repo includes the public playground, the Worker and the Figma references.
 
-**All four shared assets carry the same `?v=`:** `index.css`, `index.js`,
-`sprite.css` and `sprite.js`, currently `9.0` on studio pages. Bump all four
-together whenever any one of them changes, or returning visitors keep a stale
-copy. `index.css` and `index.js` were previously unversioned, which meant a
-returning visitor could get new markup against an old stylesheet.
+**Every shared asset carries a `?v=` cache buster.** Each file now has its own
+version, and every page must use the same one for a given file. At the time of
+writing: `index.css` 9.2, `index.js` 9.3, `site.css` 9.3, `sprite.css` and
+`sprite.js` 9.4, and `home.css` 10.3. Bump a file's version whenever it changes,
+or returning visitors keep a stale copy. `home.css`, `index.css`, `index.js` and
+the Sprite pair are set in `docs/index.html`; `site.css` is set in
+`scripts/site_shell.py`. The Sprite playground at `docs/dev/sprite/` is
+hand-written, so bump it by hand too.
 
-To verify exactly one version string is in play:
+To check that each file has exactly one version in play:
 
 ```
-grep -rhoE '(index|sprite)\.(css|js)\?v=[0-9.]+' docs scripts --include=*.html | sort -u
+grep -rhoE '(index|home|site|sprite)\.(css|js)\?v=[0-9.]+' docs scripts --include=*.html --include=*.py | sort | uniq -c
 ```
 
 Studio pages and Journal posts take their versioned includes from
@@ -405,6 +453,9 @@ python3 scripts/build_tools.py
 python3 scripts/build_blog.py
 git status --short                  # a run against unchanged sources leaves this clean
 
-grep -rhoE '(index|sprite)\.(css|js)\?v=[0-9.]+' docs scripts --include=*.html | sort -u
-                                    # exactly one version, or the bump was partial
+python3 scripts/build_status.py --check   # 0 broken internal links
+python3 scripts/find_unused_assets.py     # nothing unreferenced under docs/
+
+grep -rhoE '(index|home|site|sprite)\.(css|js)\?v=[0-9.]+' docs scripts --include=*.html --include=*.py | sort | uniq -c
+                                    # one version per file, or the bump was partial
 ```

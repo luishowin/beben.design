@@ -1,6 +1,6 @@
 # Advocate review brief: Standard Terms of Engagement v1.0
 
-**Status:** the draft at `docs/legal/terms-of-engagement/` is `noindex`, is not linked from the
+**Status:** the draft at `legal-draft/terms-of-engagement/` sits outside `docs/`, so it is not served. It is `noindex`, is not linked from the
 footer, and carries a banner saying it is not in force. None of it is contractual until reviewed.
 
 **Entity:** Beben Design is a **sole proprietorship** trading in Westlands, Nairobi. Not a limited
