@@ -257,6 +257,7 @@ nav.home-nav {
 }
 
 .home-menu li + li { margin-top: 4px; }
+.home-nav .home-menu li a { min-height: 51px; font-size: calc(0.8125rem * 1.15); }
 
 :root:has(.home-menu[open]) { overflow: hidden; }
 :root:has(.home-menu[open]) #sprite-widget { visibility: hidden; }
@@ -402,21 +403,90 @@ nav.home-nav {
     gap: 22px clamp(36px, 7vw, 102px);
 }
 
+/* The bridge stacks what customers already know as a loose pile of pills.
+   Everything inside the stage is sized in container units, so the pile keeps
+   its shape at every width. */
+.home-page .home-bridge { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .home-bridge h2 { max-width: 15ch; }
-.home-bridge > div { align-self: center; }
-.home-page .home-bridge .home-bridge-line {
-    margin-top: 16px;
-    color: var(--yellow-text);
-    font: 500 calc(clamp(1.85rem, 3.2vw, 3rem) * var(--home-serif-scale))/1.05 var(--home-title);
+
+.home-pills {
+    --pill-soft: #e4ded6;
+    position: relative;
+    width: min(100%, 820px);
+    aspect-ratio: 2.9 / 1;
+    margin: clamp(28px, 5vw, 64px) auto 0;
+    container-type: inline-size;
+    pointer-events: none;
+    user-select: none;
 }
 
-.home-bridge-line span { white-space: nowrap; }
-.home-bridge-line img {
-    display: inline-block;
-    width: 1.2em;
-    height: auto;
-    margin-inline-start: 0.22em;
-    vertical-align: middle;
+[data-theme="dark"] .home-pills { --pill-soft: #2b2926; }
+
+.home-pill, .home-pill-dot {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: 500 3.3cqi/1 var(--font-body);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    transform: rotate(var(--r, 0deg));
+    transform-origin: 50% 50%;
+}
+
+.home-pill {
+    height: 2.15em;
+    padding: 0 0.85em;
+    border-radius: 999px;
+}
+
+.home-pill--soft { background: var(--pill-soft); color: var(--headers); }
+.home-pill--yellow { background: var(--yellow); color: #15130b; }
+.home-pill--orange { background: #ff9d00; color: #15130b; }
+.home-pill--ink { background: var(--headers); color: var(--bg); }
+.home-pill--line { background: var(--bg); color: var(--headers); box-shadow: inset 0 0 0 2px var(--headers); }
+
+.home-pill-dot {
+    width: 1.55em;
+    height: 1.55em;
+    border-radius: 50%;
+    background: var(--pill-soft);
+    color: var(--headers);
+    font-size: 2.6cqi;
+}
+
+.home-pill-dot--yellow { background: var(--yellow); color: #15130b; font-size: 3.2cqi; }
+
+/* Each pill drops into the pile once the stage is revealed. */
+.js .home-pills :is(.home-pill, .home-pill-dot) {
+    opacity: 0;
+    transform: translateY(-55cqi) rotate(calc(var(--r, 0deg) - 18deg));
+    transition: transform 900ms cubic-bezier(0.34, 1.28, 0.5, 1) var(--d, 0ms), opacity 240ms ease var(--d, 0ms);
+}
+
+.js .home-pills.is-visible :is(.home-pill, .home-pill-dot) {
+    opacity: 1;
+    transform: rotate(var(--r, 0deg));
+}
+
+.js .home-page .home-pills[data-reveal] { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .js .home-pills :is(.home-pill, .home-pill-dot) { transform: rotate(var(--r, 0deg)); transition: opacity 200ms ease; }
+}
+
+.home-bridge-copy {
+    padding-top: clamp(24px, 3.5vw, 40px);
+    border-top: 1px solid var(--home-line);
+}
+
+.home-bridge-copy p { max-width: 52ch; }
+.home-page .home-bridge .home-bridge-line {
+    margin-top: clamp(16px, 2vw, 24px);
+    color: var(--yellow-text);
+    font: 500 calc(clamp(1.85rem, 3.2vw, 3rem) * var(--home-serif-scale))/1.05 var(--home-title);
 }
 
 .home-page .home-tinted { margin-top: var(--home-space); padding: 0; background: var(--bg-soft); }
@@ -460,21 +530,56 @@ nav.home-nav {
 .home-page .home-closing {
     margin-top: var(--home-space);
     padding: clamp(48px, 8vw, 104px) min(6vw, 80px);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     background: var(--bg-soft);
     border-radius: var(--home-radius);
     text-align: center;
+}
+
+/* A giant cog turns slowly behind the closing panel. Its axle sits just past
+   the right edge, and it is drawn as a mask so the colour can follow the theme:
+   a grey a shade lighter than the panel. */
+.home-closing-cog {
+    --cog: max(115%, 640px);
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: calc(100% + 50px);
+    width: var(--cog);
+    aspect-ratio: 1;
+    margin: calc(var(--cog) / -2) 0 0 calc(var(--cog) / -2);
+    background: #f8f6f2;
+    -webkit-mask: url('../images/cogwheel.svg') center / contain no-repeat;
+    mask: url('../images/cogwheel.svg') center / contain no-repeat;
+    pointer-events: none;
+    animation: homeCogSpin 150s linear infinite;
+}
+
+[data-theme="dark"] .home-closing-cog { background: #1f1e1c; }
+
+@keyframes homeCogSpin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .home-closing-cog { animation: none; }
 }
 
 .home-page .home-closing h2 { max-width: 10ch; margin-inline: auto; font-size: calc(clamp(3.25rem, 7.3vw, 7.2rem) * var(--home-serif-scale)); }
 .home-page .home-closing p { margin-inline: auto; }
 .home-page #contact.home-closing h2 + p { margin-top: 20px; font-size: 1rem; color: var(--home-muted); }
 .home-page #contact.home-closing .home-button { margin-top: 20px; color: #15130b; }
+.home-closing-art {
+    display: block;
+    width: min(100%, 820px);
+    height: auto;
+    margin: clamp(32px, 5vw, 56px) auto 0;
+}
 
 .home-footer { margin-top: var(--home-space); padding: clamp(36px, 6vw, 68px) 0 88px; border: 0; }
 .home-footer-grid { display: grid; grid-template-columns: 2fr 0.95fr 0.95fr 1.35fr; gap: 24px clamp(20px, 4vw, 66px); }
 .home-footer-name { font-size: calc(clamp(2.4rem, 4vw, 3.8rem) * var(--home-serif-scale)); color: var(--headers); }
 .home-footer-brand p + p { max-width: 35ch; margin-top: 12px; }
-.home-footer-tagline { font-family: var(--home-title); }
 .home-footer .analytics-settings {
     display: inline-flex;
     align-items: center;
@@ -517,6 +622,8 @@ nav.home-nav {
 }
 
 .js .home-footer-theme { display: inline-block; }
+.home-footer-theme > span { display: inline-flex; align-items: center; gap: 7px; }
+.home-footer-theme img { width: 15px; height: 15px; flex: none; }
 [data-theme="dark"] .home-theme-light, [data-theme="light"] .home-theme-dark { display: none; }
 .home-page #sprite-widget .sprite-pill.visible { animation: none; }
 
@@ -572,6 +679,7 @@ nav.home-nav {
     .home-hero .home-button-primary { margin-top: 18px; }
     .home-section-heading, .home-project-featured, .home-project-secondary,
     .home-bridge, .home-process, .home-founder { grid-template-columns: minmax(0, 1fr); }
+    .home-pills { width: calc(100% + 2 * var(--home-gutter)); margin-inline: calc(-1 * var(--home-gutter)); aspect-ratio: 2.6 / 1; }
     .home-section-heading { gap: 12px; margin-bottom: 20px; }
     .home-page .home-work { padding-top: 28px; }
     .home-page .home-work h2 { text-wrap: balance; }

@@ -32,8 +32,9 @@ easier to trust and easier to do business with. Studio information: /about/.
 
 ## Current work and reading
 
-- /work/ holds the client portfolio: Nanyuki Country Home, Frontier Moto,
-  Neopolaris and HerNext Network. Do not invent project outcomes or testimonials.
+- /work/ holds the portfolio: client work for Nanyuki Country Home, Frontier
+  Moto and Neopolaris, plus Sprite (/sprite/), Beben's own site guide. Do not
+  invent project outcomes or testimonials.
 - /journal/ is the Journal. It includes advice for business owners and
   engineering notes from Labs.
 - The earlier shop and waitlist are closed. Do not direct visitors to sign up.

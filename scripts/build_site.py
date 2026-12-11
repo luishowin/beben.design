@@ -51,7 +51,6 @@ PAGES = {
     "work/nanyuki-country-home": ("Nanyuki Country Home — Beben Design", "Photography and a dedicated website for a private holiday home in Nanyuki, near Mount Kenya, created by Beben Design for the owners.", "/assets/images/projects/nanyuki-country-home-cover.webp"),
     "work/frontier-moto": ("Frontier Moto — Beben Design", "A digital identity and website for a motorcycle knowledge, equipment and support hub for riders in East Africa, created by Beben Design.", "/assets/images/projects/frontier-moto-website.webp"),
     "work/neopolaris": ("Neopolaris — Beben Design", "A responsive website and digital brand presence for Neopolaris, a technology startup in Nairobi, created by Beben Design.", "/assets/images/neopolaris-logo.jpg"),
-    "work/hernext-network": ("HerNext Network — Beben Design", "An accessible website and digital identity for HerNext Network, helping the organisation explain its purpose, programmes and opportunities."),
     "sprite": ("Sprite — Beben Labs", "Sprite is a lightweight conversational guide to the Beben Design site, built by Beben Labs to answer questions in the browser.", "/assets/images/projects/sprite-cover.webp"),
     "beben-arcade": ("Arcadia — Beben Labs", "The design and engineering behind Arcadia, Beben's installable collection of offline browser games, with no ads and no account required.", "/assets/images/projects/arcadia-cover.webp"),
     "codex": ("Corpus — Beben Labs", "Corpus is a portable offline reference library built on plain SQLite and local search. Browse and search large archives without a server or account.", "/assets/images/projects/corpus-cover.webp"),
@@ -151,12 +150,12 @@ def work_item_list():
         ("Nanyuki Country Home", "/work/nanyuki-country-home/"),
         ("Frontier Moto", "/work/frontier-moto/"),
         ("Neopolaris", "/work/neopolaris/"),
-        ("HerNext Network", "/work/hernext-network/"),
+        ("Sprite", "/sprite/"),
     ]
     return {
         "@type": "ItemList",
         "@id": f"{SITE}/work/#projects",
-        "name": "Beben Design client work",
+        "name": "Beben Design work",
         "itemListElement": [
             {
                 "@type": "ListItem",

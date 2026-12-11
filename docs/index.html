@@ -95,7 +95,7 @@
     <link rel="stylesheet" href="/assets/fonts/fonts.css">
     <link rel="stylesheet" href="/assets/css/index.css?v=9.2">
     <link rel="stylesheet" href="/assets/css/sprite.css?v=9.4">
-    <link rel="stylesheet" href="/assets/css/home.css?v=9.3">
+    <link rel="stylesheet" href="/assets/css/home.css?v=9.8">
     <link rel="icon" href="/assets/icons/favicon.ico" sizes="any">
     <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
@@ -220,9 +220,19 @@
 
         <section class="home-wrap home-section home-bridge" id="what-you-get" aria-labelledby="bridge-title">
             <h2 id="bridge-title" data-reveal>Your business is better than it looks online.</h2>
-            <div data-reveal="follow">
+            <div class="home-pills" data-reveal aria-hidden="true">
+                <span class="home-pill home-pill--soft" style="--x: 8%; --y: 50%; --r: 12deg; --d: 0ms">Craftsmanship</span>
+                <span class="home-pill home-pill--yellow" style="--x: 29%; --y: 33%; --r: -9deg; --d: 90ms">Warm spaces</span>
+                <span class="home-pill home-pill--line" style="--x: 33.5%; --y: 60%; --r: 0deg; --d: 160ms">Good people</span>
+                <span class="home-pill home-pill--orange" style="--x: 52%; --y: 41%; --r: 54deg; --d: 230ms">Quality</span>
+                <span class="home-pill home-pill--ink" style="--x: 64.5%; --y: 60%; --r: 0deg; --d: 300ms">Real care</span>
+                <span class="home-pill-dot" style="--x: 50%; --y: 10%; --d: 380ms">↗</span>
+                <span class="home-pill-dot" style="--x: 70%; --y: 30%; --d: 430ms">✳</span>
+                <span class="home-pill-dot home-pill-dot--yellow" style="--x: 83%; --y: 62%; --d: 480ms">+</span>
+            </div>
+            <div class="home-bridge-copy" data-reveal="follow">
                 <p>You've put care into what you do, whether you run a workshop, a café or a place people come to stay. Someone discovering you online might miss what customers already know: the quality of the work, the warmth of the space, or the people behind it.</p>
-                <p class="home-bridge-line">We help close that <span>gap.<img src="/assets/icons/pixel-camera.png" width="160" height="120" loading="lazy" alt=""></span></p>
+                <p class="home-bridge-line">We help close that gap.</p>
             </div>
         </section>
 
@@ -290,10 +300,12 @@
         </section>
 
         <section class="home-wrap home-closing" id="contact" aria-labelledby="contact-title">
+            <span class="home-closing-cog" aria-hidden="true"></span>
             <p class="home-label">Get in touch</p>
             <h2 id="contact-title" data-reveal>Tell us what you're building.</h2>
             <p data-reveal="follow">Whether you're starting something new or wondering what could work better, we'd be happy to hear about it. You don't need to have everything figured out.</p>
             <a href="/contact/" class="home-button home-button-primary">Start a conversation <span aria-hidden="true">↗</span></a>
+            <img class="home-closing-art" src="/assets/images/design-table-team.webp" alt="Illustration of four inventors in turbans and robes working together around a stone design table, sketching, soldering and planning" width="1400" height="700" loading="lazy" decoding="async" data-reveal="follow">
         </section>
     </main>
 
@@ -303,7 +315,6 @@
                 <div class="home-footer-brand">
                     <p class="home-footer-name">Beben Design.</p>
                     <p>Independent creative and technology studio.</p>
-                    <p class="home-footer-tagline">Helping good businesses become easier to discover, easier to trust and easier to do business with.</p>
                     <p>Nairobi, Kenya</p>
                 </div>
                 <div>
@@ -340,8 +351,8 @@
                 <a href="/terms/">Website terms</a>
                 <a href="/credits/">Credits</a>
                 <button id="theme-toggle" class="home-footer-theme" type="button" aria-label="Switch to dark mode" aria-pressed="false">
-                    <span class="home-theme-light" aria-hidden="true">☼ Light</span>
-                    <span class="home-theme-dark" aria-hidden="true">☾ Dark</span>
+                    <span class="home-theme-light" aria-hidden="true"><img src="/assets/icons/sun.svg" width="16" height="16" alt="">Light</span>
+                    <span class="home-theme-dark" aria-hidden="true"><img src="/assets/icons/moon.svg" width="16" height="16" alt="">Dark</span>
                 </button>
                 <a href="#top">Back to top ↑</a>
             </div>
