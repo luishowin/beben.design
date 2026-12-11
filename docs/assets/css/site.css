@@ -127,42 +127,202 @@
 .site-page.legal-page .site-prose ul { list-style-type: disc; }
 .site-page.legal-page .site-prose code { overflow-wrap: anywhere; }
 
-/* Contact controls retain their native interaction and work without JS. */
-.site-page .enquiry-form, .site-page .enquiry-result { max-width: 720px; }
-.site-page .enquiry-form fieldset {
-    min-width: 0;
-    border: 0;
-    margin-bottom: 1.9rem;
-}
+/* Contact enquiry. Without JS every step shows at once as one short form;
+   contact.js adds .is-stepped and shows one question at a time. */
+.site-page .enquiry-form, .site-page .enquiry-result { max-width: 640px; }
+.site-page .enquiry-form { margin-top: 1.6rem; scroll-margin-top: calc(var(--chrome-height) + 1rem); }
+.site-page .enquiry-form fieldset { min-width: 0; border: 0; }
+.site-page .enquiry-step + .enquiry-step { margin-top: 2.2rem; }
 .site-page .enquiry-form legend {
-    margin-bottom: 0.8rem;
+    margin-bottom: 1rem;
     color: var(--headers);
-    font: 500 clamp(1.7rem, 3vw, 2.35rem)/1.1 var(--home-title);
+    font: 500 clamp(1.7rem, 3.4vw, 2.5rem)/1.12 var(--home-title);
+    text-wrap: balance;
 }
-.site-page .enquiry-fields { display: grid; gap: 0.85rem; }
-.site-page .enquiry-field { display: grid; gap: 0.3rem; }
-.site-page .enquiry-field label, .site-page .enquiry-choice { color: var(--headers); }
+.site-page .enquiry-count {
+    display: block;
+    margin-bottom: 0.55rem;
+    color: var(--home-muted);
+    font: 500 0.75rem/1.4 var(--font-mono);
+    letter-spacing: 0.04em;
+}
+.site-page .enquiry-field { display: grid; gap: 0.45rem; }
 .site-page .enquiry-field small, .site-page .enquiry-hint { color: var(--home-muted); }
-.site-page .enquiry-field :is(input, select, textarea) {
+.site-page .enquiry-field :is(input, textarea) {
     width: 100%;
-    max-width: 100%;
     min-width: 0;
-    min-height: 46px;
-    padding: 0.6rem 0.65rem;
+    padding: 0.55rem 0 0.6rem;
+    border: 0;
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: 0;
+    background: transparent;
+    color: var(--headers);
+    font: 400 clamp(1.15rem, 2.2vw, 1.4rem)/1.4 var(--font-body);
+    transition: border-color 200ms ease;
+}
+.site-page .enquiry-field textarea {
+    min-height: 7.5rem;
+    padding: 0.8rem 0.9rem;
     border: 1px solid var(--border-strong);
     border-radius: var(--home-radius);
+    font-size: 1.05rem;
+    resize: vertical;
+}
+.site-page .enquiry-field :is(input, textarea)::placeholder { color: var(--home-muted); opacity: 0.75; }
+.site-page .enquiry-field :is(input, textarea):focus { outline: none; border-color: var(--headers); }
+.site-page .enquiry-field :is(input, textarea):focus-visible { outline: none; }
+.site-page .enquiry-field [aria-invalid="true"] { border-color: #e0795f; }
+.site-page .enquiry-error-msg { min-height: 0; color: #e0795f; font-size: 0.875rem; }
+.site-page .enquiry-error-msg:empty { display: none; }
+.site-page .enquiry-detect { transition: color 200ms ease; }
+.site-page .enquiry-detect.is-matched { color: var(--headers); }
+
+.site-page .enquiry-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
+.site-page .enquiry-chip { position: relative; cursor: pointer; }
+.site-page .enquiry-chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.site-page .enquiry-chip span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 40px;
+    padding: 6px 15px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    color: var(--headers);
+    font: 500 0.8125rem/1.3 var(--font-mono);
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.site-page .enquiry-chip span::before {
+    content: "+";
+    display: inline-block;
+    width: 0.7em;
+    text-align: center;
+    transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.site-page .enquiry-chip input:checked + span { background: var(--headers); border-color: var(--headers); color: var(--bg); }
+.site-page .enquiry-chip input:checked + span::before { content: "✓"; }
+.site-page .enquiry-chip input:focus-visible + span { outline: 2px solid var(--yellow-text); outline-offset: 2px; }
+.site-page .enquiry-chip:active span { transform: scale(0.96); }
+@media (hover: hover) and (pointer: fine) {
+    .site-page .enquiry-chip:hover input:not(:checked) + span { border-color: var(--headers); }
+}
+.site-page .enquiry-context {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-bottom: 0.9rem;
+    padding: 4px 4px 4px 14px;
+    border-radius: 999px;
     background: var(--bg);
     color: var(--headers);
-    font: 400 1rem/1.4 var(--font-body);
+    font: 500 0.8125rem/1.3 var(--font-mono);
 }
-.site-page .enquiry-field textarea { resize: vertical; }
-.site-page .enquiry-choice { display: flex; align-items: center; gap: 0.65rem; min-height: 44px; cursor: pointer; }
-.site-page .enquiry-choice input { flex: none; width: 1.1rem; height: 1.1rem; accent-color: var(--yellow-text); }
+.site-page .enquiry-context[hidden] { display: none; }
+.site-page .enquiry-context-clear {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--home-muted);
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.site-page .enquiry-summary { display: grid; gap: 0; margin-bottom: 1.4rem; border-top: 1px solid var(--home-line); }
+.site-page .enquiry-summary > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.15rem 1rem;
+    padding-block: 0.85rem;
+    border-bottom: 1px solid var(--home-line);
+}
+.site-page .enquiry-summary dt { color: var(--home-muted); font: 500 0.75rem/1.4 var(--font-mono); }
+.site-page .enquiry-summary dd { grid-column: 1; color: var(--headers); white-space: pre-line; overflow-wrap: anywhere; }
+.site-page .enquiry-summary .enquiry-edit {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    min-height: 40px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+.site-page .enquiry-hint { font-size: 0.875rem; margin-top: 0.7rem; }
 .site-page .enquiry-form button { cursor: pointer; }
 .site-page .enquiry-form button:disabled { opacity: 0.65; cursor: wait; }
+.site-page .enquiry-form button.home-link { padding: 0; border: 0; background: none; }
+
+/* Stepped mode. */
+.site-page .enquiry-form.is-stepped .enquiry-step + .enquiry-step { margin-top: 0; }
+.site-page .enquiry-form.is-stepped .enquiry-step:not(.is-current) { display: none; }
+.site-page .enquiry-steps { position: relative; }
+.site-page .enquiry-progress {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 50px;
+    list-style: none;
+    padding: 0;
+}
+.site-page .enquiry-progress[hidden] { display: none; }
+.site-page .enquiry-progress li {
+    position: relative;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--home-line);
+    overflow: hidden;
+}
+.site-page .enquiry-progress li::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--headers);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 520ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.site-page .enquiry-progress li.is-done::after { transform: scaleX(1); }
+.site-page .enquiry-progress span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(100%); }
+.site-page .enquiry-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; margin-top: 1.6rem; }
+.site-page .enquiry-nav[hidden], .site-page .enquiry-nav [hidden] { display: none; }
+.site-page .enquiry-nav .enquiry-next { order: 1; }
+.site-page .enquiry-nav .enquiry-keys { order: 2; color: var(--home-muted); font-size: 0.8125rem; }
+.site-page .enquiry-nav .enquiry-back { order: 3; margin-inline-start: auto; }
+.site-page kbd {
+    padding: 0.05em 0.4em;
+    border: 1px solid var(--home-line);
+    border-radius: 4px;
+    font: 500 0.75rem/1.4 var(--font-mono);
+}
+@media (hover: none) { .site-page .enquiry-nav .enquiry-keys { display: none; } }
+.site-page .enquiry-form.is-shaking .enquiry-step.is-current .enquiry-field { animation: enquiryShake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes enquiryShake {
+    20%, 60% { transform: translateX(-5px); }
+    40%, 80% { transform: translateX(5px); }
+}
+
 .site-page .enquiry-result { margin-top: 1.2rem; border-left: 3px solid var(--yellow-text); padding-inline-start: 1rem; }
 .site-page .enquiry-result h3 { margin-bottom: 0.4rem; }
-.site-page .enquiry-hint { font-size: 0.875rem; margin-top: 0.7rem; }
+.site-page .enquiry-result--success { border: 0; padding: 0; }
+.site-page .enquiry-result:focus { outline: none; }
+.site-page .enquiry-tick { width: 56px; height: 56px; margin-bottom: 1.1rem; }
+.site-page .enquiry-tick :is(circle, path) {
+    fill: none;
+    stroke: var(--headers);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+}
+.site-page .enquiry-result--success:not([hidden]) .enquiry-tick circle { animation: siteSpiralDraw 700ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.site-page .enquiry-result--success:not([hidden]) .enquiry-tick path { animation: siteSpiralDraw 420ms cubic-bezier(0.23, 1, 0.32, 1) 520ms forwards; }
+@media (prefers-reduced-motion: reduce) {
+    .site-page .enquiry-form.is-shaking .enquiry-field { animation: none; }
+    .site-page .enquiry-tick :is(circle, path) { animation: none !important; stroke-dashoffset: 0; }
+    .site-page .enquiry-progress li::after { transition: none; }
+}
 
 /* The Labs registry supplies the card markup and download links. */
 .site-page .tools-grid { display: grid; gap: 16px; }
@@ -190,7 +350,7 @@
 }
 
 @media (min-width: 640px) {
-    .site-page :is(.site-grid, .tools-grid, .enquiry-fields--two) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .site-page :is(.site-grid, .tools-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (min-width: 760px) {
@@ -207,17 +367,38 @@
     .site-page :is(.site-hero, .site-band) { padding-block: 1rem; }
 }
 
-/* Contact hero: a spiral unwinds from the top-left corner towards the
-   bottom right, then keeps turning slowly so it reads as expanding. */
+/* Contact hero: each turn of the spiral is its own ring, drawn from the
+   top-left corner outwards on a stagger. Once the last ring lands,
+   contact.js adds .is-turning: the draw animations are dropped and the
+   <svg> (an HTML box, so the compositor can spin it) turns slowly. The
+   rings are painted once and rotated, never repainted per frame. Rotating
+   an SVG <g>, or leaving finished draw animations attached, repaints every
+   ring on every frame and stutters. The SVG is centred on the hero's top-left corner; --spiral-unit
+   matches the old 1400x800 "slice" scale (width-led on desktop, ~1px on
+   phones where the hero is taller than it is wide). */
 .site-page .site-hero--spiral { position: relative; isolation: isolate; overflow: hidden; }
 .site-spiral {
+    --spiral-unit: max(100vw / 1400, 0.9px);
     position: absolute;
     inset: 0;
     z-index: -1;
-    width: 100%;
-    height: 100%;
+    overflow: hidden;
     pointer-events: none;
 }
+.site-spiral svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(3300 * var(--spiral-unit));
+    height: calc(3300 * var(--spiral-unit));
+    max-width: none;
+    translate: -50% -50%;
+}
+.site-spiral.is-turning svg {
+    will-change: transform;
+    animation: siteSpiralTurn 90s linear infinite;
+}
+.site-spiral.is-turning path { animation: none; stroke-dashoffset: 0; opacity: 1; }
 .site-spiral path {
     fill: none;
     stroke: var(--home-line);
@@ -225,15 +406,16 @@
     vector-effect: non-scaling-stroke;
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
-    animation: siteSpiralDraw 5s cubic-bezier(0.33, 0, 0.2, 1) 150ms forwards;
+    opacity: 0;
+    animation: siteSpiralDraw 1.3s cubic-bezier(0.23, 1, 0.32, 1) calc(120ms + var(--i, 0) * 65ms) forwards;
 }
-.site-spiral-turn {
-    transform-origin: 0 0;
-    animation: siteSpiralTurn 90s linear infinite;
+@keyframes siteSpiralDraw {
+    40% { opacity: 1; }
+    to { stroke-dashoffset: 0; opacity: 1; }
 }
-@keyframes siteSpiralDraw { to { stroke-dashoffset: 0; } }
 @keyframes siteSpiralTurn { to { transform: rotate(-360deg); } }
 @media (prefers-reduced-motion: reduce) {
-    .site-spiral path { animation: none; stroke-dashoffset: 0; }
-    .site-spiral-turn { animation: none; }
+    .site-spiral path { animation: none; stroke-dashoffset: 0; opacity: 1; }
+    .site-spiral.is-turning svg { animation: none; will-change: auto; }
+}
 }

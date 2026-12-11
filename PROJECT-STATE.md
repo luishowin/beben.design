@@ -1520,3 +1520,36 @@ The untracked crossword grid-search scripts in `scripts/` (scratch work from
 23 Oct for the Five Letter game) were deleted. The site-copy PDF and the
 positioning manuscript moved out of `docs/` into a git-ignored `briefs/`
 folder, so they cannot be published by accident.
+
+### Contact: staggered spiral and three-step enquiry (11 Dec 2026, `site.css` 9.6, `contact.js` 9.4)
+
+**The spiral draws ring by ring.** The single hero path was split into one
+path per turn (four Béziers each); the 39 that reach the hero are kept,
+each tagged `--i`. Each ring draws in 1.3s with a 65ms stagger from the
+top-left corner outwards. When the last ring lands, `contact.js` adds
+`.is-turning`, which drops the draw animations and starts the 90s turn on
+the `<svg>` element itself. The SVG is centred on the hero's corner
+(`translate: -50% -50%`, viewBox `-1650 -1650 3300 3300`) and scaled by
+`--spiral-unit: max(100vw / 1400, 0.9px)` to match the old 1400x800 slice.
+Do not move the rotation back onto an SVG `<g>`, or leave finished
+`forwards` draw animations attached: either one repaints every ring on
+every frame (measured 100-500ms frames in headless Chrome, versus a steady
+16.7ms now). With reduced motion the rings show at once and never turn.
+
+**The enquiry is three questions plus a review.** Name; email *or* phone in
+one field (the hint underneath confirms which one it found); then optional
+chips plus a short description (either one is enough). The review screen
+has an Edit link per row, and after an edit the button reads "Back to
+review". Budget, timeline, location, website, business and the package
+select are gone. Formspree receives `name`, `email` or `phone`,
+`services[]`, `message`, and `package`/`interest` only when a link set
+them. `_subject` now names the sender, e.g. "New enquiry from Amina via
+bebendesign.com".
+
+**Hidden context survives as a tag.** `?package=foundation|studio|signature|support`
+and `?service=business-intelligence` show a removable "Interested in: …"
+tag on step 3. The BI parameter also changes the subject line.
+
+**Without JS (or fetch)** all four fieldsets stack as one short native form
+with browser validation. Tested in headless Chrome at desktop and 390px
+widths, both query parameters, with Formspree stubbed and no console errors.
