@@ -32,7 +32,7 @@
     var canvas = document.getElementById('game');
     var view = Arcade.fitCanvas(canvas, { aspect: COLS / (ROWS + 1), maxW: 460 });
 
-    var cells, turn, mode, phase, anim, streak, winLine;
+    var cells, turn, mode, phase, anim, streak, winLine, delay, result, hover = -1;
 
     // cells[r][c]: 0 empty, 1 = P1/you (accent), 2 = P2/CPU (yellow)
     function newBoard() {
@@ -41,7 +41,7 @@
     }
 
     function reset() {
-        newBoard();
+        newBoard(); hover = -1;
         turn = 1; phase = 'play'; anim = null; winLine = null;
         Arcade.ui.setScore('');
     }
@@ -176,17 +176,18 @@
         var line = wins(cells, anim.r, anim.c, anim.pl);
         var who = anim.pl;
         anim = null;
-        if (line) { winLine = line; return finish(who); }
+        Arcade.audio.play('piece');
+        if (line) {
+            winLine = line.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+            phase = 'won'; delay = 1.15; result = who;
+            return;
+        }
         if (full(cells)) return finish(0);
         turn = turn === 1 ? 2 : 1;
         phase = 'play';
         if (mode === 'cpu' && turn === 2) {
             phase = 'think';
-            setTimeout(function () {
-                if (phase !== 'think') return;
-                phase = 'play';
-                tryDrop(bestMove(2));
-            }, 350);
+            delay = 0.35;
         }
     }
 
@@ -235,7 +236,7 @@
         actions.appendChild(a1); actions.appendChild(a2);
         panel.appendChild(actions);
         selEl.appendChild(panel);
-        document.body.appendChild(selEl);
+        Arcade.ui.showPanel(selEl);
     }
     function choose(m) {
         mode = m;
@@ -252,20 +253,39 @@
         return { cell: cell, top: view.h - boardH - cell * 0.15, boardH: boardH };
     }
 
-    canvas.addEventListener('pointerdown', function (e) {
+    function column(e) {
+        var rect = canvas.getBoundingClientRect();
+        return Math.max(0, Math.min(COLS - 1, Math.floor((e.clientX - rect.left) * COLS / rect.width)));
+    }
+    canvas.addEventListener('pointermove', function (e) { if (phase === 'play') hover = column(e); });
+    canvas.addEventListener('pointerleave', function () { hover = -1; });
+    canvas.addEventListener('pointerdown', function (e) { if (phase === 'play') hover = column(e); });
+    canvas.addEventListener('pointerup', function (e) {
         if (phase !== 'play') return;
         if (mode === 'cpu' && turn !== 1) return;
         var rect = canvas.getBoundingClientRect();
-        var x = (e.clientX - rect.left) * (view.w / rect.width);
-        tryDrop(Math.max(0, Math.min(COLS - 1, Math.floor(x / (view.w / COLS)))));
+        if (!e.isPrimary || e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
+        tryDrop(column(e));
+        hover = -1;
     });
     document.addEventListener('keydown', function (e) {
         if (phase !== 'play') return;
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            hover = Math.max(0, Math.min(COLS - 1, (hover < 0 ? 3 : hover) + (e.key === 'ArrowLeft' ? -1 : 1)));
+        }
+        if (e.repeat) return;
+        if (e.key === 'Enter' || e.key === ' ') tryDrop(hover < 0 ? 3 : hover);
         var n = parseInt(e.key, 10);
         if (n >= 1 && n <= COLS) tryDrop(n - 1);
     });
 
     function update(dt) {
+        if (phase === 'think' || phase === 'won') {
+            delay -= dt;
+            if (delay > 0) return;
+            if (phase === 'won') return finish(result);
+            phase = 'play'; tryDrop(bestMove(2));
+        }
         if (phase !== 'anim' || !anim) return;
         var g = geom();
         var targetY = g.top + (anim.r + 0.5) * g.cell;
@@ -275,10 +295,16 @@
     }
 
     function disc(ctx, cx, cy, rad, pl, p) {
-        ctx.fillStyle = pl === 1 ? p.accent : p.neon.yellow;
+        var face = ctx.createLinearGradient(cx, cy - rad, cx, cy + rad);
+        face.addColorStop(0, pl === 1 ? '#ff9890' : '#fff599');
+        face.addColorStop(0.6, pl === 1 ? p.accent : p.neon.yellow);
+        face.addColorStop(1, pl === 1 ? '#cb193e' : '#e99530');
+        ctx.fillStyle = face;
         ctx.beginPath();
         ctx.arc(cx, cy, rad, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = '#0c102c55'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, rad * 0.73, 0, Math.PI * 2); ctx.stroke();
     }
 
     function render() {
@@ -299,11 +325,14 @@
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(label + (phase === 'think' ? ' THINKING…' : ' TO PLAY'), view.w / 2, g.top * 0.5);
-            disc(ctx, view.w / 2 - cell * 0.9, g.top * 0.5, cell * 0.16, pl, p);
+            disc(ctx, view.w / 2 - cell * 1.12, g.top * 0.5, cell * 0.16, pl, p);
         }
 
         // board frame
-        ctx.fillStyle = p.bgSoft;
+        var frame = ctx.createLinearGradient(0, 0, 0, view.h);
+        frame.addColorStop(0, '#455b9f');
+        frame.addColorStop(1, '#212b5d');
+        ctx.fillStyle = frame;
         roundRect(ctx, 2, g.top, view.w - 4, g.boardH, 8);
         ctx.fill();
 
@@ -320,6 +349,14 @@
             }
         }
 
+        if (phase === 'play' && hover >= 0) {
+            var landing = dropRow(cells, hover);
+            if (landing >= 0) {
+                ctx.globalAlpha = 0.46;
+                disc(ctx, (hover + 0.5) * cell, g.top + (landing + 0.5) * cell, rad, turn, p);
+                ctx.globalAlpha = 1;
+            }
+        }
         // falling disc
         if (phase === 'anim' && anim) {
             disc(ctx, (anim.c + 0.5) * cell, anim.y, rad, anim.pl, p);
@@ -350,6 +387,7 @@
     var loop = Arcade.loop({ update: update, render: render });
 
     Arcade.init({
+        guide: 'Tap a column or press 1–7. Make a line in any direction.',
         slug: 'four-in-a-row',
         title: 'Four in a Row',
         accent: 'red',

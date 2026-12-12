@@ -99,7 +99,7 @@ docs/                  the published site
   terms/ privacy/ credits/ 404.html           support pages
   qr-code-generator/ contrast-grid/ character-counter/ dither-machine/
                        GENERATED tool pages (never hand-edit; see Labs)
-  games/               ARCADIA by BEBEN DESIGN — standalone offline PWA, 23 games (see The arcade)
+  games/               ARCADIA by BEBEN DESIGN — standalone offline PWA, 22 games (see The arcade)
   redoubt/ kemmy-spa-concierge-preview/    client previews (intentionally standalone)
   assets/css/          shared foundations (index.css), homepage and chrome (home.css),
                        and interior page layouts (site.css)
@@ -341,7 +341,7 @@ when there is content hidden beyond that edge.
 ## The arcade
 
 [bebendesign.com/games](https://bebendesign.com/games) is **ARCADIA by BEBEN DESIGN**,
-a self-contained installable PWA of 23 tiny offline games. It is intentionally
+a self-contained installable PWA of 22 tiny offline games. It is intentionally
 standalone: no `index.css`, no nav, no Sprite, no external fonts, and zero
 references outside `/games/` so it runs fully offline once installed. It has
 its own `manifest.webmanifest` and service worker (`docs/games/sw.js`, scope
@@ -360,14 +360,16 @@ its own `manifest.webmanifest` and service worker (`docs/games/sw.js`, scope
   stays dark. The optional backdrop around the playfield follows the device's
   appearance, with a skatepark in light mode and a moonlit savannah in dark
   mode. Arcadia uses its own settings store.
-- **Hub cards.** The hero card and all 23 game cards are `#000` with a 1px
-  `#171717` border (border flips to the game's neon on hover). Each game card
-  shows a frameless icon, the name in pixel type, a one-line description, and
-  one to three `> GENRE` lines. CRT scanlines are **on by default** (static,
-  no flicker — a strobe made fast sprites trail) and can be toggled off in
-  settings. The in-game bar shows `< BACK` in pixel type next to the game
-  title. The game backdrops and Blockfall artwork are local WebP files precached
-  for offline play.
+- **Game library.** All 22 games share a filterable grid. Random game picks
+  from the visible cards. Play again links to the last game opened. The
+  `super-hop/` path redirects to Safari Hop for existing bookmarks.
+- **Controls.** The game bar has a back arrow, the score and buttons for
+  sound, pause and settings. The pause panel repeats the controls on short
+  screens. Players can adjust sound level, haptics, scanlines and the
+  backdrop on their device. The game pauses when the window loses focus.
+- **Rendering.** Resizing and rotating the screen preserve canvas world
+  coordinates. Input positions map through the displayed canvas rectangle.
+  Turn-based boards can stop repainting while waiting for input.
 - **Pixel display font.** `docs/games/fonts/press-start-2p.woff2` is a ~5KB OFL
   subset (uppercase glyphs only, so always pair it with
   `text-transform: uppercase`). Rebuild it with `py scripts/subset_arcade_font.py`
@@ -375,7 +377,7 @@ its own `manifest.webmanifest` and service worker (`docs/games/sw.js`, scope
 - **Extras.** Offline achievements (`beben-arcade-achievements`), a CRT
   scanline mode (on by default; 7 taps on the hub title, the konami code, or
   the settings toggle — the CRT Head achievement now tracks an explicit
-  toggle), and a rare INSERT COIN launch flourish. Hero imagery swaps once
+  toggle). Hero imagery swaps once
   per hour (3h desktop cycle / 2h mobile cycle, 1.5s crossfade). In iOS
   standalone mode the game bar drops 40px to clear the status-bar blur.
 - **Icons.** App icons use the supplied full-bleed joystick artwork. All five
@@ -393,7 +395,7 @@ its own `manifest.webmanifest` and service worker (`docs/games/sw.js`, scope
 
 1. **Bump `CACHE` in `docs/games/sw.js` on every commit** — it is cache-first,
    so a stale cache name serves old files forever. The version label on the
-   hub (`v38`) moves in lockstep as an on-device sanity check.
+   hub (`v45`) moves in lockstep as an on-device sanity check.
 2. **Adding a game touches four places:** its `<slug>/` in the `sw.js`
    PRECACHE list, a 256×256 WebP card icon in `docs/games/icons/games/` plus
    its `<img>` in the hub card, the hub card itself in
@@ -401,6 +403,26 @@ its own `manifest.webmanifest` and service worker (`docs/games/sw.js`, scope
    achievements).
 3. All arcade-internal links use trailing slashes. Use "Four in a Row", never
    "Connect Four" (trademark).
+
+### Testing Arcadia
+
+Run the local site from the repository root in one terminal.
+
+```sh
+python3 -m http.server 4186 --bind 127.0.0.1 --directory docs
+```
+
+Run the browser tests in a second terminal with Node.js and Chrome installed.
+The temporary Playwright installation only runs the tests.
+
+```sh
+npm install --prefix /tmp/arcadia-test playwright-core
+NODE_PATH=/tmp/arcadia-test/node_modules node scripts/test_arcadia.mjs
+```
+
+Set `CHROME` to override `/usr/bin/google-chrome` or `PORT` to change the port.
+The tests exercise game rules, pause, settings and layout in a clean profile.
+A separate profile installs the service worker and opens every game offline.
 
 ## Contact form
 

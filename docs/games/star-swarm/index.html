@@ -37,7 +37,7 @@
     var canvas = document.getElementById('game');
     var view = Arcade.fitCanvas(canvas, { aspect: 0.72, maxW: 460 });
 
-    var ship, aliens, pBullets, aBullets, score, lives, wave;
+    var flight, sparks, ship, aliens, pBullets, aBullets, score, lives, wave;
     var dir, offX, offY, frame, stepAcc, fireAcc, alienFireAcc, invuln, over, started;
 
     function cell() { return view.w / (COLS + 3); }
@@ -46,6 +46,7 @@
     function shipY() { return view.h - Math.max(26, view.h * 0.07); }
 
     function reset() {
+        flight = 0; sparks = []; dragging = false; keys = {};
         ship = { x: view.w / 2 };
         pBullets = []; aBullets = [];
         score = 0; lives = 3; wave = 1;
@@ -144,7 +145,7 @@
     /* ── input: drag to move, auto-fire ──────────────────────────── */
     function relX(clientX) {
         var rect = canvas.getBoundingClientRect();
-        return Math.max(0, Math.min(view.w, (clientX - rect.left) * (view.w / rect.width)));
+        return Math.max(cell() / 2, Math.min(view.w - cell() / 2, (clientX - rect.left) * (view.w / rect.width)));
     }
     var dragging = false;
     canvas.addEventListener('pointerdown', function (e) { started = true; dragging = true; ship.x = relX(e.clientX); });
@@ -169,6 +170,8 @@
         if (invuln > 0) invuln -= dt;
         if (!started) return;
 
+        flight += dt;
+        while (sparks.length && flight - sparks[0].time > 0.32) sparks.shift();
         // swarm march — faster as it thins and as waves climb
         var alive = aliveCount();
         var interval = Math.max(90, (620 - wave * 40) * (alive / (COLS * ROWS)) + 60);
@@ -194,13 +197,14 @@
                 var a = aliens[j];
                 if (!a.alive) continue;
                 var ax = alienX(a), ay = alienY(a), s = cell() * 0.8;
-                if (pb.x >= ax && pb.x <= ax + s && pb.y >= ay && pb.y <= ay + s) {
+                if (pb.x >= ax && pb.x <= ax + s && pb.y >= ay && pb.y - cell() * 0.3 <= ay + s * 0.75) {
                     a.alive = false;
+                    sparks.push({ x: ax + s / 2, y: ay + s * 0.38, time: flight });
                     pBullets.splice(i, 1);
                     addScore(ROW_POINTS[a.r]);
                     Arcade.audio.play('coin');
                     Arcade.haptics.buzz('light');
-                    if (aliveCount() === 0) { wave++; addScore(wave * 50); Arcade.audio.play('clear'); buildWave(); }
+                    if (aliveCount() === 0) { wave++; addScore(wave * 50); Arcade.audio.play('clear'); buildWave(); return; }
                     break;
                 }
             }
@@ -214,7 +218,7 @@
             if (abt.y > view.h + 10) { aBullets.splice(k, 1); continue; }
             if (invuln <= 0) {
                 var sx = ship.x, sy = shipY(), sw = cell() * 0.8;
-                if (abt.x >= sx - sw / 2 && abt.x <= sx + sw / 2 && abt.y >= sy - sw * 0.5 && abt.y <= sy + sw * 0.5) {
+                if (abt.x >= sx - sw / 2 && abt.x <= sx + sw / 2 && abt.y + cell() * 0.3 >= sy - sw * 0.4 && abt.y <= sy + sw * 0.5) {
                     aBullets.splice(k, 1);
                     loseLife();
                     return;
@@ -236,18 +240,25 @@
     function render() {
         var p = Arcade.palette();
         var ctx = view.ctx;
-        ctx.fillStyle = p.bgSoft;
-        ctx.fillRect(0, 0, view.w, view.h);
-
-        // starfield backdrop
-        ctx.globalAlpha = 0.1;
-        ctx.fillStyle = p.headers;
-        for (var si = 0; si < 34; si++) {
-            var sx = ((si * 89) % 97) / 97 * view.w;
-            var sy = ((si * 47) % 79) / 79 * view.h;
-            ctx.fillRect(sx, sy, 2, 2);
-        }
-        ctx.globalAlpha = 1;
+        Arcade.art.sky(view, ['#0a0c24', '#261548', '#0f1a35', '#080d1d']);
+        Arcade.art.stars(view, flight);
+        ctx.fillStyle = '#8356e820';
+        ctx.beginPath();
+        ctx.arc(view.w * 0.8, view.h * 0.75, 88, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#9171c63b';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.ellipse(view.w * 0.8, view.h * 0.75, 134, 14, -0.34, 0, Math.PI * 2);
+        ctx.stroke();
+        sparks.forEach(function (hit) {
+            var age = (flight - hit.time) / 0.32;
+            ctx.fillStyle = '#ffe28f';
+            for (var n = 0; n < 8; n++) {
+                ctx.fillRect(hit.x + Math.cos(n * Math.PI / 4) * age * 40,
+                    hit.y + Math.sin(n * Math.PI / 4) * age * 40, 5 * (1 - age), 5 * (1 - age));
+            }
+        });
 
         var rowColors = [p.neon.pink, p.neon.purple, p.neon.blue, p.neon.lime];
         var px = cell() * 0.8 / 8;
@@ -267,7 +278,11 @@
         // ship (blinks while invulnerable)
         if (invuln <= 0 || Math.floor(invuln * 12) % 2 === 0) {
             var spx = cell() * 0.8 / 7;
-            drawSprite(ctx, SHIP, ship.x - cell() * 0.4, shipY() - cell() * 0.35, spx, p.accent);
+            drawSprite(ctx, SHIP, ship.x - cell() * 0.4, shipY() - cell() * 0.35, spx, '#ac90ff');
+            ctx.fillStyle = '#55eaff';
+            ctx.fillRect(ship.x - 3, shipY() - 7, 6, 7);
+            ctx.fillRect(ship.x - 9, shipY() + 11, 5, 8 + frame * 4);
+            ctx.fillRect(ship.x + 4, shipY() + 11, 5, 8 + frame * 4);
         }
 
         // lives + wave HUD
@@ -278,16 +293,13 @@
         ctx.fillStyle = p.accent;
         for (var l = 0; l < lives; l++) ctx.fillRect(view.w - 14 - l * 14, 10, 9, 9);
 
-        if (!started && !over) {
-            ctx.fillStyle = p.muted;
-            ctx.textAlign = 'center';
-            ctx.fillText(Arcade.env.touch ? 'DRAG TO MOVE  ·  AUTO-FIRE' : 'ARROWS TO MOVE  ·  AUTO-FIRE', view.w / 2, view.h * 0.62);
-        }
+        if (!started && !over) Arcade.art.prompt(view, Arcade.env.touch ? 'DRAG TO FLY' : 'ARROWS TO FLY', 0.62);
     }
 
     var loop = Arcade.loop({ update: update, render: render });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Drag to steer · Auto-fire · Clear each wave' : 'Arrows to steer · Auto-fire · Clear each wave',
         slug: 'star-swarm',
         title: 'Star Swarm',
         accent: 'purple',
@@ -295,7 +307,7 @@
             best: [[440, 0.08], [554, 0.08], [659, 0.08], [880, 0.08], [1109, 0.2]],
             over: [[330, 0.12], [262, 0.12], [196, 0.24]]
         },
-        onPause: function () { loop.pause(); },
+        onPause: function () { keys = {}; endDrag(); loop.pause(); },
         onResume: function () { loop.resume(); }
     });
 

@@ -74,7 +74,7 @@
         onResize: function () { if (snake) render(); }
     });
 
-    var snake, dir, queue, food, score, stepMs, minStep, acc, alive, speed, selEl;
+    var started, snake, dir, queue, food, score, stepMs, minStep, acc, alive, speed, selEl;
 
     /* ── speed preference (Safari private mode throws) ────────────── */
     function readSpeed() {
@@ -99,7 +99,7 @@
         minStep = cfg.min;
         acc = 0;
         grassTime = 0;
-        alive = true;
+        alive = true; started = false;
         spawnFood();
         Arcade.ui.setScore('000');
     }
@@ -119,6 +119,7 @@
         if (!alive || selEl) return;
         var last = queue.length ? queue[queue.length - 1] : dir;
         if (d.x === -last.x && d.y === -last.y) return;   // no 180s
+        started = true;
         if (d.x === last.x && d.y === last.y) return;
         if (queue.length < 2) {
             queue.push(d);
@@ -131,7 +132,9 @@
         left: { x: -1, y: 0 }, right: { x: 1, y: 0 }
     };
 
-    Arcade.swipe(document.body, function (d) { pushDir(DIRS[d]); });
+    Arcade.swipe(document.body, function (d) { pushDir(DIRS[d]); }, {
+        onTap: function () { started = true; }
+    });
 
     document.addEventListener('keydown', function (e) {
         var map = {
@@ -162,6 +165,13 @@
             Arcade.ui.setScore(String(score).padStart(3, '0'));
             Arcade.audio.play('coin');
             Arcade.haptics.buzz('light');
+            if (snake.length === COLS * ROWS) {
+                food = null;
+                alive = false; loop.pause();
+                var res = Arcade.scores.submit('snake', score);
+                Arcade.ui.gameOver({ title: 'Garden cleared', score: score, best: res.best, isNew: res.isNew, onReplay: showSelect });
+                return;
+            }
             spawnFood();
         } else {
             snake.pop();
@@ -198,7 +208,7 @@
         actions.appendChild(speedButton('Fast', 'fast'));
         panel.appendChild(actions);
         selEl.appendChild(panel);
-        document.body.appendChild(selEl);
+        Arcade.ui.showPanel(selEl);
     }
     function speedButton(label, s) {
         var btn = document.createElement('button');
@@ -282,7 +292,13 @@
         var cell = view.w / COLS;
 
         drawGrass(ctx, cell);
-        drawApple(ctx, cell);
+        if (food) {
+            ctx.fillStyle = '#ffbd5b42';
+            ctx.beginPath();
+            ctx.arc((food.x + .5) * cell, (food.y + .5) * cell, cell * .65, 0, Math.PI * 2);
+            ctx.fill();
+            drawApple(ctx, cell);
+        }
         drawTail(ctx, cell, p.accent);
 
         // snake
@@ -290,7 +306,10 @@
         for (var i = snake.length - 2; i >= 1; i--) {
             var s = snake[i];
             var g = cell * 0.06;
+            ctx.fillStyle = i % 2 ? p.accent : '#72e72e';
             ctx.fillRect(s.x * cell + g, s.y * cell + g, cell - g * 2, cell - g * 2);
+            ctx.fillStyle = '#d0ff91';
+            ctx.fillRect((s.x + .17) * cell, (s.y + .18) * cell, cell * .35, cell * .13);
         }
 
         // pixel head, oriented along the direction of travel
@@ -322,19 +341,22 @@
             }
         }
         ctx.restore();
+        if (!started) Arcade.art.prompt(view, Arcade.env.touch ? 'SWIPE TO START' : 'ARROWS TO START', 0.75);
     }
 
     var loop = Arcade.loop({
         update: function (dt) {
             if (!alive) return;
             grassTime += dt;
+            if (!started) return;
             acc += dt * 1000;
-            while (acc >= stepMs) { acc -= stepMs; tick(); }
+            while (alive && acc >= stepMs) { acc -= stepMs; tick(); }
         },
         render: render
     });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Swipe to steer · Eat the apples · Avoid the edges' : 'Arrows or WASD to steer · Avoid your tail and the edges',
         slug: 'snake',
         title: 'Snake',
         accent: 'lime',

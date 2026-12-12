@@ -43,12 +43,19 @@
         }
         .sh-tbtn:active { background: var(--accent); color: #080813; }
         .sh-move { display: flex; gap: 0.6rem; }
+        .sh-tbtn { touch-action: none; background: #101526ed; box-shadow: inset 0 -4px #ffffff12; }
+        .sh-touch { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+        @media (orientation: landscape) and (max-height: 640px) {
+            .sh-move { flex-direction: column-reverse; }
+            .sh-touch { align-items: end; }
+            .sh-tbtn { min-width: 54px; min-height: 54px; padding-inline: 6px; font-size: 10px; }
+            body.arc-playing .arc-stage:has(.sh-touch--on) { padding-inline: calc(76px + env(safe-area-inset-left)) calc(76px + env(safe-area-inset-right)); }
+        }
     </style>
 </head>
 <body>
 
 <main class="arc-stage"><canvas id="game" class="arc-surface"></canvas>
-    <span class="arc-proto">Beta</span>
     <div class="sh-touch" id="touch">
         <div class="sh-move">
             <button class="sh-tbtn" id="tLeft" type="button" aria-label="Move left">&#9664;</button>
@@ -89,14 +96,14 @@
     var ROWS = LEVEL.length, COLS = LEVEL[0].length;
 
     var canvas = document.getElementById('game');
-    var view = Arcade.fitCanvas(canvas, { aspect: 16 / 10, maxW: 560 });
+    var view = Arcade.fitCanvas(canvas, { aspect: 16 / 10, maxW: 640, displayMax: 1024 });
 
     var GRAV = 1800, MOVE = 215, JUMP_V = 700;
 
     var solids, usedBlocks, coins, walkers, pops;
     var player, lives, score, coinCount, over, clear, started, elapsed;
     var vulture = { on: false, x: 0, wait: 8 };
-    var camX, camY, keys, coyote, buffer, jumpsDown;
+    var checkpoint, camX, camY, keys, coyote, buffer, jumpsDown;
 
     function tileAt(tx, ty) {
         if (tx < 0 || tx >= COLS) return '#';   // walls at the ends
@@ -134,7 +141,9 @@
     var FLAG_X = 0;
 
     function spawnPlayer() {
-        player = { x: 3 * TILE, y: 8 * TILE, w: 22, h: 28, vx: 0, vy: 0, face: 1, invuln: 2, dead: false };
+        player = { x: checkpoint * TILE, y: 12 * TILE - 28, grounded: true, w: 22, h: 28, vx: 0, vy: 0, face: 1, invuln: elapsed ? 1.7 : 0, dead: false };
+        camX = Math.max(0, player.x + player.w / 2 - view.w * 0.4);
+        camY = ROWS * TILE - view.h;
         coyote = 0; buffer = 0;
     }
 
@@ -146,7 +155,7 @@
         over = false;
         clear = false;
         elapsed = 0;
-        started = Date.now();
+        started = false; checkpoint = 3;
         camX = 0;
         camY = 0;
         keys = {};
@@ -185,8 +194,8 @@
         });
     }
 
-    function hurt(why) {
-        if (player.invuln > 0 || over) return;
+    function hurt(why, fell) {
+        if (over || (!fell && player.invuln > 0)) return;
         lives--;
         Arcade.audio.play('boom');
         Arcade.haptics.buzz('error');
@@ -217,10 +226,18 @@
     });
     function bindHold(id, down, up) {
         var el = document.getElementById(id);
-        el.addEventListener('pointerdown', function (e) { e.preventDefault(); down(); });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
-            el.addEventListener(ev, function (e) { e.preventDefault(); up(); });
+        var pointer = null;
+        el.addEventListener('pointerdown', function (e) {
+            e.preventDefault();
+            if (pointer !== null) return;
+            pointer = e.pointerId;
+            el.setPointerCapture(pointer);
+            down();
         });
+        el.addEventListener('lostpointercapture', function (e) {
+            if (pointer === e.pointerId) { pointer = null; up(); }
+        });
+        document.addEventListener('arc-pause', function () { pointer = null; });
     }
     bindHold('tLeft', function () { keys.left = true; }, function () { keys.left = false; });
     bindHold('tRight', function () { keys.right = true; }, function () { keys.right = false; });
@@ -247,7 +264,7 @@
             if (hit) {
                 b.x = dir > 0 ? tx * TILE - b.w - 0.01 : (tx + 1) * TILE + 0.01;
                 b.vx = 0;
-                if (!isPlayer) b.turn = true;
+                if (!isPlayer) b.turn = dir;
             }
         }
         // vertical
@@ -283,7 +300,14 @@
 
     function update(dt) {
         if (over) return;
-        elapsed = (Date.now() - started) / 1000;
+        if (keys.left || keys.right || jumpsDown || buffer) started = true;
+        if (!started) return;
+        elapsed += dt;
+        if (player.grounded && player.x > 51 * TILE && checkpoint === 3) {
+            checkpoint = 51;
+            Arcade.audio.play('coinup');
+            Arcade.ui.toast('Halfway · Checkpoint saved');
+        }
 
         // player horizontal
         var ax = 0;
@@ -308,7 +332,7 @@
         player.invuln = Math.max(0, player.invuln - dt);
 
         // fell in a pit
-        if (player.y > ROWS * TILE + 80) { hurt('Fell in a pit'); if (over) return; }
+        if (player.y > ROWS * TILE + 80) { hurt('Fell in a pit', true); return; }
 
         // walkers
         for (var i = 0; i < walkers.length; i++) {
@@ -320,7 +344,7 @@
             w.vy = Math.min(900, w.vy + GRAV * dt);
             w.turn = false;
             moveBody(w, dt, false);
-            if (w.turn) w.vx = w.vx >= 0 ? -55 : 55;
+            if (w.turn) w.vx = -w.turn * 55;
             // ledge check: turn around at drops
             var aheadX = w.vx < 0 ? w.x - 4 : w.x + w.w + 4;
             var atx = Math.floor(aheadX / TILE), aty = Math.floor((w.y + w.h + 4) / TILE);
@@ -397,7 +421,6 @@
         camY += (wantY - camY) * Math.min(1, dt * 6);
         if (Math.abs(wantY - camY) < 0.5) camY = wantY;
 
-        paintScore();
     }
 
     /* ── render ───────────────────────────────────────────────── */
@@ -423,17 +446,24 @@
             ctx.fill();
         }
         /* dry savannah ridge (slow parallax) */
-        ctx.fillStyle = '#8A6B3A';
+        ctx.fillStyle = '#ffdf93';
+        ctx.beginPath(); ctx.arc(view.w * 0.78, 83, 39, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b79063';
         for (var h = 0; h < 4; h++) {
             var hx = ((h * 521 - camX * 0.5) % (view.w + 300) + view.w + 300) % (view.w + 300) - 150;
             ctx.beginPath();
             ctx.arc(hx, view.h + 40, 130, Math.PI, 0);
             ctx.fill();
         }
+        ctx.fillStyle = '#9a6938';
+        for (var x = 0; x < view.w; x += 6) {
+            var ridge = 115 + 22 * Math.sin((x + camX * 0.5) / 90);
+            ctx.fillRect(x, view.h - ridge, 6, ridge);
+        }
         /* acacia trees (mid parallax); baboons perch on the second tree */
         for (var ti = 0; ti < 5; ti++) {
             var tx = ((ti * 433 + 140 - camX * 0.62) % (view.w + 320) + view.w + 320) % (view.w + 320) - 160;
-            var ty = view.h - 96 - (ti % 3) * 26;
+            var ty = view.h - 86 - (ti % 3) * 6;
             var ts = 0.8 + (ti % 3) * 0.25;
             ctx.fillStyle = '#5C451F';
             ctx.fillRect(tx - 3 * ts, ty - 42 * ts, 6 * ts, 42 * ts);
@@ -644,9 +674,8 @@
 
         ctx.restore();
 
-        // lives as caps
-        ctx.fillStyle = p.neon.yellow;
-        for (var li = 0; li < lives; li++) ctx.fillRect(10 + li * 14, 10, 10, 6);
+        Arcade.art.hearts(ctx, lives, 12, 12, '#ffdf77');
+        if (!started) Arcade.art.prompt(view, Arcade.env.touch ? 'RUN TO THE FLAG' : 'ARROWS + SPACE', 0.35);
 
         // progress to flag
         ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -659,10 +688,11 @@
     var loop = Arcade.loop({ update: update, render: render });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Hold jump to clear pits. Land on lions to bounce.' : 'Arrows to run · Hold Space for longer jumps',
         slug: 'safari-hop',
         title: 'Safari Hop',
         accent: 'red',
-        onPause: function () { loop.pause(); },
+        onPause: function () { keys = {}; jumpsDown = false; buffer = 0; loop.pause(); },
         onResume: function () { loop.resume(); }
     });
 

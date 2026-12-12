@@ -30,7 +30,8 @@
             font-size: 0.7rem;
             font-weight: 600;
             letter-spacing: 0.12em;
-            color: var(--text-muted);
+            color: #cdd9ee;
+            border-radius: 8px;
         }
 
         .bf-hud b { color: var(--headers); font-variant-numeric: tabular-nums; }
@@ -40,6 +41,11 @@
             background: center / cover no-repeat
                 linear-gradient(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.26)),
                 center / cover no-repeat url('../art/blockfall-terraces.webp') #000;
+        }
+        @media (orientation: landscape) and (max-height: 540px) {
+            body.arc-playing .arc-stage { flex-direction: row; }
+            .bf-board { flex: none; width: min(50vw, 46dvh); height: 100%; }
+            .bf-hud { flex-direction: column; padding: 12px; gap: 10px; }
         }
     </style>
 </head>
@@ -108,6 +114,7 @@
     }
 
     function reset() {
+        held = {};
         board = [];
         for (var y = 0; y < ALL; y++) board.push(new Array(COLS).fill(null));
         bag = null;
@@ -123,7 +130,8 @@
     }
 
     function spawn() {
-        cur = { type: nextType, rot: 0, x: 3, y: 0 };
+        touch = null;
+        cur = { type: nextType, rot: 0, x: 3, y: HIDDEN - 1 };
         if (cur.type === 'O') cur.x = 4;
         nextType = bagNext();
         drawNext();
@@ -139,7 +147,7 @@
         for (var i = 0; i < 4; i++) {
             var cx = x + cells[i][0], cy = y + cells[i][1];
             if (cx < 0 || cx >= COLS || cy >= ALL) return true;
-            if (cy >= 0 && board[cy][cx]) return true;
+            if (cy < 0 || board[cy][cx]) return true;
         }
         return false;
     }
@@ -152,9 +160,9 @@
         return true;
     }
 
-    function tryRotate() {
+    function tryRotate(delta) {
         if (over || clearing) return;
-        var nr = (cur.rot + 1) % 4;
+        var nr = (cur.rot + (delta === -1 ? 3 : 1)) % 4;
         var kicks = cur.type === 'I' ? [0, -1, 1, -2, 2] : [0, -1, 1];
         for (var i = 0; i < kicks.length; i++) {
             if (!collides(cur.x + kicks[i], cur.y, nr)) {
@@ -251,7 +259,7 @@
         if (k === 'ArrowLeft') { tryMove(-1, 0); held.left = { t: 0, das: false }; }
         if (k === 'ArrowRight') { tryMove(1, 0); held.right = { t: 0, das: false }; }
         if (k === 'ArrowDown') softDrop = true;
-        if (k === 'ArrowUp' || k === 'z' || k === 'Z' || k === 'x' || k === 'X') tryRotate();
+        if (k === 'ArrowUp' || k === 'z' || k === 'Z' || k === 'x' || k === 'X') tryRotate(k.toLowerCase() === 'z' ? -1 : 1);
         if (k === ' ') hardDrop();
     });
     document.addEventListener('keyup', function (e) {
@@ -263,14 +271,16 @@
     /* ── touch: drag to move / drag down to soft drop / tap rotate / flick down hard drop ── */
     var touch = null;
     canvas.addEventListener('pointerdown', function (e) {
+        if (clearing || over) return;
         touch = {
+            cell: canvas.getBoundingClientRect().width / COLS,
             x0: e.clientX, y0: e.clientY, t0: performance.now(),
             px: cur ? cur.x : 0, moved: false, dropped: 0
         };
     });
     canvas.addEventListener('pointermove', function (e) {
-        if (!touch || over || clearing) return;
-        var cell = view.w / COLS;
+        if (!touch || !e.isPrimary || over || clearing) return;
+        var cell = touch.cell;
         var dxc = Math.round((e.clientX - touch.x0) / cell);
         var target = touch.px + dxc;
         while (cur.x < target && tryMove(1, 0)) { touch.moved = true; }
@@ -282,7 +292,7 @@
         }
     });
     canvas.addEventListener('pointerup', function (e) {
-        if (!touch) return;
+        if (!touch || !e.isPrimary) return;
         var dt = performance.now() - touch.t0;
         var dx = e.clientX - touch.x0, dy = e.clientY - touch.y0;
         if (!touch.moved && dt < 250 && Math.hypot(dx, dy) < 10) {
@@ -334,7 +344,9 @@
             }
         }
 
-        // lock delay
+        // Start the grace period on contact, including manual soft drops.
+        grounded = collides(cur.x, cur.y + 1, cur.rot);
+        if (!grounded) lockAcc = 0;
         if (grounded) {
             lockAcc += ms;
             if (lockAcc >= LOCK_MS) {
@@ -347,13 +359,18 @@
     function drawCell(ctx, x, y, size, color, ghost) {
         var px = x * size, py = y * size;
         if (ghost) {
+            ctx.fillStyle = '#090f2277';
+            ctx.fillRect(px, py, size, size);
             ctx.strokeStyle = color;
             ctx.lineWidth = 1.5;
             ctx.strokeRect(px + 1.5, py + 1.5, size - 3, size - 3);
             return;
         }
         ctx.fillStyle = color;
-        ctx.fillRect(px, py, size, size);
+        ctx.fillRect(px + 0.5, py + 0.5, size - 1, size - 1);
+        ctx.strokeStyle = '#ffffff42';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 4, py + 4, size - 8, size - 8);
         ctx.fillStyle = 'rgba(255,255,255,0.18)';
         ctx.fillRect(px, py, size, 2);
         ctx.fillStyle = 'rgba(0,0,0,0.22)';
@@ -430,6 +447,7 @@
     var loop = Arcade.loop({ update: update, render: render });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Drag to move · Tap to rotate · Flick down to drop' : 'Arrows to move · Z / X rotate · Space drops',
         slug: 'blockfall',
         title: 'Blockfall',
         accent: 'purple',
@@ -437,7 +455,7 @@
             best: [[440, 0.08], [587, 0.08], [740, 0.08], [880, 0.08], [1175, 0.2]],
             over: [[392, 0.1], [311, 0.1], [262, 0.22]]
         },
-        onPause: function () { loop.pause(); },
+        onPause: function () { touch = null; held = {}; softDrop = false; loop.pause(); },
         onResume: function () { loop.resume(); }
     });
 

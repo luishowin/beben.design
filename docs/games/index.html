@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
     <title>ARCADIA by BEBEN DESIGN - tiny games, no ads, works offline</title>
-    <meta name="description" content="ARCADIA by BEBEN DESIGN is a pocket arcade of 23 tiny 8-bit games. Install it on your phone. No ads, no accounts, no internet needed.">
+    <meta name="description" content="ARCADIA by BEBEN DESIGN is a pocket arcade of 22 tiny 8-bit games. Install it on your phone. No ads, no accounts, no internet needed.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Beben Design">
     <meta property="og:title" content="ARCADIA by BEBEN DESIGN - tiny games, no ads, works offline">
-    <meta property="og:description" content="ARCADIA by BEBEN DESIGN is a pocket arcade of 23 tiny 8-bit games. Install it on your phone. No ads, no accounts, no internet needed.">
+    <meta property="og:description" content="ARCADIA by BEBEN DESIGN is a pocket arcade of 22 tiny 8-bit games. Install it on your phone. No ads, no accounts, no internet needed.">
     <meta property="og:url" content="https://bebendesign.com/games/">
     <meta property="og:image" content="https://bebendesign.com/assets/images/og/beben-design-cover.png">
     <meta property="og:image:width" content="1200">
@@ -16,7 +16,7 @@
     <meta property="og:image:alt" content="Beben Design logo and wordmark over a dark workbench.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="ARCADIA by BEBEN DESIGN - tiny games, no ads, works offline">
-    <meta name="twitter:description" content="ARCADIA by BEBEN DESIGN is a pocket arcade of 23 tiny 8-bit games. Install it on your phone. No ads, no accounts, no internet needed.">
+    <meta name="twitter:description" content="ARCADIA by BEBEN DESIGN is a pocket arcade of 22 tiny 8-bit games. Install it on your phone. No ads, no accounts, no internet needed.">
     <meta name="twitter:image" content="https://bebendesign.com/assets/images/og/beben-design-cover.png">
     <meta name="twitter:image:alt" content="Beben Design logo and wordmark over a dark workbench.">
     <script type="application/ld+json">
@@ -26,7 +26,7 @@
         "@id": "https://bebendesign.com/games/#app",
         "name": "Arcadia",
         "url": "https://bebendesign.com/games/",
-        "description": "A pocket arcade of twenty-three tiny 8-bit games that install to the home screen and play offline.",
+        "description": "A pocket arcade of twenty-two tiny 8-bit games that install to the home screen and play offline.",
         "applicationCategory": "GameApplication",
         "operatingSystem": "Any",
         "isAccessibleForFree": true,
@@ -73,7 +73,7 @@
         .hub-main {
             flex: 1;
             width: 100%;
-            max-width: 760px;
+            max-width: 940px;
             margin: 0 auto;
             padding: calc(1.5rem + env(safe-area-inset-top)) 1rem calc(2rem + env(safe-area-inset-bottom));
         }
@@ -260,7 +260,26 @@
             gap: 0.7rem;
         }
 
-        .game-grid + .game-grid { margin-top: 1.4rem; }
+        .game-card[hidden], .hero-btn[hidden] { display: none; }
+        .filters {
+            display: flex; gap: 6px; margin-bottom: 16px;
+            overflow-x: auto; scrollbar-width: thin;
+        }
+        .filters button {
+            flex: 1 0 auto; min-height: 44px; padding-inline: 12px;
+            background: #101117; border: 1px solid #252732; border-radius: 7px;
+            font-size: 13px; font-weight: bold; color: #cbd2de;
+        }
+        .filters button[aria-pressed=true] { color: #100d0a; background: var(--neon-yellow); }
+        .filters button:focus-visible { outline-offset: -4px; }
+        @media (max-width: 420px) {
+            .filters button { padding-inline: 6px; font-size: 12px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .hub-hero .hero-slide { animation: none; }
+            .hub-hero .s1, .hub-hero .m1 { opacity: 1; }
+            .hero-pixels { display: none; }
+        }
 
         @media (min-width: 560px) { .game-grid { grid-template-columns: repeat(3, 1fr); } }
         @media (min-width: 720px) { .game-grid { grid-template-columns: repeat(4, 1fr); } }
@@ -305,40 +324,39 @@
 
         .game-name {
             font-family: var(--font-pixel);
-            font-size: 0.52rem;
-            letter-spacing: 0.06em;
+            font-size: clamp(9px, 1.15vw, 11px);
+            line-height: 1.6;
+            letter-spacing: 0.02em;
             text-transform: uppercase;
             color: var(--headers);
             text-align: left;
         }
 
         .game-desc {
-            font-size: 0.52rem;
+            font-size: clamp(12px, 1.5vw, 14px);
             line-height: 1.5;
-            letter-spacing: 0.07em;
-            text-transform: uppercase;
-            color: rgba(197, 199, 208, 0.72);
+            color: #c1c7d4;
             text-align: left;
         }
 
         .game-genres {
             display: flex;
-            flex-direction: column;
-            gap: 0.12rem;
+            flex-flow: row wrap;
+            gap: 4px 8px;
+            margin-top: auto;
         }
 
         .game-genre {
-            font-size: 0.5rem;
-            letter-spacing: 0.12em;
+            font-size: 10px;
+            letter-spacing: 0.02em;
             text-transform: uppercase;
-            color: rgba(197, 199, 208, 0.5);
+            color: #959eae;
             text-align: left;
         }
 
         .game-best {
-            margin-top: auto;
-            padding-top: 0.25rem;
-            font-size: 0.55rem;
+            padding-top: 4px;
+            font-size: 12px;
             letter-spacing: 0.08em;
             text-transform: uppercase;
             color: var(--ac);
@@ -361,7 +379,12 @@
             background: var(--ac);
         }
 
-        /* prototype cards paint at full brightness, same as live cards */
+        .game-best:empty { display: none; }
+        .game-card { padding: clamp(10px, 1.8vw, 18px); background: linear-gradient(#101117, #050508); border-color: #22242d; }
+        .game-card:focus-visible { outline-color: var(--ac); }
+        .game-icon { width: min(150px, 82%); }
+        .hero-btn, .hub-trophy, .hub-gear { min-height: 44px; }
+        .hero-btn { display: grid; place-items: center; line-height: 1.6; }
 
         /* ── Footer ── */
         .footer-manifesto {
@@ -473,12 +496,19 @@
     </section>
     <p class="hub-tagline">
         <span>tiny games &middot; big scores &middot; zero ads</span>
-        <span>v40</span>
+        <span>v45</span>
     </p>
 
     <div id="installSlot"></div>
 
     <h2 class="hub-section"><span class="tick">&#9646;</span> Game library</h2>
+    <div class="filters" role="group" aria-label="Filter games">
+        <button aria-pressed="true" data-filter="">All</button>
+        <button aria-pressed="false" data-filter="ACTION">Action</button>
+        <button aria-pressed="false" data-filter="PUZZLE">Puzzle</button>
+        <button aria-pressed="false" data-filter="BOARD">Board</button>
+        <button aria-pressed="false" data-filter="SPORT">Sport</button>
+    </div>
     <div class="game-grid" id="liveGrid">
         <a class="game-card" href="./snake/" style="--ac: var(--neon-lime)">
             <span class="game-icon"><img src="./icons/games/snake.webp" alt="Snake icon" loading="lazy"></span>
@@ -531,7 +561,7 @@
         <a class="game-card" href="./pixel-dash/" style="--ac: var(--neon-pink)">
             <span class="game-icon"><img src="./icons/games/pixel-dash.webp" alt="Pixel Dash icon" loading="lazy"></span>
             <span class="game-name">Pixel Dash</span>
-            <span class="game-desc">Run, jump and dodge to the finish.</span>
+            <span class="game-desc">Jump, duck and outrun the desert.</span>
             <span class="game-genres">
                 <span class="game-genre">&gt; ACTION</span>
             </span>
@@ -588,14 +618,14 @@
             <span class="game-best" data-best="four-in-a-row"></span>
         </a>
         <a class="game-card" href="./five-letter/" style="--ac: var(--neon-yellow)">
-            <span class="game-icon"><img src="./icons/games/five-letter.webp" alt="Five Letter icon" loading="lazy"></span>
-            <span class="game-name">Five Letter</span>
-            <span class="game-desc">A mini crossword. Read the clues, fill the grid.</span>
+            <span class="game-icon"><img src="./icons/games/five-letter.webp" alt="Crossword icon" loading="lazy"></span>
+            <span class="game-name">Crossword</span>
+            <span class="game-desc">Solve 12 classic 9×9 crosswords.</span>
             <span class="game-genres">
                 <span class="game-genre">&gt; PUZZLE</span>
                 <span class="game-genre">&gt; WORD</span>
             </span>
-            <span class="game-best" data-best="five-letter"></span>
+            <span class="game-best" data-best="crossword"></span>
         </a>
         <a class="game-card" href="./dune-surf/" style="--ac: var(--neon-orange)">
             <span class="pix-badge">Beta</span>
@@ -623,16 +653,14 @@
             <span class="pix-badge">Beta</span>
             <span class="game-icon"><img src="./icons/games/pocket-putt.webp" alt="Pocket Putt icon" loading="lazy"></span>
             <span class="game-name">Pocket Putt</span>
-            <span class="game-desc">15 holes, 5 at random. Fewest strokes wins.</span>
+            <span class="game-desc">18 holes, 5 at random. Fewest strokes wins.</span>
             <span class="game-genres">
                 <span class="game-genre">&gt; SPORT</span>
             </span>
             <span class="game-best" data-best="pocket-putt"></span>
         </a>
-    </div>
 
-    <div class="game-grid" id="soonGrid">
-        <a class="game-card game-card--soon" href="./void-dodger/" style="--ac: var(--neon-blue)">
+        <a class="game-card" href="./void-dodger/" style="--ac: var(--neon-blue)">
             <span class="pix-badge">Beta</span>
             <span class="game-icon"><img src="./icons/games/void-dodger.webp" alt="Void Dodger icon" loading="lazy"></span>
             <span class="game-name">Void Dodger</span>
@@ -640,9 +668,9 @@
             <span class="game-genres">
                 <span class="game-genre">&gt; ACTION</span>
             </span>
-            <span class="game-best"></span>
+            <span class="game-best" data-best="void-dodger"></span>
         </a>
-        <a class="game-card game-card--soon" href="./maze-muncher/" style="--ac: var(--neon-yellow)">
+        <a class="game-card" href="./maze-muncher/" style="--ac: var(--neon-yellow)">
             <span class="pix-badge">Beta</span>
             <span class="game-icon"><img src="./icons/games/maze-muncher.webp" alt="Maze Muncher icon" loading="lazy"></span>
             <span class="game-name">Maze Muncher</span>
@@ -651,9 +679,9 @@
                 <span class="game-genre">&gt; ARCADE</span>
                 <span class="game-genre">&gt; ACTION</span>
             </span>
-            <span class="game-best"></span>
+            <span class="game-best" data-best="maze-muncher"></span>
         </a>
-        <a class="game-card game-card--soon" href="./hop-across/" style="--ac: var(--neon-lime)">
+        <a class="game-card" href="./hop-across/" style="--ac: var(--neon-lime)">
             <span class="pix-badge">Beta</span>
             <span class="game-icon"><img src="./icons/games/hop-across.webp" alt="Hop Across icon" loading="lazy"></span>
             <span class="game-name">Hop Across</span>
@@ -662,9 +690,9 @@
                 <span class="game-genre">&gt; ARCADE</span>
                 <span class="game-genre">&gt; ACTION</span>
             </span>
-            <span class="game-best"></span>
+            <span class="game-best" data-best="hop-across"></span>
         </a>
-        <a class="game-card game-card--soon" href="./wave-rider/" style="--ac: var(--neon-pink)">
+        <a class="game-card" href="./wave-rider/" style="--ac: var(--neon-pink)">
             <span class="pix-badge">Beta</span>
             <span class="game-icon"><img src="./icons/games/wave-rider.webp" alt="Wave Rider icon" loading="lazy"></span>
             <span class="game-name">Wave Rider</span>
@@ -673,20 +701,20 @@
                 <span class="game-genre">&gt; SPORT</span>
                 <span class="game-genre">&gt; ACTION</span>
             </span>
-            <span class="game-best"></span>
+            <span class="game-best" data-best="wave-rider"></span>
         </a>
-        <a class="game-card game-card--soon" href="./solitaire/" style="--ac: var(--neon-purple)">
+        <a class="game-card" href="./solitaire/" style="--ac: var(--neon-purple)">
             <span class="pix-badge">Beta</span>
             <span class="game-icon"><img src="./icons/games/solitaire.webp" alt="Solitaire icon" loading="lazy"></span>
             <span class="game-name">Solitaire</span>
-            <span class="game-desc">Build four suits, ace to king.</span>
+            <span class="game-desc">Play Klondike or race the clock in Sprint.</span>
             <span class="game-genres">
                 <span class="game-genre">&gt; CARD</span>
                 <span class="game-genre">&gt; PUZZLE</span>
             </span>
-            <span class="game-best"></span>
+            <span class="game-best" data-best="solitaire"></span>
         </a>
-        <a class="game-card game-card--soon" href="./checkers/" style="--ac: var(--neon-red)">
+        <a class="game-card" href="./checkers/" style="--ac: var(--neon-red)">
             <span class="pix-badge">Beta</span>
             <span class="game-icon"><img src="./icons/games/checkers.webp" alt="Checkers icon" loading="lazy"></span>
             <span class="game-name">Checkers</span>
@@ -695,19 +723,19 @@
                 <span class="game-genre">&gt; BOARD</span>
                 <span class="game-genre">&gt; STRATEGY</span>
             </span>
-            <span class="game-best"></span>
+            <span class="game-best" data-best="checkers"></span>
         </a>
-        <a class="game-card game-card--soon" href="./chess/" style="--ac: var(--neon-blue)">
+        <a class="game-card" href="./chess/" style="--ac: var(--neon-blue)">
             <span class="pix-badge">Beta</span>
             <span class="game-icon"><img src="./icons/games/chess.webp" alt="Chess icon" loading="lazy"></span>
             <span class="game-name">Chess</span>
-            <span class="game-desc">Outmove the AI. Take the king.</span>
+            <span class="game-desc">Play white. Checkmate the CPU.</span>
             <span class="game-genres">
                 <span class="game-genre">&gt; BOARD</span>
                 <span class="game-genre">&gt; STRATEGY</span>
                 <span class="game-genre">&gt; CLASSIC</span>
             </span>
-            <span class="game-best"></span>
+            <span class="game-best" data-best="chess"></span>
         </a>
     </div>
 
@@ -738,32 +766,54 @@
     document.querySelectorAll('.game-best[data-best]').forEach(function (el) {
         var best = Arcade.scores.best(el.dataset.best);
         if (best !== null) el.textContent = 'BEST ' + best + (el.dataset.suffix || '');
+        if (el.dataset.best === 'crossword' && best !== null) el.textContent = best + ' SOLVED';
+        if (el.dataset.best === 'solitaire') {
+            var classic = Arcade.scores.best('solitaire-klondike');
+            el.textContent = [classic !== null ? 'KLONDIKE ' + classic : '', best !== null ? 'SPRINT ' + best : ''].filter(Boolean).join(' · ');
+        }
+        if (el.dataset.best === 'sudoku-easy') {
+            el.textContent = ['easy', 'medium', 'hard'].map(function (level) {
+                var time = Arcade.scores.best('sudoku-' + level);
+                return time !== null ? level + ' ' + time + 's' : '';
+            }).filter(Boolean).join(' · ');
+        }
     });
 
     /* ── card tap blip ── */
     document.querySelectorAll('.game-card[href]').forEach(function (card) {
-        card.addEventListener('pointerdown', function () {
+        card.addEventListener('click', function () {
             Arcade.audio.play('select');
         });
     });
 
     /* ── random game ── */
     var liveCards = Array.prototype.slice.call(document.querySelectorAll('#liveGrid .game-card'));
+    var filters = document.querySelectorAll('.filters button');
+    filters.forEach(function (button) {
+        button.onclick = function () {
+            filters.forEach(function (item) { item.setAttribute('aria-pressed', String(item === button)); });
+            liveCards.forEach(function (card) {
+                card.hidden = !card.querySelector('.game-genres').textContent.includes(button.dataset.filter);
+            });
+            Arcade.audio.play('tap');
+        };
+    });
     document.getElementById('randomBtn').addEventListener('click', function () {
         Arcade.audio.play('coinup');
         Arcade.haptics.buzz('light');
-        var pick = liveCards[Math.floor(Math.random() * liveCards.length)];
+        var pool = liveCards.filter(function (card) { return !card.hidden; });
+        var pick = pool[Math.floor(Math.random() * pool.length)];
         location.href = pick.getAttribute('href');
     });
 
     /* ── continue playing ── */
     var last = Arcade.settings.get('lastPlayed');
     if (last) {
-        var lastCard = document.querySelector('#liveGrid .game-card[href="./' + last + '/"]');
+        var lastCard = liveCards.find(function (card) { return card.getAttribute('href') === './' + last + '/'; });
         if (lastCard) {
             var btn = document.getElementById('continueBtn');
             btn.href = lastCard.getAttribute('href');
-            btn.innerHTML = 'Continue &#9656; ' + lastCard.querySelector('.game-name').textContent;
+            btn.innerHTML = 'Play again &#9656; ' + lastCard.querySelector('.game-name').textContent;
             btn.hidden = false;
             btn.addEventListener('pointerdown', function () {
                 Arcade.audio.play('select');

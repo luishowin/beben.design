@@ -19,14 +19,13 @@
 <body>
 
 <main class="arc-stage"><canvas id="game" class="arc-surface"></canvas>
-    <span class="arc-proto">Prototype &middot; full game coming soon</span>
 </main>
 
 <script>
 (function () {
     'use strict';
 
-    /* HOP ACROSS (prototype)
+    /* HOP ACROSS
        Cross the road, one hop at a time. Traffic does not brake. */
 
     var LANES = 5, COLS = 9;
@@ -35,20 +34,21 @@
     var canvas = document.getElementById('game');
     var view = Arcade.fitCanvas(canvas, { aspect: 0.72, maxW: 430 });
 
-    var cars, frog, score, lives, over, invuln, speedMul;
+    var buffered, cars, frog, score, lives, over, invuln, speedMul;
 
     function reset() {
-        cars = [];
+        cars = []; buffered = null;
         for (var l = 0; l < LANES; l++) {
             var dir = l % 2 === 0 ? 1 : -1;
             var n = 1 + Math.floor(Math.random() * 2);
+            var offset = Math.random(), speed = 0.22 + Math.random() * 0.22;
             for (var i = 0; i < n; i++) {
                 cars.push({
                     lane: l,
-                    x: Math.random(),
+                    x: ((offset + i / n) % 1) * 1.4 - 0.2,
                     dir: dir,
-                    speed: (0.28 + Math.random() * 0.22) * (dir),
-                    w: 0.085 + Math.random() * 0.03,
+                    speed: speed * dir,
+                    w: 0.145 + Math.random() * 0.035,
                     hue: l
                 });
             }
@@ -77,7 +77,7 @@
     }
 
     function hitCar() {
-        lives--;
+        lives--; buffered = null;
         invuln = 1.6;
         Arcade.audio.play('boom');
         Arcade.haptics.buzz('error');
@@ -86,11 +86,12 @@
     }
 
     function hop(dl, dc) {
-        if (over || frog.hopT > 0) return;
+        if (over) return;
+        if (frog.hopT > 0) { if (frog.hopT < 0.14) buffered = [dl, dc]; return; }
         var nl = frog.lane + dl, nc = frog.col + dc;
         if (nl < 0) {           // reached the far side
             score += 100;
-            speedMul += 0.12;
+            speedMul = Math.min(2, speedMul + 0.09);
             Arcade.audio.play('fanfare');
             Arcade.haptics.buzz('success');
             Arcade.ui.setScore(String(score).padStart(3, '0'));
@@ -99,9 +100,10 @@
         }
         if (nl > LANES) return;
         if (nc < 0 || nc >= COLS) return;
+        frog.fromLane = frog.lane; frog.fromCol = frog.col;
         frog.lane = nl;
         frog.col = nc;
-        frog.hopT = 0.22;
+        frog.hopT = 0.16;
         Arcade.audio.play('flap');
     }
 
@@ -110,7 +112,7 @@
         if (d === 'down') hop(1, 0);
         if (d === 'left') hop(0, -1);
         if (d === 'right') hop(0, 1);
-    }, { min: 18 });
+    }, { min: 15, onTap: function () { hop(-1, 0); } });
 
     document.addEventListener('keydown', function (e) {
         var map = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
@@ -123,15 +125,19 @@
         if (over) return;
         invuln = Math.max(0, invuln - dt);
         frog.hopT = Math.max(0, frog.hopT - dt);
+        if (!frog.hopT && buffered) {
+            var next = buffered; buffered = null;
+            hop(next[0], next[1]);
+        }
 
         for (var i = 0; i < cars.length; i++) {
             var c = cars[i];
             c.x += c.speed * speedMul * dt;
-            if (c.x > 1.15) c.x = -0.15;
-            if (c.x < -0.15) c.x = 1.15;
+            if (c.x > 1.2) c.x -= 1.4;
+            if (c.x < -0.2) c.x += 1.4;
         }
 
-        if (invuln <= 0 && frog.lane < LANES) {
+        if (invuln <= 0 && frog.hopT < 0.08 && frog.lane < LANES) {
             for (var i = 0; i < cars.length; i++) {
                 var c = cars[i];
                 if (c.lane !== frog.lane) continue;
@@ -146,26 +152,26 @@
         var ctx = view.ctx;
         var laneH = view.h / (LANES + 1);
 
-        ctx.fillStyle = '#000';
+        ctx.fillStyle = '#256048';
         ctx.fillRect(0, 0, view.w, view.h);
-
-        // lanes
-        for (var l = 0; l <= LANES; l++) {
-            ctx.fillStyle = l % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.01)';
+        for (var l = 0; l < LANES; l++) {
+            ctx.fillStyle = l % 2 ? '#263147' : '#303a51';
             ctx.fillRect(0, l * laneH, view.w, laneH);
-            if (l < LANES) {
-                ctx.fillStyle = 'rgba(255,255,255,0.14)';
-                for (var x = 0; x < view.w; x += laneH * 0.9) {
-                    ctx.fillRect(((x + t * 30) % view.w), l * laneH + laneH * 0.5 - 1.5, laneH * 0.45, 3);
-                }
-            }
+            ctx.fillStyle = '#ffd88599';
+            for (var x = 0; x < view.w; x += 46) ctx.fillRect(x, l * laneH, 24, 3);
         }
-
-        // finish strip
-        ctx.fillStyle = p.accent;
-        ctx.globalAlpha = 0.5;
-        ctx.fillRect(0, 0, view.w, 5);
-        ctx.globalAlpha = 1;
+        for (var j = 0; j < 70; j++) {
+            ctx.fillStyle = j % 5 ? '#438762' : '#ffcf67';
+            ctx.fillRect((j * 83) % view.w, LANES * laneH + 10 + (j * 37 % 80), 4, 5);
+        }
+        for (var i = 0; i < view.w; i += 24) {
+            ctx.fillStyle = '#f1efe1';
+            ctx.fillRect(i, 0, 12, 9); ctx.fillRect(i + 12, 9, 12, 9);
+            ctx.fillStyle = '#101424';
+            ctx.fillRect(i + 12, 0, 12, 9); ctx.fillRect(i, 9, 12, 9);
+            ctx.fillStyle = '#bdb7ac';
+            ctx.fillRect(i, LANES * laneH, 23, 7);
+        }
 
         // cars
         for (var i = 0; i < cars.length; i++) {
@@ -173,22 +179,38 @@
             var cy = (c.lane + 0.5) * laneH;
             var cw = c.w * view.w;
             var cx = c.x * view.w;
-            ctx.fillStyle = CAR_COLORS[c.hue % CAR_COLORS.length];
-            ctx.fillRect(cx - cw / 2, cy - laneH * 0.3, cw, laneH * 0.6);
-            ctx.fillStyle = 'rgba(0,0,0,0.4)';
-            ctx.fillRect(cx - cw / 2 + 4, cy - laneH * 0.12, cw - 8, laneH * 0.12);
-            ctx.fillRect(cx - cw / 2 + 4, cy + laneH * 0.02, cw - 8, laneH * 0.12);
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(c.dir, 1);
+            ctx.fillStyle = '#11192a';
+            ctx.fillRect(-cw / 2, -18, cw, 42);
+            ctx.fillStyle = CAR_COLORS[c.hue];
+            ctx.fillRect(-cw / 2, -17, cw, 34);
+            ctx.fillStyle = '#182943';
+            ctx.fillRect(-cw * .34, -14, cw * .51, 28);
+            ctx.fillStyle = CAR_COLORS[c.hue];
+            ctx.fillRect(-cw * .25, -12, cw * .28, 24);
+            ctx.fillStyle = '#ffffff55';
+            ctx.fillRect(-cw / 2, -17, cw, 3);
+            for (var side = -1; side <= 1; side += 2) {
+                ctx.fillStyle = '#ffec96';
+                ctx.fillRect(cw / 2 - 4, side * 11 - 3, 5, 6);
+                ctx.fillStyle = '#ff5858';
+                ctx.fillRect(-cw / 2, side * 11 - 3, 4, 6);
+            }
+            ctx.restore();
         }
 
         // goose (pixel sprite, 7×8 map — beak up, legs down)
-        var fx = (frog.col + 0.5) / COLS * view.w;
-        var fy2 = (frog.lane + 0.5) * laneH + Math.sin(frog.hopT * 30) * 6;
-        if (invuln > 0 && Math.floor(invuln * 8) % 2 === 0) { /* blink */ }
-        else drawGoose(ctx, fx, fy2, laneH * 0.075);
-
-        // lives
-        ctx.fillStyle = p.red;
-        for (var i = 0; i < lives; i++) ctx.fillRect(8 + i * 14, 8, 8, 8);
+        var k = frog.fromLane === undefined ? 0 : frog.hopT / 0.16;
+        var fx = (frog.col + 0.5 + (k ? (frog.fromCol - frog.col) * k : 0)) / COLS * view.w;
+        var fy = (frog.lane + 0.5 + (k ? (frog.fromLane - frog.lane) * k : 0)) * laneH;
+        ctx.fillStyle = '#0a152466';
+        ctx.beginPath(); ctx.ellipse(fx, fy + 17, 19, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = invuln > 0 ? 0.72 : 1;
+        drawGoose(ctx, fx, fy - Math.sin(k * Math.PI) * 10, 5);
+        ctx.globalAlpha = 1;
+        Arcade.art.hearts(ctx, lives, 12, 22, p.red);
     }
 
     var GOOSE_COLORS = { W: '#F2F4F8', G: '#AEB6C4', O: '#FF9B21', K: '#101018' };
@@ -221,9 +243,11 @@
     });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Tap to hop forward · Swipe to change direction' : 'Arrows or WASD to hop · Reach the far kerb',
+        slug: 'hop-across',
         title: 'Hop Across',
         accent: 'lime',
-        onPause: function () { loop.pause(); },
+        onPause: function () { buffered = null; loop.pause(); },
         onResume: function () { loop.resume(); }
     });
 

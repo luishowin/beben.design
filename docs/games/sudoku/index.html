@@ -54,6 +54,17 @@
             border-color: var(--accent);
             color: #080813;
         }
+        .pad button, .pad-ctrl button { color: #f1f4ff; background: #1b2542; box-shadow: inset 0 -3px #090f2288; }
+        .pad button.done { opacity: .8; }
+        .pad, .pad-ctrl { max-width: 560px; }
+        .pad-ctrl button { letter-spacing: .03em; font-size: 12px; }
+        .pad-ctrl button:disabled { color: #97a4bd; }
+        @media (orientation: landscape) and (max-height: 610px) {
+            body.arc-playing .arc-stage { display: grid; grid-template-columns: minmax(0, 1fr) min(36vw, 240px); grid-template-rows: minmax(0,1fr) 46px; }
+            .board-wrap { grid-row: span 2; height: 100%; justify-content: end; }
+            .pad { grid-template-columns: repeat(3, 1fr); align-self: end; }
+            .pad-ctrl button { font-size: 11px; }
+        }
     </style>
 </head>
 <body>
@@ -63,6 +74,7 @@
     <div class="pad" id="pad"></div>
     <div class="pad-ctrl">
         <button id="pencilBtn" aria-pressed="false">&#9998; Pencil</button>
+        <button id="undoBtn" disabled>Undo</button>
         <button id="eraseBtn">&#9003; Erase</button>
     </div>
 </main>
@@ -189,6 +201,21 @@
     }
 
     /* ── game state ──────────────────────────────────────────────── */
+    var historyStack = [], undo = document.getElementById('undoBtn');
+    function remember() {
+        historyStack.push({ grid: grid.slice(), pencils: pencils.slice(), sel: sel });
+        if (historyStack.length > 100) historyStack.shift();
+        undo.disabled = false;
+    }
+    undo.onclick = function () {
+        if (phase !== 'play' || !historyStack.length) return;
+        var prev = historyStack.pop();
+        grid = prev.grid; pencils = prev.pencils; sel = prev.sel;
+        undo.disabled = !historyStack.length;
+        Arcade.audio.play('piece');
+        save(); refreshPad();
+    };
+
     function startNew(d) {
         diff = d;
         solution = solvedGrid();
@@ -197,7 +224,7 @@
         grid = puzzle.slice();
         pencils = new Array(81).fill(0);
         sel = -1; pencilMode = false; elapsed = 0;
-        phase = 'play';
+        phase = 'play'; historyStack = []; undo.disabled = true;
         pencilBtn.setAttribute('aria-pressed', 'false');
         setTime();
         startTimer();
@@ -209,7 +236,7 @@
         diff = s.diff; solution = s.solution; given = s.given;
         grid = s.grid; pencils = s.pencils || new Array(81).fill(0);
         sel = -1; pencilMode = false; elapsed = s.elapsed || 0;
-        phase = 'play';
+        phase = 'play'; historyStack = []; undo.disabled = true;
         setTime();
         startTimer();
         refreshPad();
@@ -227,7 +254,17 @@
         try { localStorage.setItem(STORE, JSON.stringify({ diff: diff, solution: solution, given: given, grid: grid, pencils: pencils, elapsed: elapsed })); } catch (e) {}
     }
     function clearSave() { try { localStorage.removeItem(STORE); } catch (e) {} }
-    function readSave() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
+    function readSave() {
+        try {
+            var data = JSON.parse(localStorage.getItem(STORE));
+            if (!data || !Object.hasOwn(CLUES, data.diff)) return null;
+            if (![data.grid, data.given, data.solution].every(function (a) { return Array.isArray(a) && a.length === 81; })) return null;
+            if (!data.grid.every(function (n) { return Number.isInteger(n) && n >= 0 && n <= 9; })) return null;
+            if (!Number.isFinite(data.elapsed) || data.elapsed < 0) return null;
+            if (!Array.isArray(data.pencils) || data.pencils.length !== 81) data.pencils = null;
+            return data;
+        } catch (e) { return null; }
+    }
 
     /* ── moves ───────────────────────────────────────────────────── */
     function conflictsAt(i) {
@@ -249,15 +286,26 @@
 
     function inputDigit(d) {
         if (phase !== 'play' || sel < 0 || given[sel]) return;
+        if (pencilMode && grid[sel]) return;
+        remember();
         if (pencilMode) {
-            if (grid[sel]) return;
             pencils[sel] ^= (1 << d);
             Arcade.audio.play('tap');
         } else {
             grid[sel] = grid[sel] === d ? 0 : d;
             pencils[sel] = 0;
             if (grid[sel] && conflictsAt(sel)) { Arcade.audio.play('denied'); Arcade.haptics.buzz('error'); }
-            else Arcade.audio.play('move');
+            else {
+                Arcade.audio.play('piece');
+                if (grid[sel]) {
+                    for (var i = 0; i < 81; i++) {
+                        if (i % 9 === sel % 9 || Math.floor(i / 9) === Math.floor(sel / 9) ||
+                            (Math.floor(i / 27) === Math.floor(sel / 27) && Math.floor(i % 9 / 3) === Math.floor(sel % 9 / 3))) {
+                            pencils[i] &= ~(1 << d);
+                        }
+                    }
+                }
+            }
             checkDone();
         }
         save();
@@ -266,6 +314,8 @@
 
     function erase() {
         if (phase !== 'play' || sel < 0 || given[sel]) return;
+        if (!grid[sel] && !pencils[sel]) return;
+        remember();
         grid[sel] = 0; pencils[sel] = 0;
         Arcade.audio.play('tap');
         save(); refreshPad();
@@ -339,7 +389,7 @@
         });
         panel.appendChild(actions);
         selEl.appendChild(panel);
-        document.body.appendChild(selEl);
+        Arcade.ui.showPanel(selEl);
     }
     function closeSelect() { if (selEl) { selEl.remove(); selEl = null; } }
 
@@ -348,7 +398,7 @@
         loadEl = document.createElement('div');
         loadEl.className = 'arc-overlay';
         loadEl.innerHTML = '<div class="arc-pause-msg">Building<span class="arc-pause-sub">■ ■ ■ □ □ □ □</span></div>';
-        document.body.appendChild(loadEl);
+        Arcade.ui.showPanel(loadEl);
     }
     function hideLoading() { if (loadEl) { loadEl.remove(); loadEl = null; } }
 
@@ -369,6 +419,14 @@
     });
     document.addEventListener('keydown', function (e) {
         if (phase !== 'play') return;
+        var step = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (step) {
+            e.preventDefault();
+            if (sel < 0) sel = 0;
+            else if (!(step === 1 && sel % 9 === 8) && !(step === -1 && sel % 9 === 0)) {
+                if (sel + step >= 0 && sel + step < 81) sel += step;
+            }
+        }
         if (e.key >= '1' && e.key <= '9') inputDigit(+e.key);
         else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') erase();
         else if (e.key === 'p' || e.key === 'P') togglePencil();
@@ -414,6 +472,9 @@
         for (var i = 0; i < 81; i++) {
             var r = Math.floor(i / 9), c = i % 9;
             var x = g.ox + c * g.cell, y = g.oy + r * g.cell;
+            if ((Math.floor(r / 3) + Math.floor(c / 3)) % 2 === 0) {
+                ctx.fillStyle = '#1c2540'; ctx.fillRect(x, y, g.cell, g.cell);
+            }
             if (sel >= 0) {
                 var samePeer = r === selR || c === selC ||
                     (Math.floor(r / 3) === Math.floor(selR / 3) && Math.floor(c / 3) === Math.floor(selC / 3));
@@ -435,7 +496,7 @@
                 ctx.fillText(grid[j], cx, cy + g.cell * 0.02);
             } else if (pencils[j]) {
                 ctx.font = '600 ' + Math.round(g.cell * 0.2) + 'px ui-monospace, Menlo, Consolas, monospace';
-                ctx.fillStyle = p.muted;
+                ctx.fillStyle = '#c1d0ea';
                 for (var n = 1; n <= 9; n++) {
                     if (!(pencils[j] & (1 << n))) continue;
                     var pr = Math.floor((n - 1) / 3), pc = (n - 1) % 3;
@@ -447,7 +508,7 @@
         // grid lines
         for (var k = 0; k <= 9; k++) {
             var bold = k % 3 === 0;
-            ctx.strokeStyle = bold ? p.border : p.gridLine;
+            ctx.strokeStyle = bold ? '#7283ac' : '#364262';
             ctx.lineWidth = bold ? 2 : 1;
             ctx.beginPath();
             ctx.moveTo(g.ox + k * g.cell, g.oy); ctx.lineTo(g.ox + k * g.cell, g.oy + g.size);
@@ -460,9 +521,10 @@
         ctx.strokeRect(g.ox + 1, g.oy + 1, g.size - 2, g.size - 2);
     }
 
-    var loop = Arcade.loop({ update: function () {}, render: render });
+    var loop = Arcade.loop({ idle: function () { return true; }, update: function () {}, render: render });
 
     Arcade.init({
+        guide: 'Choose a square, then a number. Pencil adds notes.',
         slug: 'sudoku',
         title: 'Sudoku',
         accent: 'yellow',
@@ -470,10 +532,11 @@
             best: [[523, 0.12, 'triangle'], [659, 0.12, 'triangle'], [784, 0.12, 'triangle'], [1046, 0.26, 'triangle']],
             over: [[523, 0.12, 'triangle'], [659, 0.12, 'triangle'], [784, 0.22, 'triangle']]
         },
-        onPause: function () { stopTimer(); },
-        onResume: function () { if (phase === 'play') startTimer(); }
+        onPause: function () { stopTimer(); save(); loop.pause(); },
+        onResume: function () { if (phase === 'play') { startTimer(); loop.resume(); } }
     });
 
+    window.addEventListener('pagehide', save);
     view.refit();
     loop.start();
     showSelect();

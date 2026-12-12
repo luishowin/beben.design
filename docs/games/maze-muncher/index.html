@@ -19,14 +19,13 @@
 <body>
 
 <main class="arc-stage"><canvas id="game" class="arc-surface"></canvas>
-    <span class="arc-proto">Prototype &middot; full game coming soon</span>
 </main>
 
 <script>
 (function () {
     'use strict';
 
-    /* MAZE MUNCHER (prototype)
+    /* MAZE MUNCHER
        Eat every pellet. The chaser wants you. Power pellets turn the tables. */
 
     var C = 15, R = 13;
@@ -36,7 +35,7 @@
     var view = Arcade.fitCanvas(canvas, { aspect: C / R, maxW: 480 });
 
     var walls, pellets, player, ghost, dir, queue, score, lives, level, over;
-    var edibleT, ghostStepT, ghostMoveT, powerCells;
+    var started, progress, edibleT, ghostStepT, ghostMoveT, powerCells;
 
     function open(x, y) {
         return x >= 0 && y >= 0 && x < C && y < R && !walls[y][x];
@@ -65,7 +64,12 @@
             walls[pick[1]][pick[0]] = false;
             stack.push([pick[0], pick[1]]);
         }
-        // border ring stays walled; spawn corners are open by construction (odd coords)
+        // Open a few loops for escape routes and both starting directions.
+        walls[R - 3][1] = walls[R - 2][2] = false;
+        for (var y = 1; y < R - 1; y += 2) {
+            var x = 2 + 2 * Math.floor(Math.random() * ((C - 3) / 2));
+            walls[y][x] = false;
+        }
     }
 
     function placePellets() {
@@ -74,7 +78,7 @@
         var cells = [];
         for (var y = 0; y < R; y++)
             for (var x = 0; x < C; x++)
-                if (!walls[y][x]) cells.push([x, y]);
+                if (!walls[y][x] && !(x === 1 && y === R - 2)) cells.push([x, y]);
         for (var i = 0; i < cells.length; i++) pellets.push(cells[i].slice());
         // power pellets: the 4 cells farthest from center
         var cx = (C - 1) / 2, cy = (R - 1) / 2;
@@ -98,10 +102,11 @@
     function newLevel() {
         buildMaze();
         placePellets();
+        started = false; progress = 0;
         player = { cx: 1, cy: R - 2, px: 1, py: R - 2 };
         dir = { x: 0, y: 0 };
         queue = [];
-        ghost = { cx: (C - 1) / 2, cy: (R - 1) / 2, px: (C - 1) / 2, py: (R - 1) / 2 };
+        ghost = { cx: 7, cy: 5, px: 7, py: 5 };
         edibleT = 0;
         ghostStepT = 0;
         ghostMoveT = Math.max(0.18, 0.34 - (level - 1) * 0.03);
@@ -114,9 +119,10 @@
     };
 
     function pushDir(d) {
-        var last = queue.length ? queue[queue.length - 1] : dir;
-        if (d.x === -last.x && d.y === -last.y) return;  // no 180s while moving
-        if (queue.length < 3) queue.push(d);
+        if (over) return;
+        if (!started && !open(player.cx + d.x, player.cy + d.y)) return;
+        started = true;
+        queue[0] = d; // keep a turn until the next junction
     }
 
     Arcade.swipe(document.body, function (d) { pushDir(DIRS[d]); });
@@ -138,18 +144,14 @@
         });
     }
 
-    function playerCell() {
-        var cell = view.w / C;
-        return { x: Math.floor(player.px / cell), y: Math.floor(player.py / cell) };
-    }
-
     function loseLife() {
         lives--;
         Arcade.audio.play('boom');
         Arcade.haptics.buzz('error');
         if (lives <= 0) { endGame(); return; }
+        started = false; progress = 0;
         player = { cx: 1, cy: R - 2, px: 1, py: R - 2 };
-        ghost = { cx: (C - 1) / 2, cy: (R - 1) / 2, px: (C - 1) / 2, py: (R - 1) / 2 };
+        ghost = { cx: 7, cy: 5, px: 7, py: 5 };
         queue = [];
         dir = { x: 0, y: 0 };
         edibleT = 0;
@@ -176,34 +178,22 @@
     }
 
     function update(dt) {
-        if (over) return;
-
-        var cell = view.w / C;
-        var speed = cell * 8;
-
-        // player movement toward queued dir through open cells.
-        // aligned = at (or almost at) a cell centre, the only place turns are legal
-        var aligned = Math.abs(player.px * cell - player.cx * cell) < 2 &&
-                      Math.abs(player.py * cell - player.cy * cell) < 2;
-        if (queue.length && aligned) {
-            var want = queue.shift();
-            if (open(player.cx + want.x, player.cy + want.y)) dir = want;
+        if (over || !started) return;
+        if (!progress) {
+            var want = queue[0];
+            if (want && open(player.cx + want.x, player.cy + want.y)) {
+                dir = want; queue.length = 0;
+            }
+            if (!open(player.cx + dir.x, player.cy + dir.y)) dir = { x: 0, y: 0 };
         }
-        var tx = player.px + dir.x * speed * dt / cell;
-        var ty = player.py + dir.y * speed * dt / cell;
-        if (open(Math.round(tx), Math.round(ty))) {
-            player.px = tx; player.py = ty;
-            player.cx = Math.round(player.px); player.cy = Math.round(player.py);
-        } else {
-            // bumped a wall: snap back to the centre of the cell we came
-            // from (floor/ceil by travel direction), so the turn queue —
-            // which only fires at cell centres — can run again.
-            // (previously the player stopped mid-cell, possibly inside the
-            // wall, and could never turn: stuck forever)
-            player.px = dir.x > 0 ? Math.floor(player.px) : dir.x < 0 ? Math.ceil(player.px) : Math.round(player.px);
-            player.py = dir.y > 0 ? Math.floor(player.py) : dir.y < 0 ? Math.ceil(player.py) : Math.round(player.py);
-            player.cx = player.px; player.cy = player.py;
-            dir = { x: 0, y: 0 };
+        if (dir.x || dir.y) {
+            progress = Math.min(1, progress + dt * 7.5);
+            player.px = player.cx + dir.x * progress;
+            player.py = player.cy + dir.y * progress;
+            if (progress === 1) {
+                player.cx = player.px; player.cy = player.py;
+                progress = 0;
+            }
         }
 
         // pellets
@@ -235,16 +225,18 @@
         ghostStepT += dt;
         if (ghostStepT >= ghostMoveT) {
             ghostStepT = 0;
-            ghostStep();
+            if (Math.hypot(player.px - ghost.cx, player.py - ghost.cy) > 0.68) ghostStep();
         }
 
         // collision
-        if (player.cx === ghost.cx && player.cy === ghost.cy) {
+        if (Math.hypot(player.px - ghost.cx, player.py - ghost.cy) < 0.69) {
             if (edibleT > 0) {
                 score += 50;
                 Arcade.audio.play('merge');
                 Arcade.ui.setScore(String(score).padStart(3, '0'));
-                ghost = { cx: (C - 1) / 2, cy: (R - 1) / 2, px: (C - 1) / 2, py: (R - 1) / 2 };
+                var gx = player.cx < 7 ? C - 2 : 1;
+                var gy = player.cy < 6 ? R - 2 : 1;
+                ghost = { cx: gx, cy: gy, px: gx, py: gy };
                 edibleT = 0;
             } else {
                 loseLife();
@@ -260,12 +252,21 @@
         ctx.fillStyle = p.bg;
         ctx.fillRect(0, 0, view.w, view.h);
 
-        // walls
-        ctx.fillStyle = p.border;
-        for (var y = 0; y < R; y++)
-            for (var x = 0; x < C; x++)
-                if (walls[y][x])
-                    ctx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
+        ctx.fillStyle = '#060921';
+        ctx.fillRect(0, 0, view.w, view.h);
+        for (var y = 0; y < R; y++) {
+            for (var x = 0; x < C; x++) {
+                if (!walls[y][x]) continue;
+                var xx = x * cell, yy = y * cell;
+                ctx.fillStyle = '#20285c';
+                ctx.fillRect(xx, yy, cell + .5, cell + .5);
+                ctx.fillStyle = '#628dff';
+                if (open(x - 1, y)) ctx.fillRect(xx, yy, 2, cell);
+                if (open(x + 1, y)) ctx.fillRect(xx + cell - 2, yy, 2, cell);
+                if (open(x, y - 1)) ctx.fillRect(xx, yy, cell, 2);
+                if (open(x, y + 1)) ctx.fillRect(xx, yy + cell - 2, cell, 2);
+            }
+        }
 
         // pellets
         ctx.fillStyle = p.headers;
@@ -280,6 +281,7 @@
                 ctx.fill();
                 ctx.globalAlpha = 1;
             } else {
+                ctx.fillStyle = '#ffead6';
                 ctx.fillRect(pl[0] * cell + cell * 0.38, pl[1] * cell + cell * 0.38, cell * 0.24, cell * 0.24);
             }
         }
@@ -304,20 +306,24 @@
         var px = player.px * cell + cell / 2, py = player.py * cell + cell / 2;
         ctx.fillStyle = p.accent;
         ctx.beginPath();
-        var a0 = 0.25 + (dir.x === 1 ? 0 : dir.x === -1 ? Math.PI : dir.y === 1 ? Math.PI / 2 : -Math.PI / 2);
-        ctx.arc(px, py, cell * 0.4, a0, a0 + Math.PI * 1.5);
+        var mouth = 0.18 + Math.sin(progress * Math.PI) * 0.52;
+        var a0 = (dir.x === 1 ? 0 : dir.x === -1 ? Math.PI : dir.y === 1 ? Math.PI / 2 : -Math.PI / 2);
+        ctx.arc(px, py, cell * 0.4, a0 + mouth, a0 + Math.PI * 2 - mouth);
         ctx.lineTo(px, py);
         ctx.closePath();
         ctx.fill();
 
-        // lives
-        ctx.fillStyle = p.red;
-        for (var i = 0; i < lives; i++) ctx.fillRect(8 + i * 14, 8, 8, 8);
+        Arcade.art.hearts(ctx, lives, 10, 9, p.red);
+        ctx.fillStyle = p.neon.blue;
+        ctx.fillRect(0, view.h - 4, view.w * edibleT / 6, 4);
+        if (!started) Arcade.art.prompt(view, Arcade.env.touch ? 'SWIPE UP OR RIGHT' : 'PRESS ↑ OR →', 0.57);
     }
 
     var loop = Arcade.loop({ update: update, render: render });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Swipe to turn. Gold pellets let you chase back.' : 'Arrows or WASD to turn · Gold pellets turn the tables',
+        slug: 'maze-muncher',
         title: 'Maze Muncher',
         accent: 'yellow',
         onPause: function () { loop.pause(); },

@@ -29,7 +29,7 @@
     var canvas = document.getElementById('game');
     var view = Arcade.fitCanvas(canvas, { aspect: 0.66, maxW: 420 });
 
-    var PERFECT_PX = 4;
+    var PERFECT_PX = 5, streak = 0;
 
     var stack, current, score, t, dead, camY, hue;
 
@@ -37,7 +37,7 @@
     function baseW() { return view.w * 0.55; }
 
     function reset() {
-        score = 0;
+        score = 0; streak = 0;
         t = 0;
         dead = false;
         camY = 0;
@@ -58,12 +58,12 @@
             // oscillation params — evaluated from elapsed time, frame-rate-proof
             amp: (view.w - top.w) / 2 + top.w * 0.35,
             speed: 1.6 + Math.min(score * 0.07, 2.6),
-            t0: t
+            t0: t, side: stack.length % 2 ? -1 : 1
         };
     }
 
     function currentX() {
-        return view.w / 2 + Math.sin((t - current.t0) * current.speed) * current.amp;
+        return view.w / 2 + current.side * Math.cos((t - current.t0) * current.speed) * current.amp;
     }
 
     function drop() {
@@ -77,9 +77,11 @@
             var w = Math.min(top.w + 6, baseW());
             stack.push({ x: top.x, w: w, y: current.y, hue: current.hue, flash: 0.35 });
             score++;
-            Arcade.audio.play('merge');
+            streak++;
+            Arcade.audio.play('bounce', 520 + Math.min(8, streak) * 75);
             Arcade.haptics.buzz('success');
         } else {
+            streak = 0;
             var overlap = top.w - Math.abs(delta);
             if (overlap <= 0) { miss(); return; }
             var nx = (Math.max(x - current.w / 2, top.x - top.w / 2) +
@@ -107,11 +109,11 @@
     }
 
     document.body.addEventListener('pointerdown', function (e) {
-        if (e.target.closest('.arc-bar, .arc-overlay')) return;
+        if (!e.isPrimary || !e.target.closest('.arc-stage')) return;
         drop();
     });
     document.addEventListener('keydown', function (e) {
-        if (e.key === ' ') { e.preventDefault(); drop(); }
+        if (!e.repeat && e.key === ' ') { e.preventDefault(); drop(); }
     });
 
     function slabScreenY(level) {
@@ -181,6 +183,15 @@
             ctx.fillRect(cx + cw * 0.4, cy - 7, cw * 0.3, 3);
         }
 
+        // City silhouette recedes as the tower rises.
+        ctx.fillStyle = '#30244d';
+        for (var i = 0; i < 18; i++) {
+            var roof = view.h - (44 + (i * 79) % 87) + camY * 0.32;
+            ctx.fillStyle = '#30244d';
+            ctx.fillRect(i * 24, roof, 24, 140);
+            ctx.fillStyle = '#ffce8877';
+            for (var j = 0; j < 6; j++) ctx.fillRect(i * 24 + 6 + (j % 2) * 8, roof + 8 + j * 12, 4, 5);
+        }
         // faint altitude lines
         ctx.strokeStyle = p.gridLine;
         ctx.lineWidth = 1;
@@ -196,6 +207,9 @@
             ctx.fillRect(x - s.w / 2, sy, s.w, h - 2);
             ctx.fillStyle = 'rgba(0,0,0,0.18)';
             ctx.fillRect(x - s.w / 2, sy + h - 6, s.w, 4);
+            ctx.fillStyle = '#ffffff66';
+            ctx.fillRect(x - s.w / 2, sy, s.w, 3);
+            for (var k = 6; k < s.w - 8; k += 16) ctx.fillRect(x - s.w / 2 + k, sy + 8, 6, 8);
         }
 
         stack.forEach(function (s) { drawSlab(s, s.x); });
@@ -225,17 +239,14 @@
             }
         }
 
-        if (score === 0 && !dead) {
-            ctx.fillStyle = p.muted;
-            ctx.font = '600 13px ui-monospace, Menlo, Consolas, monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(Arcade.env.touch ? 'TAP TO DROP — LAND IN THE RAILS' : 'SPACE TO DROP — LAND IN THE RAILS', view.w / 2, view.h * 0.3);
-        }
+        if (streak && !dead) Arcade.art.prompt(view, 'PERFECT × ' + streak, 0.16);
+        if (score === 0 && !dead) Arcade.art.prompt(view, Arcade.env.touch ? 'TAP TO DROP' : 'SPACE TO DROP', 0.3);
     }
 
     var loop = Arcade.loop({ update: update, render: render });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Tap to stack. Perfect drops restore some width.' : 'Space to stack · Perfect drops restore some width',
         slug: 'skystack',
         title: 'Skystack',
         accent: 'blue',

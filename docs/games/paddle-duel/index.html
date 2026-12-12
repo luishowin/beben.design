@@ -64,7 +64,7 @@
     }
 
     function newMatch() {
-        pScore = 0; cScore = 0;
+        pScore = 0; cScore = 0; keys = {}; pointers = {};
         pPaddle = { x: view.w / 2 };
         cPaddle = { x: view.w / 2 };
         centerBall(Math.random() < 0.5 ? 1 : -1);
@@ -112,7 +112,7 @@
         actions.appendChild(vs2p);
         panel.appendChild(actions);
         selEl.appendChild(panel);
-        document.body.appendChild(selEl);
+        Arcade.ui.showPanel(selEl);
     }
     function chooseMode(m) {
         mode = m;
@@ -175,8 +175,8 @@
 
     canvas.addEventListener('pointerdown', function (e) {
         if (phase === 'select' || phase === 'over') return;
-        var half = whichHalf(e.clientY);
-        if (mode === 'cpu' && half === 'top') return;   // CPU owns the top
+        var half = mode === 'cpu' ? 'bottom' : whichHalf(e.clientY);
+        if (Object.values(pointers).includes(half)) return;
         pointers[e.pointerId] = half;
         assign(half, relX(e.clientX));
         if (phase === 'serve') serve();
@@ -199,8 +199,11 @@
     document.addEventListener('keyup', function (e) { keys[e.key] = false; });
 
     function keyboardPaddle(dt) {
-        var kv = ((keys.ArrowRight || keys.d || keys.D) ? 1 : 0) - ((keys.ArrowLeft || keys.a || keys.A) ? 1 : 0);
-        if (kv) pPaddle.x = clampX(pPaddle.x + kv * view.w * 1.6 * dt);
+        var arrows = Number(!!keys.ArrowRight) - Number(!!keys.ArrowLeft);
+        var letters = Number(!!(keys.d || keys.D)) - Number(!!(keys.a || keys.A));
+        var travel = view.w * 1.6 * dt;
+        pPaddle.x = clampX(pPaddle.x + (arrows || (mode === 'cpu' ? letters : 0)) * travel);
+        if (mode === '2p') cPaddle.x = clampX(cPaddle.x + letters * travel);
     }
 
     function clampX(x) {
@@ -232,7 +235,7 @@
         ball.vx = Math.sin(ang) * speed;
         ball.vy = (ball.vy < 0 ? 1 : -1) * Math.abs(Math.cos(ang) * speed);
         rally++;
-        Arcade.audio.play('bounce');
+        Arcade.audio.play('bounce', (ball.vy > 0 ? 425 : 565) + Math.min(160, rally * 8));
         Arcade.haptics.buzz('light');
     }
 
@@ -246,8 +249,11 @@
 
         if (phase === 'serve') {
             ball.x = view.w / 2;
-            serveTimer -= dt;
-            if (serveTimer <= 0) serve();
+            // The opening serve waits for both players to be ready.
+            if (pScore || cScore) {
+                serveTimer -= dt;
+                if (serveTimer <= 0) serve();
+            }
             return;
         }
 
@@ -352,6 +358,11 @@
         ctx.fillStyle = p.accent;
         ctx.fillRect(pPaddle.x - hw, bottomY() - ph, hw * 2, ph * 2);
 
+        ctx.fillStyle = '#ffffff70';
+        ctx.fillRect(cPaddle.x - hw, topY() - ph, hw * 2, 3);
+        ctx.fillRect(pPaddle.x - hw, bottomY() - ph, hw * 2, 3);
+        if (phase === 'play') Arcade.art.trail(ctx, ball, ballR(), '#e4ff7e');
+
         // ball: pixel tennis ball — optic yellow disc, white seams
         if (phase === 'serve' || phase === 'play') {
             var r = ballR();
@@ -374,16 +385,13 @@
             }
         }
 
-        if (phase === 'serve') {
-            ctx.fillStyle = p.muted;
-            ctx.font = '600 12px ui-monospace, Menlo, Consolas, monospace';
-            ctx.fillText(Arcade.env.touch ? 'TAP TO SERVE' : 'SPACE TO SERVE', view.w / 2, view.h / 2);
-        }
+        if (phase === 'serve') Arcade.art.prompt(view, Arcade.env.touch ? 'TAP TO SERVE' : 'SPACE TO SERVE', 0.42);
     }
 
     var loop = Arcade.loop({ update: update, render: render });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Drag on your side to move. Tap to serve.' : 'Arrows for bottom · A / D for top · Space to serve',
         slug: 'paddle-duel',
         title: 'Paddle Duel',
         accent: 'lime',
@@ -391,7 +399,7 @@
             best: [[523, 0.08], [659, 0.08], [784, 0.08], [1046, 0.2]],
             over: [[392, 0.1], [330, 0.1], [262, 0.2]]
         },
-        onPause: function () { loop.pause(); },
+        onPause: function () { keys = {}; pointers = {}; loop.pause(); },
         onResume: function () { if (phase !== 'select' && phase !== 'over') loop.resume(); }
     });
 

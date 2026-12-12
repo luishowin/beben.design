@@ -15,32 +15,10 @@
     <link rel="icon" href="/games/icons/icon-192.png" type="image/png">
     <link rel="stylesheet" href="../arcade.css">
     <script src="../arcade.js"></script>
-    <style>
-        /* live turn indicator, tucked under the board; the stage keeps a band
-           reserved for it so the text never lands on the bottom row */
-        .arc-stage { padding-bottom: calc(1.9rem + env(safe-area-inset-bottom)); }
-        .arc-status {
-            position: absolute;
-            bottom: 0.55rem;
-            left: 0;
-            right: 0;
-            z-index: 5;
-            text-align: center;
-            font-size: 0.6rem;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            pointer-events: none;
-            white-space: nowrap;
-        }
-        .arc-status--red { color: var(--neon-red); }
-        .arc-status--light { color: #EAF2FF; }
-    </style>
 </head>
 <body>
 
 <main class="arc-stage"><canvas id="game" class="arc-surface"></canvas>
-    <span class="arc-proto">Beta</span>
     <span class="arc-status" id="status" role="status" aria-live="polite"></span>
 </main>
 
@@ -60,7 +38,7 @@
     var view = Arcade.fitCanvas(canvas, { aspect: 1, maxW: 480 });
     var statusEl = document.getElementById('status');
 
-    var board, mode, turn, sel, moves, caps, over, aiTimer, selEl;
+    var board, mode, turn, sel, moves, caps, over, aiDelay, selEl, chain, mustJump, last;
 
     /* ── mode preference (Safari private mode throws) ────────────── */
     function readMode() {
@@ -89,7 +67,7 @@
         moves = [];
         caps = { red: 0, light: 0 };
         over = false;
-        clearTimeout(aiTimer);
+        aiDelay = 0; chain = mustJump = false; last = null;
         updateHud();
     }
 
@@ -129,6 +107,7 @@
     }
 
     function applyMove(from, to, via) {
+        last = { from: from, to: to };
         var p = board[from.y][from.x];
         board[to.y][to.x] = p;
         board[from.y][from.x] = 0;
@@ -150,6 +129,10 @@
                 txt = turn > 0 ? 'Your move' : 'CPU thinking';
                 cls = turn > 0 ? 'arc-status--red' : 'arc-status--light';
             }
+            if (mode === '2p' || turn > 0) {
+                if (chain) txt = 'Continue jumping';
+                else if (mustJump) txt += ' · jump required';
+            }
             statusEl.textContent = txt;
             statusEl.className = 'arc-status ' + cls;
         }
@@ -157,7 +140,7 @@
 
     function endGame(winner) {                          // winner: 1 red, -1 light
         over = true;
-        clearTimeout(aiTimer);
+        aiDelay = 0; chain = mustJump = false; last = null;
         var opts = { onReplay: showSelect };
         if (mode === '2p') {
             Arcade.audio.play('fanfare');
@@ -181,10 +164,12 @@
 
     function afterMove(sign) {
         var opp = -sign;
-        if (!allMovesFor(opp).length) { endGame(sign); return; }
+        var legal = allMovesFor(opp);
+        if (!legal.length) { endGame(sign); return; }
+        mustJump = legal.some(function (m) { return m.to[0].via; });
         turn = opp;
         updateHud();
-        if (mode === 'cpu' && turn < 0) aiTimer = setTimeout(aiMove, 550);
+        if (mode === 'cpu' && turn < 0) aiDelay = 0.48;
     }
 
     /* ── AI: depth-2 minimax with alpha-beta over single moves ────
@@ -229,9 +214,8 @@
             }
         }
         board = saved;
-        // jumps first: better pruning, and captures usually lead
-        out.sort(function (a, b2) { return (b2.jump ? 1 : 0) - (a.jump ? 1 : 0); });
-        return out;
+        var jumps = out.filter(function (m) { return m.jump; });
+        return jumps.length ? jumps : out;
     }
 
     function aiApply(b, mv) {
@@ -269,6 +253,7 @@
     function aiMove() {
         if (over || mode !== 'cpu' || turn > 0) return;
         var moves = aiStaticMoves(board, -1);
+        if (chain) moves = moves.filter(function (m) { return m.from.x === sel.x && m.from.y === sel.y; });
         if (!moves.length) { endGame(1); return; }
         var scored = moves.map(function (mv) {
             var v = aiSearch(aiApply(board, mv), 1, -Infinity, Infinity, false);
@@ -276,11 +261,7 @@
         });
         scored.sort(function (a, b) { return b.v - a.v; });
         var pick = scored[0].mv;
-        var via = pick.to.via || null;
-        if (via) caps.light++;
-        applyMove(pick.from, pick.to, via);
-        Arcade.audio.play(via ? 'merge' : 'bounce');
-        afterMove(-1);
+        playerMove(pick.from, pick.to);
     }
 
     function playerMove(from, to) {
@@ -291,27 +272,29 @@
             Arcade.audio.play('merge');
             Arcade.haptics.buzz('medium');
         } else {
-            Arcade.audio.play('bounce');
+            Arcade.audio.play('piece');
         }
         applyMove(from, to, via);
+        // Crowning ends a turn in English draughts.
+        chain = false;
+        if (via && p === board[to.y][to.x]) {
+            var extra = movesFor(to.x, to.y).jumps;
+            if (extra.length) {
+                sel = to; moves = extra; chain = true;
+                if (turn < 0 && mode === 'cpu') aiDelay = 0.36;
+                updateHud();
+                return;
+            }
+        }
         sel = null;
         moves = [];
         afterMove(p > 0 ? 1 : -1);
     }
 
-    function cellAt(e) {
-        var r = canvas.getBoundingClientRect();
-        var cx = (e.clientX - r.left) / r.width * view.w;
-        var cy = (e.clientY - r.top) / r.height * view.h;
-        return { x: Math.floor(cx / (view.w / N)), y: Math.floor(cy / (view.h / N)) };
-    }
-
-    canvas.addEventListener('pointerdown', function (e) {
-        e.preventDefault();
+    var drawCursor = Arcade.boardInput(view, function (c, drag) {
         if (over || selEl) return;                     // game over, or mode picker open
         if (mode === 'cpu' && turn < 0) return;        // CPU is moving
-        var c = cellAt(e);
-        if (sel && sel.x === c.x && sel.y === c.y) { sel = null; moves = []; return; }
+        if (!chain && sel && sel.x === c.x && sel.y === c.y) { sel = null; moves = []; return; }
         // click a highlighted target?
         for (var i = 0; i < moves.length; i++) {
             if (moves[i].x === c.x && moves[i].y === c.y) {
@@ -319,11 +302,13 @@
                 return;
             }
         }
+        if (chain || drag) return;
         // select a piece of the side to move
         var sign = Math.sign(board[c.y][c.x]);
         if (sign === turn) {
             var mf = movesFor(c.x, c.y);
-            var opts = mf.jumps.length ? mf.jumps : mf.steps;
+            var opts = mustJump ? mf.jumps : mf.steps;
+            if (!opts.length) { Arcade.audio.play('denied'); return; }
             if (opts.length) {
                 sel = { x: c.x, y: c.y };
                 moves = opts;
@@ -337,7 +322,7 @@
 
     /* ── mode picker (1 player vs CPU / 2 players hot-seat) ──────── */
     function showSelect() {
-        clearTimeout(aiTimer);
+        aiDelay = 0; chain = mustJump = false; last = null;
         if (statusEl) statusEl.textContent = '';
         if (selEl) return;
         selEl = document.createElement('div');
@@ -354,7 +339,7 @@
         actions.appendChild(modeButton('2 Players', '2p'));
         panel.appendChild(actions);
         selEl.appendChild(panel);
-        document.body.appendChild(selEl);
+        Arcade.ui.showPanel(selEl);
     }
     function modeButton(label, m) {
         var btn = document.createElement('button');
@@ -381,11 +366,17 @@
 
         for (var y = 0; y < N; y++) {
             for (var x = 0; x < N; x++) {
-                ctx.fillStyle = (x + y) % 2 === 1 ? '#1E2540' : '#0B0E1E';
+                ctx.fillStyle = (x + y) % 2 === 1 ? '#242943' : '#66586b';
                 ctx.fillRect(x * cell, y * cell, cell, cell);
             }
         }
 
+        if (last) {
+            ctx.strokeStyle = '#ffd588aa'; ctx.lineWidth = 2;
+            [last.from, last.to].forEach(function (sq) {
+                ctx.strokeRect(sq.x * cell + 2, sq.y * cell + 2, cell - 4, cell - 4);
+            });
+        }
         // selection + target highlights
         if (sel) {
             ctx.fillStyle = 'rgba(255,213,51,0.3)';
@@ -405,7 +396,11 @@
                 var cx = (x + 0.5) * cell, cy = (y + 0.5) * cell;
                 ctx.beginPath();
                 ctx.arc(cx, cy, cell * 0.38, 0, Math.PI * 2);
-                ctx.fillStyle = v > 0 ? p.red : '#EAF2FF';
+                var face = ctx.createLinearGradient(cx, cy - cell * .38, cx, cy + cell * .38);
+                face.addColorStop(0, v > 0 ? '#ff9587' : '#fffbe6');
+                face.addColorStop(.52, v > 0 ? '#ff4955' : '#e4ecff');
+                face.addColorStop(1, v > 0 ? '#b32140' : '#919abd');
+                ctx.fillStyle = face;
                 ctx.fill();
                 ctx.strokeStyle = v > 0 ? '#7A1626' : '#6A7084';
                 ctx.lineWidth = 2;
@@ -430,9 +425,17 @@
         }
     }
 
-    var loop = Arcade.loop({ update: function () {}, render: render });
+    var loop = Arcade.loop({
+        idle: function () { return !(aiDelay > 0); },
+        update: function (dt) {
+            if (aiDelay > 0 && (aiDelay -= dt) <= 0) aiMove();
+        },
+        render: function () { render(); drawCursor(); }
+    });
 
     Arcade.init({
+        guide: 'Tap a piece, then a marked square. Jumps are compulsory.',
+        slug: 'checkers',
         title: 'Checkers',
         accent: 'red',
         onPause: function () { loop.pause(); },

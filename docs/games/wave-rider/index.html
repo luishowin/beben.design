@@ -19,7 +19,6 @@
 <body>
 
 <main class="arc-stage"><canvas id="game" class="arc-surface"></canvas>
-    <span class="arc-proto">Beta</span>
 </main>
 
 <script>
@@ -44,7 +43,7 @@
     var spawnIslet, spawnCoral, spawnBuoy, spawnStar, spawnHeart;
 
     function reset() {
-        speed = 130;
+        speed = 130; started = false; dragging = false; target = null;
         dist = 0;
         score = 0;
         lives = LIVES;
@@ -95,12 +94,12 @@
     function launch() {
         airT = AIR_DUR;
         score += 25;
-        Arcade.audio.play('flap');
+        Arcade.audio.play('surf');
         Arcade.haptics.buzz('light');
     }
 
     /* ── input: drag anywhere + arrows/WASD ─────────────────────── */
-    var dragging = false;
+    var dragging = false, started = false, target = null;
     function pointTo(e) {
         var r = canvas.getBoundingClientRect();
         return {
@@ -110,23 +109,23 @@
     }
     canvas.addEventListener('pointerdown', function (e) {
         e.preventDefault();
-        dragging = true;
+        dragging = true; started = true;
         var p = pointTo(e);
-        px = clampX(p.x); py = clampY(p.y);
+        target = { x: clampX(p.x), y: clampY(p.y - (e.pointerType === 'touch' ? 46 : 0)) };
     });
     canvas.addEventListener('pointermove', function (e) {
         if (!dragging) return;
         e.preventDefault();
         var p = pointTo(e);
-        px = clampX(p.x); py = clampY(p.y);
+        target = { x: clampX(p.x), y: clampY(p.y - (e.pointerType === 'touch' ? 46 : 0)) };
     });
-    window.addEventListener('pointerup', function () { dragging = false; });
+    canvas.addEventListener('pointerup', function (e) { if (e.isPrimary) dragging = false; });
     window.addEventListener('pointercancel', function () { dragging = false; });
     document.addEventListener('keydown', function (e) {
         var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'].indexOf(k) === -1) return;
         e.preventDefault();
-        keys[k] = true;
+        started = true; target = null; keys[k] = true;
     });
     document.addEventListener('keyup', function (e) {
         var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -150,7 +149,7 @@
     }
 
     function update(dt) {
-        if (over) return;
+        if (over || !started) return;
         t += dt;
         dist += speed * dt;
         speed = Math.min(340, speed + dt * 3.5);
@@ -159,7 +158,13 @@
         airT = Math.max(0, airT - dt);
         var airborne = airT > 0;
 
-        // keyboard velocity (drag sets position directly)
+        // Follow the finger without teleporting across hazards.
+        if (target) {
+            var length = Math.hypot(target.x - px, target.y - py);
+            var step = Math.min(1, 680 * dt / Math.max(1, length));
+            px += (target.x - px) * step;
+            py += (target.y - py) * step;
+        }
         var ax = 0, ay = 0;
         if (keys.ArrowLeft || keys.a) ax -= 1;
         if (keys.ArrowRight || keys.d) ax += 1;
@@ -173,7 +178,7 @@
         pvx = ax; pvy = ay;
 
         // foam streaks for a sense of speed
-        if (Math.random() < 0.5) {
+        if (Math.random() < dt * 28) {
             foam.push({ x: view.w + 10, y: Math.random() * view.h, len: 20 + Math.random() * 40 });
         }
         for (var fi = foam.length - 1; fi >= 0; fi--) {
@@ -201,7 +206,7 @@
             // ramp zone sits on the islet's leading (left) edge
             if (isl.ramp && px > isl.x - isl.r - 26 && px < isl.x - isl.r + 8 &&
                 Math.abs(isl.y - py) < isl.r * 0.8) {
-                launch();
+                launch(); airborne = true;
                 continue;
             }
             if (Math.hypot(isl.x - px, isl.y - py) < isl.r + 11) {
@@ -295,12 +300,18 @@
 
         // deep water
         var grad = ctx.createLinearGradient(0, 0, 0, view.h);
-        grad.addColorStop(0, '#0A2440');
-        grad.addColorStop(0.5, '#0E3157');
-        grad.addColorStop(1, '#081A30');
+        grad.addColorStop(0, '#0c436e');
+        grad.addColorStop(0.5, '#087d92');
+        grad.addColorStop(1, '#102f61');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, view.w, view.h);
 
+        ctx.fillStyle = '#8bfffb30';
+        for (var i = 0; i < 75; i++) {
+            var x = (i * 59 - dist * 0.7) % (view.w + 30);
+            if (x < 0) x += view.w + 30;
+            ctx.fillRect(x - 14, (i * 131) % view.h + Math.sin(i + t) * 4, 5 + i % 11, 2);
+        }
         // drifting swell bands
         ctx.strokeStyle = 'rgba(25,198,255,0.10)';
         ctx.lineWidth = 2;
@@ -533,17 +544,18 @@
             ctx.restore();
         }
 
-        // lives
-        ctx.fillStyle = p.accent;
-        for (var li = 0; li < lives; li++) ctx.fillRect(10 + li * 14, 10, 8, 8);
+        Arcade.art.hearts(ctx, lives, 10, 10, '#ff88af');
+        if (!started) Arcade.art.prompt(view, Arcade.env.touch ? 'DRAG TO SURF' : 'ARROWS TO SURF', 0.64);
     }
 
     var loop = Arcade.loop({ update: update, render: render });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Drag to surf · Collect stars · Use ramps to jump' : 'Arrows or WASD to surf · Ride ramps over coral',
+        slug: 'wave-rider',
         title: 'Wave Rider',
         accent: 'pink',
-        onPause: function () { loop.pause(); },
+        onPause: function () { keys = {}; dragging = false; target = null; loop.pause(); },
         onResume: function () { loop.resume(); }
     });
 

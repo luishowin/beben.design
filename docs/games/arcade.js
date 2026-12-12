@@ -19,10 +19,11 @@
     var SETTINGS_KEY = 'beben-arcade-settings';
     var SCORES_KEY = 'beben-arcade-scores';
     var ACH_KEY = 'beben-arcade-achievements';
-    var DEFAULTS = { sound: true, haptics: true, hintDismissed: false, lastPlayed: null, crt: true, gameBackground: true };
+    var DEFAULTS = { sound: true, volume: 70, haptics: true, hintDismissed: false, lastPlayed: null, crt: true, gameBackground: true };
     var SLUGS = ['snake', '2048', 'blockfall', 'brick-bash', 'wingbeat',
         'pixel-dash', 'skystack', 'paddle-duel', 'star-swarm', 'sudoku', 'four-in-a-row',
-        'five-letter', 'dune-surf', 'safari-hop', 'pocket-putt'];
+        'five-letter', 'dune-surf', 'safari-hop', 'pocket-putt', 'void-dodger', 'maze-muncher',
+        'hop-across', 'wave-rider', 'solitaire', 'checkers', 'chess'];
 
     /* ── storage helpers (Safari private mode throws) ─────────── */
     function readJSON(key, fallback) {
@@ -100,25 +101,35 @@
     /* ── swipe/tap detector (2048, snake, blockfall soft drop) ── */
     function swipe(el, onSwipe, o) {
         o = o || {};
-        var min = o.min || 24, ratio = o.ratio || 1.5;
-        var sx = 0, sy = 0, st = 0, active = false;
+        var min = o.min || 16, active = null;
         el.addEventListener('pointerdown', function (e) {
-            active = true; sx = e.clientX; sy = e.clientY; st = performance.now();
+            if (active || e.button !== 0 || e.target.closest('button, a, .arc-bar, .arc-overlay')) return;
+            if (!e.isPrimary) return;
+            active = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+            e.target.setPointerCapture(e.pointerId);
         });
-        el.addEventListener('pointerup', function (e) {
-            if (!active) return;
-            active = false;
-            var dx = e.clientX - sx, dy = e.clientY - sy;
+        function move(e) {
+            if (!active || active.id !== e.pointerId) return;
+            var dx = e.clientX - active.x, dy = e.clientY - active.y;
             var ax = Math.abs(dx), ay = Math.abs(dy);
-            if (ax < min && ay < min) {
-                if (o.onTap) o.onTap(e);
+            if (Math.max(ax, ay) < min || (e.type === 'pointermove' && Math.max(ax, ay) < Math.min(ax, ay) * 1.15)) {
+                if (e.type === 'pointerup') {
+                    active = null;
+                    if (o.onTap) o.onTap(e);
+                }
                 return;
             }
-            var dt = performance.now() - st;
-            if (ax > ay * ratio) onSwipe(dx > 0 ? 'right' : 'left', { dist: ax, ms: dt });
-            else if (ay > ax * ratio) onSwipe(dy > 0 ? 'down' : 'up', { dist: ay, ms: dt });
+            var ms = performance.now() - active.t;
+            active = null; // one decision per gesture, as soon as the threshold is crossed
+            onSwipe(ax > ay ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'),
+                { dist: Math.max(ax, ay), ms: ms });
+        }
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', move);
+        el.addEventListener('lostpointercapture', function (e) {
+            if (active && e.pointerId === active.id) active = null;
         });
-        el.addEventListener('pointercancel', function () { active = false; });
+        document.addEventListener('arc-pause', function () { active = null; });
     }
 
     /* ── scores ───────────────────────────────────────────────── */
@@ -131,7 +142,7 @@
             var lower = !!(opts && opts.lowerIsBetter);
             var all = readJSON(SCORES_KEY, {});
             var prev = typeof all[slug] === 'number' ? all[slug] : null;
-            var isNew = prev === null || (lower ? value < prev : value > prev);
+            var isNew = (lower || value > 0) && (prev === null || (lower ? value < prev : value > prev));
             if (isNew) { all[slug] = value; writeJSON(SCORES_KEY, all); achRecordBest(); }
             return { best: isNew ? value : prev, isNew: isNew };
         }
@@ -148,27 +159,42 @@
     /* ── audio: lazy AudioContext + tiny 8-bit synth ──────────── */
     var ctx = null, master = null, noiseBuf = null;
 
+    function volume() {
+        return settingsData.sound ? Math.min(100, Math.max(0, +settingsData.volume || 0)) * 0.002 : 0;
+    }
+    settings.onChange(function (key) {
+        if (master && (key === 'sound' || key === 'volume')) {
+            master.gain.setTargetAtTime(volume(), ctx.currentTime, 0.008);
+        }
+    });
     function unlockAudio() {
         if (!ctx) {
             try {
                 var AC = window.AudioContext || window.webkitAudioContext;
-                ctx = new AC();
+                ctx = new AC({ latencyHint: 'interactive' });
                 master = ctx.createGain();
-                master.gain.value = 0.15;
-                master.connect(ctx.destination);
+                master.gain.value = volume();
+                var filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 4600;
+                master.connect(filter);
+                filter.connect(ctx.destination);
             } catch (e) { return; }
         }
-        if (ctx.state === 'suspended') ctx.resume();
-        if (ctx.state === 'running') {
-            document.removeEventListener('pointerdown', unlockAudio, true);
-            document.removeEventListener('keydown', unlockAudio, true);
-        }
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(function () {});
     }
+    // iOS can interrupt audio after a call. Retry on the next real gesture.
     document.addEventListener('pointerdown', unlockAudio, true);
     document.addEventListener('keydown', unlockAudio, true);
 
+    function envelope(g, t, dur, peak) {
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(peak, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    }
+
     function tone(freq, dur, type, o) {
-        if (!ctx || ctx.state !== 'running') return;
+        if (!master || ctx.state === 'closed') return;
         o = o || {};
         var t0 = ctx.currentTime + (o.when || 0);
         var osc = ctx.createOscillator();
@@ -176,14 +202,13 @@
         osc.type = type || 'square';
         osc.frequency.setValueAtTime(freq, t0);
         if (o.slideTo) osc.frequency.exponentialRampToValueAtTime(o.slideTo, t0 + dur);
-        g.gain.setValueAtTime(o.vol || 0.4, t0);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        envelope(g, t0, dur, o.vol || 0.4);
         osc.connect(g); g.connect(master);
         osc.start(t0); osc.stop(t0 + dur + 0.03);
     }
 
     function noise(dur, o) {
-        if (!ctx || ctx.state !== 'running') return;
+        if (!master || ctx.state === 'closed') return;
         o = o || {};
         if (!noiseBuf) {
             noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
@@ -196,27 +221,36 @@
         var lp = ctx.createBiquadFilter();
         lp.type = 'lowpass'; lp.frequency.value = o.freq || 800;
         var g = ctx.createGain();
-        g.gain.setValueAtTime(o.vol || 0.5, t0);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        envelope(g, t0, dur, o.vol || 0.5);
         src.connect(lp); lp.connect(g); g.connect(master);
         src.start(t0); src.stop(t0 + dur + 0.03);
     }
 
+    function chime(hz, delay) {
+        tone(hz, 0.19, 'triangle', { when: delay, vol: 0.48 });
+        tone(hz * 2, 0.09, 'sine', { when: delay, vol: 0.11 });
+    }
+    function chord(notes) {
+        notes.forEach(function (f, i) { chime(f, i * 0.073); });
+    }
     var SFX = {
-        tap:     function () { tone(600, 0.03, 'square', { vol: 0.3 }); },
-        move:    function () { tone(220, 0.04, 'square', { vol: 0.3 }); },
-        coin:    function () { tone(660, 0.05, 'square'); tone(880, 0.08, 'square', { when: 0.05 }); },
-        merge:   function () { tone(300, 0.12, 'triangle', { slideTo: 900, vol: 0.5 }); },
-        drop:    function () { tone(120, 0.06, 'square', { slideTo: 60 }); },
-        clear:   function () { tone(523, 0.06, 'square'); tone(659, 0.06, 'square', { when: 0.06 }); tone(784, 0.1, 'square', { when: 0.12 }); },
-        flap:    function () { tone(400, 0.08, 'triangle', { slideTo: 700, vol: 0.45 }); },
-        bounce:  function () { tone(880, 0.03, 'square', { vol: 0.3 }); },
-        boom:    function () { noise(0.25); tone(90, 0.22, 'square', { slideTo: 40, vol: 0.5 }); },
-        fanfare: function () { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.1, 'square', { when: i * 0.09 }); }); },
-        select:  function () { tone(500, 0.04, 'square', { vol: 0.35 }); tone(750, 0.05, 'square', { when: 0.04, vol: 0.35 }); },
-        coinup:  function () { tone(660, 0.05, 'square'); tone(880, 0.08, 'square', { when: 0.05 }); tone(1320, 0.12, 'square', { when: 0.13 }); },
-        denied:  function () { tone(160, 0.09, 'square', { vol: 0.4 }); tone(160, 0.09, 'square', { when: 0.11, vol: 0.4 }); },
-        achieve: function () { [659, 784, 988, 1319].forEach(function (f, i) { tone(f, 0.09, 'triangle', { when: i * 0.07 }); }); }
+        tap:     function () { tone(640, 0.065, 'triangle', { slideTo: 415 }); },
+        move:    function () { tone(290, 0.06, 'sine', { slideTo: 204, vol: 0.28 }); },
+        coin:    function () { chord([784, 1175]); },
+        merge:   function () { tone(247, 0.14, 'triangle', { slideTo: 494 }); chime(740, 0.05); },
+        drop:    function () { noise(0.08, { freq: 1000, vol: 0.23 }); tone(180, 0.16, 'sine', { slideTo: 65, vol: 0.63 }); },
+        clear:   function () { chord([523, 659, 784]); },
+        flap:    function () { tone(330, 0.125, 'triangle', { slideTo: 700 }); noise(0.075, { freq: 1700, vol: 0.12 }); },
+        bounce:  function (pitch) { tone(pitch || 660, 0.09, 'triangle', { slideTo: (pitch || 660) * 0.67 }); },
+        boom:    function () { noise(0.32, { freq: 1250 }); tone(140, 0.34, 'triangle', { slideTo: 40, vol: 0.65 }); },
+        fanfare: function () { chord([392, 523, 659, 784, 1046]); },
+        select:  function () { chord([440, 659]); },
+        coinup:  function () { chord([659, 988, 1319]); },
+        denied:  function () { tone(260, 0.19, 'triangle', { slideTo: 130 }); },
+        achieve: function () { chord([659, 784, 988, 1319]); },
+        piece:   function () { noise(0.055, { freq: 2400 }); tone(400, 0.08, 'sine', { slideTo: 215 }); },
+        card:    function () { noise(0.12, { freq: 3100, vol: 0.28 }); noise(0.06, { when: 0.045 }); },
+        surf:    function () { noise(0.4, { freq: 2800, vol: 0.24 }); tone(285, 0.15, 'sine', { slideTo: 650 }); }
     };
 
     /* jingle: data-driven note sequence for per-game flourishes.
@@ -225,19 +259,23 @@
         var when = 0;
         for (var i = 0; i < seq.length; i++) {
             var s = seq[i];
-            if (s[0] > 0) tone(s[0], s[1], s[2] || 'square', { when: when });
+            if (s[0] > 0) tone(s[0], s[1], s[2] || 'triangle', { when: when, vol: 0.46 });
             when += s[1];
         }
     }
 
+    var lastSound = {};
     var audio = {
-        play: function (name) {
-            if (!settingsData.sound) return;
+        play: function (name, pitch) {
+            if (!volume() || !master) return;
+            var now = performance.now();
+            if (now - lastSound[name] < (name === 'fanfare' ? 450 : 35)) return;
+            lastSound[name] = now;
             var fn = SFX[name];
-            if (fn) { try { fn(); } catch (e) { /* ignore */ } }
+            if (fn) { try { fn(pitch); } catch (e) { /* ignore */ } }
         },
         jingle: function (seq) {
-            if (!settingsData.sound || !seq) return;
+            if (!volume() || !seq) return;
             try { playJingle(seq); } catch (e) { /* ignore */ }
         }
     };
@@ -246,7 +284,7 @@
     var BUZZ = { light: 10, medium: 25, success: [15, 40, 15], error: [40, 60, 40] };
     var haptics = {
         buzz: function (kind) {
-            if (!settingsData.haptics) return;
+            if (!settingsData.haptics || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
             if (!('vibrate' in navigator)) return;
             try { navigator.vibrate(BUZZ[kind] || 10); } catch (e) { /* ignore */ }
         }
@@ -256,7 +294,7 @@
     var ACH_DEFS = [
         { id: 'first-play',     name: 'First Play',    check: function (s) { return s.stats.totalPlays >= 1; } },
         { id: 'regular',        name: 'Regular',       check: function (s) { return s.stats.totalPlays >= 25; } },
-        { id: 'tourist',        name: 'Tourist',       check: function (s) { return Object.keys(s.stats.plays).length >= SLUGS.length; } },
+        { id: 'tourist',        name: 'Tourist',       check: function (s) { return SLUGS.every(function (slug) { return s.stats.plays[slug]; }); } },
         { id: 'record-breaker', name: 'Record Breaker', check: function (s) { return s.stats.newBests >= 5; } },
         { id: 'installed',      name: 'Installed',     check: function () { return env.standalone; } },
         { id: 'streak-3',       name: '3-Day Streak',  check: function (s) { return maxStreak(s.stats.daysPlayed) >= 3; } },
@@ -374,6 +412,7 @@
         if (!toastEl) {
             toastEl = document.createElement('div');
             toastEl.className = 'arc-toast';
+            toastEl.setAttribute('role', 'status');
             document.body.appendChild(toastEl);
         }
         toastEl.textContent = msg;
@@ -382,14 +421,62 @@
         toastTimer = setTimeout(function () { toastEl.classList.remove('arc-toast--show'); }, 2800);
     }
 
-    /* pause overlay */
+    // Isolate controls in every modal, including the game-specific mode pickers.
+    function syncPanels() {
+        var layers = document.querySelectorAll('body > .arc-overlay');
+        var top = layers[layers.length - 1];
+        document.querySelectorAll('body > main, body > header, body > .arc-overlay').forEach(function (node) {
+            node.inert = !!top && node !== top;
+        });
+        if (top && !top.contains(document.activeElement)) {
+            var focus = top.querySelector('.arc-action--primary') || top.querySelector('button');
+            if (focus) focus.focus({ preventScroll: true });
+        }
+    }
+    function showPanel(el) {
+        var panel = el.querySelector('.arc-panel');
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-modal', 'true');
+        var title = el.querySelector('.arc-panel-title, .arc-over-title, .arc-pause-msg');
+        if (title) el.setAttribute('aria-label', title.textContent);
+        if (panel && state.opts && !panel.classList.contains('arc-settings-panel')) {
+            var art = document.createElement('img');
+            art.className = 'arc-art';
+            art.alt = '';
+            art.src = '../icons/games/' + state.opts.slug + '.webp';
+            panel.prepend(art);
+            if (!panel.querySelector('a') && panel.querySelector('.arc-panel-title')) {
+                var back = document.createElement('a');
+                back.className = 'arc-exit';
+                back.href = '../';
+                back.textContent = 'Back to games';
+                panel.appendChild(back);
+            }
+        }
+        var previous = document.activeElement;
+        document.body.appendChild(el);
+        syncPanels();
+        var observer = new MutationObserver(function () {
+            if (el.isConnected) return;
+            observer.disconnect();
+            syncPanels();
+            if (!document.querySelector('.arc-overlay') && previous.isConnected && !state.opts) previous.focus();
+        });
+        observer.observe(document.body, { childList: true });
+    }
+
     function pauseOverlay(show) {
         if (show && !pauseEl) {
             pauseEl = document.createElement('div');
             pauseEl.className = 'arc-overlay';
-            pauseEl.innerHTML = '<div class="arc-pause-msg">Paused<span class="arc-pause-sub">tap anywhere to resume</span></div>';
-            pauseEl.addEventListener('pointerdown', function (e) { e.preventDefault(); resumeGame(); });
-            document.body.appendChild(pauseEl);
+            pauseEl.innerHTML = '<div class="arc-panel arc-pause"><div class="arc-panel-title">Paused</div>' +
+                '<p class="arc-instructions"></p><div class="arc-actions">' +
+                '<button class="arc-action arc-action--primary">Resume</button>' +
+                '<button class="arc-action">Settings</button></div></div>';
+            pauseEl.querySelector('.arc-instructions').textContent = state.opts.guide;
+            pauseEl.querySelector('.arc-action--primary').onclick = resumeGame;
+            pauseEl.querySelector('.arc-action:last-child').onclick = openSettings;
+            showPanel(pauseEl);
         } else if (!show && pauseEl) {
             pauseEl.remove(); pauseEl = null;
         }
@@ -398,6 +485,7 @@
     function pauseGame(silent) {
         if (!state.opts || state.paused || state.over) return;
         state.paused = true;
+        document.dispatchEvent(new Event('arc-pause'));
         state.silentPause = !!silent;
         if (state.opts.onPause) state.opts.onPause();
         if (!silent) pauseOverlay(true);
@@ -405,6 +493,7 @@
     function resumeGame() {
         if (!state.opts || !state.paused) return;
         state.paused = false;
+        audio.play('select');
         state.silentPause = false;
         pauseOverlay(false);
         if (state.opts.onResume) state.opts.onResume();
@@ -440,6 +529,7 @@
         row.className = 'arc-row';
         var btn = document.createElement('button');
         btn.className = 'arc-toggle';
+        btn.setAttribute('aria-label', 'CRT mode');
         function paint() {
             btn.setAttribute('aria-pressed', settingsData.crt ? 'true' : 'false');
             btn.textContent = settingsData.crt ? 'ON' : 'OFF';
@@ -465,19 +555,6 @@
         setCRT(!settingsData.crt);
         toast('CRT mode ' + (settingsData.crt ? 'on' : 'off'));
         audio.play('coinup');
-    }
-
-    /* INSERT COIN — a rare launch flourish; never traps input */
-    function maybeInsertCoin() {
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        if (Math.random() >= 1 / 7) return;
-        var el = document.createElement('div');
-        el.className = 'arc-overlay arc-coin';
-        el.style.pointerEvents = 'none';
-        el.innerHTML = '<div class="arc-coin-text">Insert Coin</div>';
-        document.body.appendChild(el);
-        audio.play('coinup');
-        setTimeout(function () { if (el.parentNode) el.remove(); }, 650);
     }
 
     /* Konami code — desktop CRT easter egg */
@@ -513,7 +590,7 @@
         actions.appendChild(close);
         panel.appendChild(actions);
         el.appendChild(panel);
-        document.body.appendChild(el);
+        showPanel(el);
     }
 
     function openSettings() {
@@ -527,6 +604,14 @@
         panel.className = 'arc-panel arc-settings-panel';
         panel.innerHTML = '<div class="arc-panel-title">Settings</div>';
         panel.appendChild(buildToggleRow('Sound', 'sound'));
+        var row = document.createElement('label');
+        row.className = 'arc-row';
+        row.innerHTML = 'Volume <input type="range" min="0" max="100" step="5" aria-label="Volume">';
+        var slider = row.querySelector('input');
+        slider.value = settingsData.volume;
+        slider.oninput = function () { settings.set('volume', Number(slider.value)); };
+        slider.onchange = function () { audio.play('coin'); };
+        panel.appendChild(row);
         panel.appendChild(buildToggleRow('Haptics', 'haptics'));
         panel.appendChild(buildCrtRow());
         panel.appendChild(buildToggleRow('Game Background', 'gameBackground'));
@@ -548,7 +633,7 @@
         panel.appendChild(actions);
 
         settingsEl.appendChild(panel);
-        document.body.appendChild(settingsEl);
+        showPanel(settingsEl);
     }
 
     /* game-over overlay */
@@ -592,10 +677,12 @@
         panel.appendChild(actions);
 
         overEl.appendChild(panel);
-        document.body.appendChild(overEl);
+        showPanel(overEl);
 
         var jingles = (state.opts && state.opts.jingles) || {};
-        if (o.isNew) {
+        var alreadyCelebrating = performance.now() - lastSound.fanfare < 450;
+        if (alreadyCelebrating) return;
+        if (o.isNew && Number(String(o.score).split(' ')[0]) !== 0) {
             if (jingles.best) audio.jingle(jingles.best);
             else audio.play('fanfare');
             haptics.buzz('success');
@@ -606,7 +693,7 @@
 
     function setScore(text) {
         var slot = document.querySelector('.arc-score-slot');
-        if (slot) slot.textContent = text;
+        if (slot && slot.textContent !== String(text)) slot.textContent = text;
     }
 
     /* ── game init: bar + lifecycle wiring ────────────────────── */
@@ -615,6 +702,27 @@
         yellow: '--neon-yellow', purple: '--neon-purple',
         orange: '--neon-orange', red: '--neon-red'
     };
+
+    document.addEventListener('keydown', function (e) {
+        var modal = document.querySelector('.arc-overlay:not([inert])');
+        if (modal) {
+            e.stopImmediatePropagation();
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                if (settingsEl || !state.opts) modal.querySelector('.arc-action--primary').click();
+                else if (pauseEl) resumeGame();
+            } else if (e.repeat && (e.key === ' ' || e.key === 'Enter')) e.preventDefault();
+            return;
+        }
+        if (!state.opts) return;
+        if (e.key === 'Escape') {
+            e.stopImmediatePropagation();
+            if (!e.repeat) pauseGame();
+        } else if (e.ctrlKey || e.metaKey || e.altKey ||
+            ((e.key === ' ' || e.key === 'Enter') && e.target.closest('button, a, input'))) {
+            e.stopImmediatePropagation();
+        }
+    }, true);
 
     function init(opts) {
         state.opts = opts || {};
@@ -627,18 +735,55 @@
             paletteCache = null;
         }
         achRecordPlay(opts && opts.slug);
-        maybeInsertCoin();
+        document.body.dataset.game = opts.slug;
+        var surface = document.querySelector('canvas.arc-surface');
+        if (surface) surface.setAttribute('aria-label', opts.title + '. ' + opts.guide);
+        var guide = document.createElement('footer');
+        guide.className = 'arc-guide';
+        guide.textContent = opts.guide;
+        document.body.appendChild(guide);
 
         var bar = document.createElement('header');
         bar.className = 'arc-bar';
         bar.innerHTML =
             '<a class="arc-back" href="../" aria-label="Back to ARCADIA">&lt; BACK</a>' +
+            '<img class="arc-mark" alt="" src="../icons/games/' + opts.slug + '.webp">' +
             '<span class="arc-title"></span>' +
             '<span class="arc-score-slot"></span>' +
+            '<button class="arc-btn arc-audio" aria-label="Sound"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14"/><path class="cross" d="m16 9 6 6m0-6-6 6"/></svg></button>' +
             '<button class="arc-btn arc-pause-btn" aria-label="Pause"></button>' +
             '<button class="arc-btn arc-gear" aria-label="Settings"></button>';
         bar.querySelector('.arc-title').textContent = opts.title || '';
         document.body.prepend(bar);
+        var mute = bar.querySelector('.arc-audio');
+        function syncSound() { mute.setAttribute('aria-pressed', String(!!volume())); }
+        syncSound();
+        settings.onChange(syncSound);
+        mute.onclick = function () {
+            var enable = !volume();
+            if (enable && !settingsData.volume) settings.set('volume', DEFAULTS.volume);
+            settings.set('sound', enable);
+            audio.play('tap');
+            mute.blur();
+        };
+
+        // Keep drags alive outside the playfield, and reject stray fingers.
+        if (surface) {
+            if (opts.slug !== 'paddle-duel') {
+                ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
+                    surface.addEventListener(type, function (e) {
+                        if (!e.isPrimary) e.stopImmediatePropagation();
+                    }, true);
+                });
+            }
+            surface.addEventListener('pointerdown', function (e) {
+                if (e.button !== 0 || (!e.isPrimary && opts.slug !== 'paddle-duel')) {
+                    e.stopImmediatePropagation();
+                    return;
+                }
+                surface.setPointerCapture(e.pointerId);
+            }, true);
+        }
 
         bar.querySelector('.arc-pause-btn').addEventListener('click', function () {
             if (state.over) return;
@@ -652,19 +797,22 @@
 
         document.addEventListener('visibilitychange', function () {
             if (document.hidden) {
-                pauseGame();
+                if (!document.querySelector('.arc-overlay')) pauseGame();
                 if (ctx && ctx.state === 'running') ctx.suspend();
                 releaseWake();
             } else {
-                if (ctx && ctx.state === 'suspended') ctx.resume();
+                if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {});
                 requestWake();
             }
         });
 
+        window.addEventListener('blur', function () {
+            if (!document.querySelector('.arc-overlay')) pauseGame();
+        });
         // Safari pinch + stray scrolls inside the locked viewport
         document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
         document.addEventListener('touchmove', function (e) {
-            if (e.target.closest('.arc-panel')) return;
+            if (e.target.closest('.arc-panel, [data-scroll]')) return;
             e.preventDefault();
         }, { passive: false });
 
@@ -690,19 +838,29 @@
                 if (bw / bh > o.aspect) { h = bh; w = bh * o.aspect; }
                 else { w = bw; h = bw / o.aspect; }
             }
-            if (o.maxW && w > o.maxW) { h = h * (o.maxW / w); w = o.maxW; }
-            w = Math.floor(w); h = Math.floor(h);
+            // Keep the simulation in fixed world units through rotation and browser
+            // chrome changes. Only the backing store and CSS rectangle resize.
+            var logicalW = o.maxW || w;
+            var limit = o.displayMax || logicalW * 1.3;
+            if (w > limit) { h *= limit / w; w = limit; }
+            w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h));
             var dpr = Math.min(window.devicePixelRatio || 1, 3);
             canvas.style.width = w + 'px';
             canvas.style.height = h + 'px';
-            canvas.width = Math.round(w * dpr);
-            canvas.height = Math.round(h * dpr);
-            out.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            out.w = w; out.h = h; out.dpr = dpr;
+            var width = Math.round(w * dpr), height = Math.round(h * dpr);
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+            }
+            out.w = logicalW;
+            out.h = o.aspect ? logicalW / o.aspect : h;
+            out.dpr = width / out.w;
+            out.ctx.setTransform(out.dpr, 0, 0, height / out.h, 0, 0);
             if (o.onResize) o.onResize(out);
         }
         fit();
         window.addEventListener('resize', fit);
+        if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
         out.refit = fit;
         return out;
     }
@@ -713,18 +871,30 @@
     function loop(o) {
         var step = o.step || 1000 / 240;
         var raf = 0, last = 0, acc = 0, running = false, paused = false;
-        function frame(t) {
-            if (!running) return;
+        // Turn-based games repaint when something changes. Only CPU turns
+        // need a continuous clock. Coalesce input and layout events per frame.
+        function wake() {
+            if (!running || paused || raf) return;
+            last = performance.now();
             raf = requestAnimationFrame(frame);
-            if (paused) { last = t; return; }
+        }
+        if (o.idle) {
+            ['pointerdown', 'pointerup', 'click', 'keydown', 'resize'].forEach(function (type) {
+                window.addEventListener(type, wake, true);
+            });
+            if (window.ResizeObserver) new ResizeObserver(wake).observe(document.querySelector('.arc-stage'));
+        }
+        function frame(t) {
+            raf = 0;
+            if (!running || paused) return;
             var dt = t - last;
             last = t;
-            if (dt > 250) dt = step;
-            acc += dt;
+            acc += Math.min(100, Math.max(0, dt));
             var n = 0;
-            while (acc >= step && n < 8) { o.update(step / 1000); acc -= step; n++; }
-            if (n === 8) acc = 0;
+            while (!paused && running && acc >= step && n < 24) { o.update(step / 1000); acc -= step; n++; }
+            if (n === 24) acc %= step;
             o.render(acc / step);
+            if (running && !paused && (!o.idle || !o.idle())) raf = requestAnimationFrame(frame);
         }
         return {
             start: function () {
@@ -733,9 +903,9 @@
                 last = performance.now(); acc = 0;
                 raf = requestAnimationFrame(frame);
             },
-            stop: function () { running = false; cancelAnimationFrame(raf); },
-            pause: function () { paused = true; },
-            resume: function () { if (!running) this.start(); paused = false; },
+            stop: function () { running = false; cancelAnimationFrame(raf); raf = 0; },
+            pause: function () { paused = true; cancelAnimationFrame(raf); raf = 0; },
+            resume: function () { if (!running) this.start(); paused = false; wake(); },
             isPaused: function () { return paused; }
         };
     }
@@ -822,9 +992,116 @@
         else window.addEventListener('load', doRegister);
     }
 
+    // Shared board interaction: select, drag to a destination or use arrows + Enter.
+    function boardInput(view, select) {
+        var cursor = { x: 4, y: 6 }, keyboard = false, start = null;
+        var canvas = view.canvas;
+        function cell(e) {
+            var r = canvas.getBoundingClientRect();
+            var x = Math.floor((e.clientX - r.left) * 8 / r.width);
+            var y = Math.floor((e.clientY - r.top) * 8 / r.height);
+            return x >= 0 && y >= 0 && x < 8 && y < 8 ? { x: x, y: y } : null;
+        }
+        canvas.addEventListener('pointerdown', function (e) {
+            keyboard = false;
+            start = cell(e);
+            if (start) { cursor = { x: start.x, y: start.y }; select(start); }
+        });
+        canvas.addEventListener('pointerup', function (e) {
+            if (!start || !e.isPrimary) return;
+            var end = cell(e);
+            if (end && (end.x !== start.x || end.y !== start.y)) select(end, true);
+            start = null;
+        });
+        canvas.addEventListener('lostpointercapture', function () { start = null; });
+        document.addEventListener('arc-pause', function () { start = null; });
+        document.addEventListener('keydown', function (e) {
+            var d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+            if (d) {
+                cursor.x = Math.max(0, Math.min(7, cursor.x + d[0]));
+                cursor.y = Math.max(0, Math.min(7, cursor.y + d[1]));
+            } else if (e.key === 'Enter' || e.key === ' ') {
+                if (!e.repeat) select({ x: cursor.x, y: cursor.y });
+            } else return;
+            e.preventDefault();
+            keyboard = true;
+        });
+        return function () {
+            if (!keyboard) return;
+            var s = view.w / 8;
+            view.ctx.strokeStyle = '#fff'; view.ctx.lineWidth = 3;
+            view.ctx.strokeRect(cursor.x * s + 2, cursor.y * s + 2, s - 4, s - 4);
+        };
+    }
+
+    // Lightweight canvas details share the game's clock, including pause.
+    var reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    var art = {
+        prompt: function (v, text, at) {
+            var c = v.ctx;
+            c.save();
+            c.font = 'bold ' + Math.round(v.w * 0.035) + 'px monospace';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            var w = Math.min(v.w * 0.92, c.measureText(text).width + v.w * 0.1);
+            var h = v.w * 0.1, y = v.h * (at || 0.6);
+            c.fillStyle = '#080d20ed';
+            c.strokeStyle = '#ffffff55';
+            c.lineWidth = 1;
+            c.beginPath();
+            c.roundRect((v.w - w) / 2, y - h / 2, w, h, h * 0.2);
+            c.fill(); c.stroke();
+            c.fillStyle = '#f3f6ff';
+            c.fillText(text, v.w / 2, y, w - 16);
+            c.restore();
+        },
+        sky: function (v, colors) {
+            var c = v.ctx;
+            var gradient = c.createLinearGradient(0, 0, 0, v.h);
+            colors.forEach(function (color, i) { gradient.addColorStop(i / (colors.length - 1), color); });
+            c.fillStyle = gradient;
+            c.fillRect(0, 0, v.w, v.h);
+        },
+        stars: function (v, t) {
+            var c = v.ctx;
+            c.save();
+            for (var i = 0; i < 90; i++) {
+                var size = 1 + i % 3;
+                var x = ((i * 89) % 97) / 97 * v.w;
+                var y = ((i * 47) % 101) / 101 * v.h;
+                c.globalAlpha = 0.12 * size;
+                c.fillStyle = i % 4 ? '#fff' : '#65edff';
+                c.fillRect(x, reduced.matches ? y : (y + t * size * 9) % v.h, size, size);
+            }
+            c.restore();
+        },
+        trail: function (ctx, ball, r, color) {
+            if (reduced.matches) return;
+            ctx.save();
+            ctx.fillStyle = color;
+            for (var i = 1; i <= 7; i++) {
+                ctx.globalAlpha = (8 - i) * 0.045;
+                var s = r * (1 - i / 9);
+                ctx.fillRect(ball.x - i * ball.vx * 0.014 - s, ball.y - i * ball.vy * 0.014 - s, s * 2, s * 2);
+            }
+            ctx.restore();
+        },
+        hearts: function (ctx, count, x, y, color) {
+            ctx.fillStyle = color;
+            for (var i = 0; i < count; i++) {
+                var a = x + 19 * i;
+                ctx.fillRect(a + 2, y, 4, 2); ctx.fillRect(a + 8, y, 4, 2);
+                ctx.fillRect(a, y + 2, 14, 5);
+                for (var j = 1; j < 4; j++) ctx.fillRect(a + j * 2, y + 5 + j * 2, 14 - j * 4, 2);
+            }
+        }
+    };
+
     /* ── public API ───────────────────────────────────────────── */
     window.Arcade = {
         init: init,
+        art: art,
+        boardInput: boardInput,
         settings: settings,
         scores: scores,
         audio: audio,
@@ -841,6 +1118,7 @@
         toggleCRT: toggleCRT,
         ui: {
             gameOver: gameOver,
+            showPanel: showPanel,
             pauseOverlay: pauseOverlay,
             toast: toast,
             setScore: setScore

@@ -19,557 +19,482 @@
 <body>
 
 <main class="arc-stage"><canvas id="game" class="arc-surface"></canvas>
-    <span class="arc-proto">Beta</span>
 </main>
 
 <script>
 (function () {
     'use strict';
 
-    /* DUNE SURF (endless desert carve, 16:9)
-       The dune never ends. The ride floats and carves rather than pops:
-       low gravity, a gentle glide while holding, soft landings. Rocks,
-       cacti, crevasses and low-flying birds end the run. */
-
-    var canvas = document.getElementById('game');
-    var view = Arcade.fitCanvas(canvas, { aspect: 16 / 9, maxW: 900 });
-
-    var GRAV = 1150, SEG = 140;
-
-    var camX, rideX, rideY, rideVY, grounded, slopeDeg, rot, flips, flipBase;
-    var runSpeed, dist, coins, bonus, over, t, holding, holdT, hBase;
-    var heights, lastX, chasms, rocks, cacti, birds, coinSets, buntings;
+    const canvas = document.getElementById('game');
+    const view = Arcade.fitCanvas(canvas, {aspect:16/9, maxW:900, displayMax:1350});
+    const W = view.w, H = view.h, gravity = 1080;
+    const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+    const rnd = (a,b) => a+Math.random()*(b-a);
+    const hash = n => { const v=Math.sin(n*45.31+18.6)*9173; return v-Math.floor(v); };
+    const rad = Math.PI/180;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let rideX, rideY, rideVY, camX, runSpeed, grounded, rot, spin, t;
+    let started, over, holding, holdT, airTime, grace, buffer, input, impact;
+    let heights, gaps, hazards, tokens, dust, lastX, nextHazard, coins, bonus;
 
     function reset() {
-        camX = 0;
-        rideX = 0; rideY = 0; rideVY = 0;
-        grounded = true; slopeDeg = 0; rot = 0; flips = 0; flipBase = 0;
-        runSpeed = 220;
-        dist = 0; coins = 0; bonus = 0;
-        over = false; t = 0;
-        holding = false; holdT = 0;
-        hBase = view.h;
-        heights = [{ x: -SEG * 2, h: view.h * 0.68 }, { x: -SEG, h: view.h * 0.68 }, { x: 0, h: view.h * 0.68 }];
-        lastX = 0;
-        chasms = [];
-        rocks = [];
-        cacti = [];
-        birds = [];
-        coinSets = [];
-        buntings = [];
-        ensureAhead(view.w * 2);
-        rideY = groundAt(0) - 6;
+        started=over=holding=false;
+        input=null;
+        rideX=rideVY=t=rot=spin=coins=bonus=holdT=airTime=grace=buffer=impact=0;
+        camX=-W*0.29;
+        runSpeed=244;
+        grounded=true;
+        heights=[{x:-540,h:286},{x:-240,h:315},{x:0,h:366},{x:216,h:391},
+            {x:470,h:302},{x:715,h:358},{x:952,h:329}];
+        lastX=952;
+        nextHazard=952;
+        gaps=[]; hazards=[]; tokens=[]; dust=[];
+        trail(18,206,89);
+        trail(510,711,39);
+        generate();
+        rideY=groundAt(0)-4;
+        rot=slopeAt(0);
         Arcade.ui.setScore('000');
     }
 
-    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function trail(left,right,rise) {
+        const a=surface(left), b=surface(right);
+        for (let i=0;i<7;i++) {
+            const f=i/6;
+            tokens.push({x:left+(right-left)*f,y:a+(b-a)*f-40-4*rise*f*(1-f)});
+        }
+    }
 
-    function ensureAhead(upto) {
-        while (lastX < upto) {
-            var prev = heights[heights.length - 1];
-            // occasional crevasse: no ground for a span
-            if (lastX > 600 && Math.random() < 0.09) {
-                var gw = rnd(100, 190);
-                chasms.push({ x0: lastX, w: gw });
-                lastX += gw;
-                heights.push({ x: lastX, h: prev.h + rnd(-40, 40) });
-                continue;
-            }
-            var nh = prev.h + rnd(-60, 60);
-            nh = Math.max(view.h * 0.55, Math.min(view.h * 0.82, nh));
-            lastX += SEG;
-            heights.push({ x: lastX, h: nh });
-            // ground hurdles: rocks and cacti
-            if (lastX > 900 && Math.random() < 0.12) {
-                if (Math.random() < 0.5) rocks.push({ x: lastX - SEG / 2, r: rnd(9, 15) });
-                else cacti.push({ x: lastX - SEG / 2, h: rnd(20, 30) });
-            }
-            // birds: low fliers you must not jump into
-            if (lastX > 1400 && Math.random() < 0.16) {
-                var bg = heights[heights.length - 1];
-                birds.push({ x: lastX - SEG / 2, y: bg.h - rnd(56, 88), fl: Math.random() * 6, taken: false });
-            }
-            // coin arc over the crest
-            if (Math.random() < 0.35) {
-                var coinsArr = [];
-                for (var i = 0; i < 5; i++) {
-                    coinsArr.push({ dx: -50 + i * 25, dy: -70 - Math.sin(i / 4 * Math.PI) * 34, taken: false });
+    // Keep obstacle spacing longer than a full jump even at top speed.
+    function generate() {
+        while (lastX<camX+W*2) {
+            let y=heights.at(-1).h;
+            if (lastX>=nextHazard) {
+                const type = lastX===952 ? 0 : Math.random();
+                nextHazard=lastX+rnd(650,890);
+                if (type<0.43) {
+                    const start=lastX;
+                    lastX+=rnd(100,142);
+                    gaps.push({a:start,b:lastX});
+                    heights.push({x:lastX,h:y+rnd(5,29),lip:true});
+                    heights.at(-2).lip=true;
+                    trail(start-60,lastX+60,100);
+                } else {
+                    const kind=type<0.68?'rock':type<0.88?'cactus':'bird';
+                    hazards.push({x:lastX,kind});
+                    if (kind!=='bird') trail(lastX-116,lastX+116,105);
                 }
-                coinSets.push({ x: lastX - SEG / 2, list: coinsArr });
-            }
-            // pennant bunting strung across the slope
-            if (lastX > 500 && Math.random() < 0.14) {
-                buntings.push({ x: lastX - SEG / 2 });
-            }
+            } else if (Math.random()<0.48) trail(lastX-170,lastX-15,8);
+            lastX+=rnd(211,325);
+            const previous=heights.at(-1).h;
+            heights.push({x:lastX,h:clamp(350+(previous-350)*0.45+rnd(-74,74),284,413)});
         }
-        // prune far behind
-        while (heights.length && heights[0].x < camX - SEG * 3) heights.shift();
-        chasms = chasms.filter(function (c) { return c.x0 + c.w > camX - 100; });
-        rocks = rocks.filter(function (r) { return r.x > camX - 100; });
-        cacti = cacti.filter(function (c) { return c.x > camX - 100; });
-        birds = birds.filter(function (b) { return b.x > camX - 100; });
-        coinSets = coinSets.filter(function (c) { return c.x > camX - 200; });
-        buntings = buntings.filter(function (b) { return b.x > camX - 200; });
+        while (heights[2].x<camX-100) heights.shift();
+        gaps=gaps.filter(g=>g.b>camX-100);
+        hazards=hazards.filter(o=>o.x>camX-100);
+        tokens=tokens.filter(c=>!c.taken && c.x>camX-100);
     }
 
-    function segAt(x) {
-        for (var i = 0; i < heights.length - 1; i++) {
-            if (x >= heights[i].x && x <= heights[i + 1].x) return i;
-        }
-        return heights.length - 2;
+    // Cubic Hermite interpolation with a shared tangent at every join.
+    // Flatten local extrema and cliff lips to avoid spikes or overshoot.
+    function tangent(i) {
+        const a=heights[i-1], b=heights[i], c=heights[i+1];
+        if (!a || !c || b.lip || (c.h-b.h)*(b.h-a.h)<=0) return 0;
+        const u=(b.h-a.h)/(b.x-a.x), v=(c.h-b.h)/(c.x-b.x);
+        return 2*u*v/(u+v);
     }
-
-    function inChasm(x) {
-        for (var i = 0; i < chasms.length; i++) {
-            if (x >= chasms[i].x0 && x <= chasms[i].x0 + chasms[i].w) return true;
-        }
-        return false;
+    function surface(x) {
+        let i=0;
+        while (i<heights.length-2 && x>heights[i+1].x) i++;
+        const a=heights[i], b=heights[i+1], width=b.x-a.x;
+        const f=clamp((x-a.x)/width,0,1);
+        return a.h+(b.h-a.h)*f*f*(3-2*f)+width*f*(1-f)*((1-f)*tangent(i)-f*tangent(i+1));
     }
-
     function groundAt(x) {
-        if (inChasm(x)) return null;
-        var i = segAt(x);
-        var a = heights[i], b = heights[i + 1];
-        var f = (x - a.x) / (b.x - a.x || 1);
-        var s = (1 - Math.cos(f * Math.PI)) / 2;
-        return a.h + (b.h - a.h) * s;
+        return gaps.some(g=>x>g.a && x<g.b) ? null : surface(x);
     }
-
-    function slopeAt(x) {
-        var h0 = groundAt(x - 6), h1 = groundAt(x + 6);
-        if (h0 === null || h1 === null) return 0;
-        return Math.atan2(h1 - h0, 12) * 180 / Math.PI;
-    }
-
-    function endGame(why) {
-        over = true;
-        var pts = Math.floor(dist / 50) + coins * 10 + bonus;
-        var res = Arcade.scores.submit('dune-surf', pts);
+    const slopeAt=x=>Math.atan2(surface(x+11)-surface(x-11),22)/rad;
+    const score=()=>Math.floor(rideX/50)+coins*10+bonus;
+    function crash(reason) {
+        over=true;
+        release();
         loop.pause();
-        Arcade.ui.gameOver({
-            title: 'DUNE SURF',
-            label: why,
-            score: pts + ' pts',
-            best: res.best, isNew: res.isNew,
-            onReplay: function () { reset(); loop.resume(); }
-        });
-    }
-
-    function crash(why) {
         Arcade.audio.play('boom');
         Arcade.haptics.buzz('error');
-        endGame(why);
+        const pts=score(), result=Arcade.scores.submit('dune-surf',pts);
+        Arcade.ui.gameOver({title:'Dune Surf',label:reason,score:pts+' pts',best:result.best,isNew:result.isNew,
+            onReplay(){reset();loop.resume();}});
     }
 
-    /* ── input: hold to jump / flip ─────────────────────────────── */
-    function press(e) {
-        if (e) e.preventDefault();
+    function jump() {
+        rideVY=-475+clamp(runSpeed*Math.sin(slopeAt(rideX)*rad)*0.44,-68,54);
+        grounded=false;
+        spin=airTime=grace=buffer=0;
+        Arcade.audio.play('flap');
+        Arcade.haptics.buzz('light');
+    }
+    function press(id='test') {
         if (over || holding) return;
-        holding = true;
-        holdT = 0;
-        if (grounded) {
-            grounded = false;
-            rideVY = -540;
-            flips = 0;
-            flipBase = rot;
-            Arcade.audio.play('flap');
-        }
+        input=id;
+        holding=started=true;
+        holdT=0;
+        if (grounded || grace>0) jump();
+        else if (rideVY>0) buffer=0.135;
     }
-    function release() { holding = false; }
-    canvas.addEventListener('pointerdown', press);
-    window.addEventListener('pointerup', release);
-    window.addEventListener('pointercancel', release);
-    document.addEventListener('keydown', function (e) {
-        if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); press(); }
+    function release() { holding=false; input=null; }
+    const stage=canvas.parentElement;
+    stage.style.touchAction='none';
+    stage.addEventListener('pointerdown',e=>{
+        if (!e.isPrimary || e.button!==0 || holding) return;
+        e.preventDefault();
+        e.target.setPointerCapture(e.pointerId);
+        press(e.pointerId);
     });
-    document.addEventListener('keyup', function (e) {
-        if (e.key === ' ' || e.key === 'ArrowUp') release();
-    });
-
-    function normDeg(d) {
-        d = ((d % 360) + 360) % 360;
-        return d > 180 ? d - 360 : d;
+    for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+        stage.addEventListener(type,e=>{
+            if (input!==e.pointerId) return;
+            if (type!=='pointerup') buffer=0;
+            release();
+        });
     }
+    document.addEventListener('keydown',e=>{
+        if (!['Space','ArrowUp','KeyW'].includes(e.code)) return;
+        e.preventDefault();
+        if (!e.repeat) press(e.code);
+    });
+    document.addEventListener('keyup',e=>{ if (input===e.code) release(); });
 
+    function spray(count,power) {
+        if (reduced.matches) return;
+        for (let i=0;i<count;i++) dust.push({x:rideX-17,y:rideY-4,vx:rnd(-66,55),
+            vy:-rnd(26,power),life:rnd(0.16,0.36),size:rnd(1,3.3)});
+    }
     function update(dt) {
         if (over) return;
-        t += dt;
-        // the stage box grows after first layout (bar + safe areas);
-        // rescale stored heights so the slope keeps its proportions
-        if (view.h !== hBase) {
-            var f = view.h / hBase;
-            for (var hi = 0; hi < heights.length; hi++) heights[hi].h *= f;
-            if (!grounded) rideY *= f;
-            hBase = view.h;
+        t+=dt;
+        if (!started) return;
+        buffer=Math.max(0,buffer-dt);
+        grace=Math.max(0,grace-dt);
+        impact*=Math.exp(-12*dt);
+        if (holding) holdT+=dt;
+        const slope=slopeAt(rideX)*rad;
+        const pace=Math.min(356,244+rideX*0.006);
+        if (grounded) {
+            // Tangential gravity adds speed down a face. Drag eases towards cruising speed.
+            runSpeed=clamp(runSpeed+dt*(405*Math.sin(slope)+(pace-runSpeed)*1.42),204,404);
         }
-        runSpeed = Math.min(360, runSpeed + dt * 3.4);
-        rideX += runSpeed * dt;
-        dist = rideX;
-        camX = rideX - view.w * 0.35;
-        ensureAhead(camX + view.w * 1.6);
-
-        if (holding) holdT += dt;
-
-        if (!grounded) {
-            // floaty glide: holding early softens gravity instead of adding a
-            // hard pop, so the arc reads as carving through air
-            var g = GRAV;
-            if (holding && holdT < 0.35) g *= 0.62;
-            rideVY += g * dt;
-            rideY += rideVY * dt;
-            // holding in the air rotates into a backflip
-            if (holding) {
-                rot -= 360 * dt;
-                var turned = Math.abs(normDeg(rot - flipBase));
-                if (turned > 300 && flips === 0) {
-                    flips = 1;
-                    bonus += 100;
-                    Arcade.audio.play('coinup');
-                    Arcade.haptics.buzz('light');
-                }
-            }
-            var gg = groundAt(rideX);
-            if (gg !== null && rideY >= gg - 6 && rideVY > 0) {
-                var sl = slopeAt(rideX);
-                var off = Math.abs(normDeg(rot) - sl);
-                if (off > 90) { crash('Bad landing'); return; }
-                rideY = gg - 6;
-                // soft landing: shed a little speed instead of a hard stop
-                rideVY = 0;
-                grounded = true;
-                rot = sl;
-                slopeDeg = sl;
-                if (flips > 0) Arcade.audio.play('clear');
-            } else if (rideY > view.h + 240) {
-                crash('Swallowed by the crevasse');
-                return;
-            }
+        rideX+=runSpeed*dt*(grounded?Math.cos(slope):1);
+        camX=rideX-W*0.29;
+        if (lastX<camX+W*1.4) generate();
+        const floor=groundAt(rideX);
+        if (grounded && floor===null) {
+            grounded=false; grace=0.098; airTime=spin=0;
+            rideVY=runSpeed*Math.sin(slope);
+        }
+        if (grounded) {
+            rideY=floor-4;
+            rot=slopeAt(rideX);
+            if (Math.floor(t*38)!==Math.floor((t-dt)*38)) spray(1,58);
         } else {
-            var gg2 = groundAt(rideX);
-            if (gg2 === null) {
-                grounded = false;   // rode off a crevasse edge
-            } else {
-                // smooth slope follow: ease toward the surface
-                var target = gg2 - 6;
-                rideY += (target - rideY) * Math.min(1, dt * 18);
-                slopeDeg = slopeAt(rideX);
-                rot = slopeDeg;
+            airTime+=dt;
+            const lift=holding && holdT<0.24 && rideVY<0;
+            rideVY+=gravity*(lift?0.68:1)*dt;
+            rideY+=rideVY*dt;
+            // A short click is always a jump. Once tucked, carry angular
+            // momentum through the turn and open the board for touchdown.
+            const previousSpin=spin;
+            if (spin>0 || (holding && holdT>0.195 && airTime<0.32 && rideVY<0)) {
+                spin=Math.min(1,spin+dt/0.625);
+            }
+            const pitch=clamp(rideVY*0.036,-19,18);
+            const approach=rideVY>0 ? clamp(1-(surface(rideX)-rideY)/95,0,1) : 0;
+            const target=pitch*(1-approach)+slopeAt(rideX)*approach;
+            const turn=360*spin*spin*(3-2*spin);
+            // Dampen the pitch change through take-off and bank alignment.
+            const lastTurn=360*previousSpin*previousSpin*(3-2*previousSpin);
+            rot+=(target-rot-lastTurn)*(1-Math.exp(-dt*19))-(turn-lastTurn);
+            if (floor!==null && rideY>=floor-4 && rideVY>=0) {
+                if (rideY>floor+14) return crash('Jump a little earlier at the edge');
+                if (spin>0 && turn<302) return crash('Land with the board under your feet');
+                const angle=slopeAt(rideX)*rad;
+                const normal=rideVY*Math.cos(angle)-runSpeed*Math.sin(angle);
+                runSpeed=clamp(runSpeed*Math.cos(angle)+rideVY*Math.sin(angle)*0.31,204,404);
+                rideY=floor-4;
+                impact=clamp(normal/630,0.18,1);
+                rideVY=0; grounded=true; rot=angle/rad;
+                spray(12,125);
+                if (spin>0) {
+                    bonus+=100;
+                    Arcade.audio.play('clear');
+                    Arcade.haptics.buzz('success');
+                    Arcade.ui.toast('Clean flip +100');
+                } else Arcade.audio.play('piece');
+                spin=0;
+                if (buffer>0) jump();
+            } else if (rideY>H+36) return crash('Jump before the gap');
+        }
+        for (const h of hazards) {
+            const dx=h.x-rideX;
+            if (Math.abs(dx)>32) continue;
+            const y=surface(h.x);
+            if (h.kind==='bird') {
+                if (Math.hypot(dx,y-99-rideY+26)<28) return crash('Stay low under birds');
+            } else if (Math.abs(dx)<21 && rideY>y-(h.kind==='rock'?25:39)) {
+                return crash(h.kind==='rock'?'Jump over rocks':'Jump over cacti');
             }
         }
+        for (const c of tokens) {
+            if (c.taken || Math.abs(c.x-rideX)>30) continue;
+            if (Math.hypot(c.x-rideX,c.y-rideY+20)<34) {
+                c.taken=true; coins++; Arcade.audio.play('coin');
+            }
+        }
+        for (let i=dust.length-1;i>=0;i--) {
+            const d=dust[i];
+            d.x+=d.vx*dt; d.vy+=290*dt; d.y+=d.vy*dt; d.life-=dt;
+            if (d.life<=0) dust.splice(i,1);
+        }
+        Arcade.ui.setScore(String(score()).padStart(3,'0'));
+    }
 
-        // rocks + cacti
-        for (var i = 0; i < rocks.length; i++) {
-            var rk = rocks[i];
-            var gy = groundAt(rk.x);
-            if (gy === null) continue;
-            if (Math.hypot(rk.x - rideX, (gy - rk.r) - (rideY - 8)) < rk.r + 12) {
-                crash('Clipped a rock');
-                return;
-            }
-        }
-        for (var c2 = 0; c2 < cacti.length; c2++) {
-            var ct = cacti[c2];
-            var cgy = groundAt(ct.x);
-            if (cgy === null) continue;
-            if (Math.hypot(ct.x - rideX, (cgy - ct.h * 0.6) - (rideY - 8)) < ct.h * 0.6 + 12) {
-                crash('Cactus!');
-                return;
-            }
-        }
-        // birds: level fliers at head height — jump only when clear
-        for (var b2 = 0; b2 < birds.length; b2++) {
-            var bd = birds[b2];
-            bd.x -= runSpeed * 0.12 * dt;   // drift toward the rider
-            bd.fl += dt * 6;
-            if (bd.taken) continue;
-            if (Math.hypot(bd.x - rideX, bd.y - (rideY - 12)) < 20) {
-                crash('Hit a bird');
-                return;
-            }
-        }
+    const ctx=view.ctx;
+    const sx=x=>x-camX;
+    function oval(x,y,w,h,color) {
+        ctx.fillStyle=color;
+        ctx.beginPath(); ctx.ellipse(x,y,w,h,0,0,Math.PI*2); ctx.fill();
+    }
+    function glow(x,y,r,color) {
+        const light=ctx.createRadialGradient(x,y,0,x,y,r);
+        light.addColorStop(0,color); light.addColorStop(1,'transparent');
+        ctx.fillStyle=light; ctx.fillRect(x-r,y-r,2*r,2*r);
+    }
+    function gradient(top,bottom,...colors) {
+        const fill=ctx.createLinearGradient(0,top,0,bottom);
+        colors.forEach((color,i)=>fill.addColorStop(i/(colors.length-1),color));
+        return fill;
+    }
+    function line(color,width,...points) {
+        ctx.strokeStyle=color; ctx.lineWidth=width;
+        ctx.beginPath(); ctx.moveTo(points[0],points[1]);
+        for (let i=2;i<points.length;i+=2) ctx.lineTo(points[i],points[i+1]);
+        ctx.stroke();
+    }
+    function path(d,color) { ctx.fillStyle=color; ctx.fill(new Path2D(d)); }
 
-        // coins
-        for (var c = 0; c < coinSets.length; c++) {
-            var cs = coinSets[c];
-            for (var k = 0; k < cs.list.length; k++) {
-                var cn = cs.list[k];
-                if (cn.taken) continue;
-                if (Math.hypot(cs.x + cn.dx - rideX, groundAt(cs.x) + cn.dy - rideY) < 24) {
-                    cn.taken = true;
-                    coins++;
-                    Arcade.audio.play('coin');
-                    Arcade.haptics.buzz('light');
+    // Mountain ridges and their light-catching faces move at different depths.
+    function mountains(speed,height,span,range,color,lit,seed) {
+        const offset=camX*speed;
+        const peak=i=>[i*span-offset, height-range*hash(seed+i*3)];
+        for (let i=Math.floor(offset/span)-1;i<=(offset+W)/span;i++) {
+            const [x,y]=peak(i), [end,base]=peak(i+1);
+            const vx=x+span*(0.35+hash(i+seed)*0.3), vy=height+12*hash(i+5);
+            ctx.fillStyle=color; ctx.beginPath();
+            ctx.moveTo(x,H); ctx.lineTo(x,y);
+            ctx.lineTo(vx,vy); ctx.lineTo(end,base); ctx.lineTo(end,H); ctx.fill();
+            ctx.fillStyle=lit; ctx.beginPath(); ctx.moveTo(x,y);
+            ctx.lineTo(x+(vx-x)*0.36,y+(vy-y)*0.36);
+            ctx.lineTo(x+12,y+(vy-y)*0.28);
+            ctx.lineTo(x+24,y+(vy-y)*0.64);
+            ctx.lineTo(x+6,y+(vy-y)*0.46); ctx.fill();
+        }
+    }
+    function tree(x,y,h,color,edge) {
+        ctx.save(); ctx.translate(x,y); ctx.scale(h/100,h/100);
+        ctx.fillStyle=color; ctx.fillRect(-2,-40,4,43);
+        path('M0 -100 Q4 -84 12 -69 C26 -37 12 -22 0 -24 C-18 -26 -21 -44 -12 -68 Z',color);
+        if (edge) path('M0 -100 Q5 -84 12 -69 Q23 -45 11 -31 Q17 -46 8 -69 Z',edge);
+        ctx.restore();
+    }
+    function ridge(speed,y,amp,phase,color,spacing,size) {
+        const offset=camX*speed;
+        const at=x=>y+amp*(Math.sin(x/137+phase)+0.27*Math.sin(x/58+phase));
+        ctx.fillStyle=color; ctx.beginPath(); ctx.moveTo(-6,H);
+        for(let x=-6;x<W+9;x+=6) ctx.lineTo(x,at(x+offset));
+        ctx.lineTo(W+6,H); ctx.fill();
+        for(let i=Math.floor(offset/spacing)-1;i<(offset+W)/spacing+2;i++) {
+            if(hash(i*19+phase)<0.36) continue;
+            const x=(i+hash(i+90)*0.62)*spacing;
+            tree(x-offset,at(x)+3,size*(0.45+hash(i+17)*0.74),color,'#a4c6e12a');
+        }
+    }
+    function sky() {
+        ctx.fillStyle=gradient(0,355,'#111e32','#344e6b','#7a8ea4','#edaa8c');
+        ctx.fillRect(0,0,W,H);
+        const moon=580-35*Math.sin(rideX/4100);
+        glow(moon,108,250,'#badcf980');
+        for (let i=0;i<126;i++) {
+            const x=((hash(i)*W-camX*0.008)%W+W)%W, y=hash(i+807)*224;
+            const r=0.5+hash(i+31)*1.15;
+            ctx.globalAlpha=(1-y/290)*(reduced.matches?1:0.8+0.2*Math.sin(i+t*2));
+            oval(x,y,r,r,'#f6fcff');
+            if (i%11===0) line('#ffffffae',1,x,y-4,x,y+4);
+        }
+        ctx.globalAlpha=1;
+        glow(moon,108,61,'#e3fbff8a');
+        ctx.save(); ctx.translate(moon,108);
+        path('M15 -21 A27 27 0 1 1 -24 12 A26 26 0 0 0 15 -21','#f1fdff');
+        ctx.restore();
+        for (let i=0;i<9;i++) {
+            const x=((i*241-camX*0.024-t*1.5)%1280+1280)%1280-180;
+            const y=124+hash(i*9)*95;
+            oval(x,y,75+hash(i)*100,3,'#ffd5ab1a');
+            oval(x+57,y-5,57,3,'#fec49120');
+        }
+        mountains(0.055,243,150,84,'#536783','#8396ae',23);
+        mountains(0.105,278,218,105,'#354c67','#526b83',58);
+        ridge(0.19,294,34,0.8,'#2b4159',20,19);
+        ridge(0.32,326,36,4,'#20364e',38,43);
+        ridge(0.52,387,34,1.5,'#17293c',62,94);
+        ctx.fillStyle=gradient(300,H,'#425c7700','#536d8388','#0c1525');
+        ctx.fillRect(0,300,W,H-300);
+    }
+
+    function bank(left,right) {
+        if (left>=right) return;
+        const outline=new Path2D();
+        outline.moveTo(sx(left),surface(left));
+        // Use the exact same tangents as the physics sampler.
+        for (let i=0;i<heights.length-1;i++) {
+            const a=heights[i],b=heights[i+1];
+            if (a.x<left || b.x>right) continue;
+            const dx=(b.x-a.x)/3;
+            outline.bezierCurveTo(sx(a.x)+dx,a.h+dx*tangent(i),sx(b.x)-dx,b.h-dx*tangent(i),sx(b.x),b.h);
+        }
+        const fill=new Path2D(outline);
+        const l=sx(left),r=sx(right),a=surface(left),b=surface(right);
+        fill.lineTo(r-13,b+35); fill.lineTo(r-4,b+48);
+        fill.lineTo(r-29,b+79); fill.lineTo(r-17,b+97);
+        fill.lineTo(r-34,H+50); fill.lineTo(l+34,H+50);
+        fill.lineTo(l+16,a+97); fill.lineTo(l+29,a+79);
+        fill.lineTo(l+4,a+48); fill.lineTo(l+13,a+35);
+        fill.closePath();
+        ctx.save(); ctx.clip(fill);
+        ctx.fillStyle=gradient(270,H,'#2c4257','#182a40','#0c1425');
+        ctx.fillRect(0,0,W,H);
+        for (const [depth,col] of [[86,'#0a192e50'],[48,'#52779730'],[16,'#82b2c93d']]) {
+            ctx.lineWidth=depth; ctx.strokeStyle=col; ctx.stroke(outline);
+        }
+        for (let i=Math.ceil(Math.max(left,camX)/9);i*9<Math.min(right,camX+W);i++) {
+            const x=i*9, y=surface(x)+8+hash(i)*71;
+            line('#99c5e128',1.5,sx(x),y,sx(x)+3+hash(i+3)*9,y+1);
+        }
+        ctx.restore();
+        ctx.strokeStyle='#a7d2de'; ctx.lineWidth=3; ctx.stroke(outline);
+    }
+    function terrain() {
+        let left=heights[0].x;
+        for (const gap of gaps) {
+            bank(left,gap.a);
+            left=gap.b;
+            if (sx(gap.a)>W+90) continue;
+            for (const edge of [gap.a,gap.b]) {
+                const x=sx(edge), y=surface(edge), dir=edge===gap.a?1:-1;
+                for (let i=0;i<9;i++) {
+                    ctx.save(); ctx.translate(x+dir*(hash(i)*22-8),y+8+i*11);
+                    ctx.rotate(i*0.7); ctx.fillStyle='#101c2d'; ctx.fillRect(-3,-3,5+hash(i)*5,6);
+                    ctx.restore();
                 }
+                line('#ffd185',4,x-dir*14,surface(edge-dir*14),x,y);
             }
         }
+        bank(left,heights.at(-1).x);
+    }
 
-        Arcade.ui.setScore(String(Math.floor(dist / 50) + coins * 10 + bonus).padStart(3, '0'));
+    function objects() {
+        for (const h of hazards) {
+            const x=sx(h.x);
+            if (x<-40 || x>W+40) continue;
+            ctx.save(); ctx.translate(x,surface(h.x));
+            if (h.kind==='bird') {
+                ctx.translate(0,-99);
+                const wing=12*Math.sin(t*7);
+                line('#111728',5,-21,wing,-9,-3,0,1,9,-5,21,wing);
+                oval(-3,0,9,5,'#16192a'); oval(-10,-1,2,2,'#ff9569');
+            } else if (h.kind==='rock') {
+                path('M-19 2 L-14 -17 -4 -27 10 -23 18 -10 21 2Z','#141b2d');
+                path('M-14 -17 L-4 -27 10 -23 18 -10 8 -18 -4 -19Z','#fda16b');
+                path('M-13 -8 L-4 -19 8 -18 1 -13 -2 -4Z','#674350');
+            } else {
+                line('#101b28',10,0,-1,0,-38);
+                line('#101b28',7,-11,-27,-11,-14,11,-14,11,-30);
+                line('#e8b470',2,4,-36,4,-17,13,-17,13,-30);
+                oval(0,-43,4,3,'#ff8762');
+            }
+            ctx.restore();
+        }
+        for (const c of tokens) {
+            const x=sx(c.x);
+            if (c.taken || x<-25 || x>W+25) continue;
+            glow(x,c.y,21,'#ffce4990');
+            oval(x,c.y,6.5,6.5,'#fff4a4');
+            oval(x,c.y,3.5,3.5,'#c08536');
+            oval(x-1,c.y-1,2.2,2.2,'#fffbbc');
+        }
+    }
+
+    function rider() {
+        const x=sx(rideX);
+        for(const d of dust) {
+            ctx.globalAlpha=d.life*2.5;
+            oval(sx(d.x),d.y,d.size,d.size,'#ffe1ac');
+        }
+        ctx.globalAlpha=1;
+        const y=groundAt(rideX);
+        if (y!==null) oval(x,y+3,24,4,'#07142677');
+        ctx.save();
+        // Tuck around the hips, keeping the centre of mass on the flight arc.
+        const pivot=18*Math.sin(spin*Math.PI);
+        ctx.translate(x,rideY-pivot);
+        ctx.rotate(rot*rad);
+        ctx.translate(0,pivot);
+        const crouch=impact*10+(spin?Math.sin(spin*Math.PI)*13:0);
+        const hip=-21+crouch*0.6, shoulder=-39+crouch;
+        path('M-32 -6 Q-23 0 9 -2 Q27 -2 34 -9 Q34 3 12 4 L-18 4 Q-29 4 -32 -6','#ffae51');
+        line('#162034',4,-24,-1,22,-2);
+        line('#0c1626',8,-13,-5,-14,hip+9,-6,hip,10,hip+7,13,-5);
+        line('#729db1',2,-5,hip-1,12,hip+6,15,-7);
+        line('#102032',14,-6,hip,5,shoulder);
+        line('#2f7893',10,-4,hip,6,shoulder);
+        line('#132134',6,4,shoulder,-10,shoulder+9,-22,shoulder+6);
+        line('#151f33',6,7,shoulder,17,shoulder+8,26,shoulder+3);
+        const flutter=4*Math.sin(t*12);
+        ctx.translate(7,shoulder);
+        ctx.fillStyle='#ff6047'; ctx.beginPath(); ctx.moveTo(1,0);
+        ctx.bezierCurveTo(-25,-12,-31,11+flutter,-61,flutter);
+        ctx.bezierCurveTo(-29,22+flutter,-24,0,-1,6); ctx.fill();
+        oval(3,-10,10,11,'#122239');
+        path('M-8 -11 Q-6 -26 5 -22 Q15 -21 14 -12 L-8 -9Z','#ed7e40');
+        line('#ffda80',3,-6,-13,14,-15);
+        line('#d6faff',3,7,-8,13,-9);
+        ctx.restore();
     }
 
     function render() {
-        var p = Arcade.palette();
-        var ctx = view.ctx;
-
-        // sunset sky
-        var sky = ctx.createLinearGradient(0, 0, 0, view.h);
-        sky.addColorStop(0, '#241242');
-        sky.addColorStop(0.15, '#5A2350');
-        sky.addColorStop(0.30, '#A8434A');
-        sky.addColorStop(0.42, '#E07B44');
-        sky.addColorStop(0.5, '#F0B45C');
-        sky.addColorStop(1, '#F0B45C');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, view.w, view.h);
-
-        // setting sun near the horizon
-        var sunX = view.w * 0.72, sunY = view.h * 0.22;
-        ctx.fillStyle = 'rgba(255,213,51,0.25)';
-        ctx.beginPath();
-        ctx.arc(sunX, sunY, 46, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#FFD533';
-        ctx.beginPath();
-        ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
-        ctx.fill();
-
-        // receding parallax layers: mesas, then dunes getting nearer/darker
-        function layer(f, base, amp, col, capCol, seed) {
-            ctx.fillStyle = col;
-            ctx.beginPath();
-            ctx.moveTo(0, view.h);
-            for (var x = 0; x <= view.w; x += 12) {
-                var wx = camX * f + x + seed;
-                var y = view.h * base + Math.sin(wx / 150) * amp + Math.sin(wx / 53) * (amp * 0.35);
-                ctx.lineTo(x, y);
-            }
-            ctx.lineTo(view.w, view.h);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = capCol;
-            ctx.beginPath();
-            ctx.moveTo(0, view.h);
-            for (var x2 = 0; x2 <= view.w; x2 += 12) {
-                var wx2 = camX * f + x2 + seed;
-                var y2 = view.h * base + Math.sin(wx2 / 150) * amp + Math.sin(wx2 / 53) * (amp * 0.35);
-                ctx.lineTo(x2, y2 - amp * 0.28);
-            }
-            ctx.lineTo(view.w, view.h);
-            ctx.closePath();
-            ctx.fill();
+        ctx.lineCap='round'; ctx.lineJoin='round';
+        sky(); terrain(); objects(); rider();
+        ctx.fillStyle='#c8e6fa'; ctx.font='bold 17px monospace';
+        ctx.fillText(Math.floor(rideX/50)+' m',20,H-19);
+        ctx.fillStyle='#ffe78b'; ctx.fillText('◆ '+coins,W-84,H-19);
+        if (!started) {
+            ctx.save();
+            ctx.textAlign='center';
+            ctx.font='bold 24px monospace';
+            ctx.fillStyle='#eff9ff';
+            ctx.fillText(Arcade.env.touch?'TAP TO SURF':'CLICK OR SPACE TO SURF',W/2,H-30);
+            ctx.restore();
         }
-        var la = view.h * 0.06;
-        layer(0.08, 0.30, la * 0.8, '#3A2560', 'rgba(255,190,150,0.24)', 0);    // far mesas
-        layer(0.16, 0.38, la * 1.0, '#452855', 'rgba(255,175,140,0.20)', 140);  // mid dunes
-        layer(0.30, 0.46, la * 1.2, '#522A4C', 'rgba(255,160,120,0.16)', 300);  // near dunes
-        layer(0.48, 0.54, la * 1.4, '#3F2140', 'rgba(255,150,110,0.12)', 520);  // nearest band
-
-        function sx(x) { return x - camX; }
-
-        // bunting strings
-        for (var bi = 0; bi < buntings.length; bi++) {
-            var b = buntings[bi];
-            var g0 = groundAt(b.x - 70), g1 = groundAt(b.x + 70);
-            if (g0 === null || g1 === null) continue;
-            var y0 = g0 - 120, y1 = g1 - 120;
-            ctx.strokeStyle = 'rgba(234,242,255,0.5)';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(sx(b.x - 70), y0);
-            ctx.quadraticCurveTo(sx(b.x), Math.max(y0, y1) + 26, sx(b.x + 70), y1);
-            ctx.stroke();
-            for (var fi = 1; fi < 7; fi++) {
-                var fx = b.x - 70 + fi * 20;
-                var ft = fi / 7;
-                var fy = (1 - ft) * (1 - ft) * y0 + 2 * (1 - ft) * ft * (Math.max(y0, y1) + 26) + ft * ft * y1;
-                ctx.fillStyle = ['#FF4B5C', '#FFD533', '#19C6FF', '#8EFF2A'][fi % 4];
-                ctx.beginPath();
-                ctx.moveTo(sx(fx) - 5, fy);
-                ctx.lineTo(sx(fx) + 5, fy);
-                ctx.lineTo(sx(fx), fy + 9);
-                ctx.closePath();
-                ctx.fill();
-            }
-        }
-
-        // terrain: one filled run per unbroken stretch of ground, so
-        // crevasses stay open to the sky
-        var run = [];
-        function flushRun() {
-            if (run.length > 1) {
-                ctx.beginPath();
-                ctx.moveTo(run[0][0], run[0][1]);
-                for (var q = 1; q < run.length; q++) ctx.lineTo(run[q][0], run[q][1]);
-                ctx.strokeStyle = '#F0C98A';
-                ctx.lineWidth = 7;
-                ctx.stroke();
-                ctx.lineTo(run[run.length - 1][0], view.h + 40);
-                ctx.lineTo(run[0][0], view.h + 40);
-                ctx.closePath();
-                var tgrad = ctx.createLinearGradient(0, view.h * 0.5, 0, view.h);
-                tgrad.addColorStop(0, '#3A3350');
-                tgrad.addColorStop(1, '#221F30');
-                ctx.fillStyle = tgrad;
-                ctx.fill();
-            }
-            run = [];
-        }
-        for (var x = camX - 20; x <= camX + view.w + 20; x += 8) {
-            if (inChasm(x)) { flushRun(); continue; }
-            var y = groundAt(x);
-            if (y === null) { flushRun(); continue; }
-            run.push([sx(x), y]);
-        }
-        flushRun();
-
-        // crevasse edge caps
-        for (var ci = 0; ci < chasms.length; ci++) {
-            var ch = chasms[ci];
-            var gl = groundAt(ch.x0 - 2), gr = groundAt(ch.x0 + ch.w + 2);
-            ctx.fillStyle = '#F0C98A';
-            if (gl !== null) ctx.fillRect(sx(ch.x0) - 4, gl - 4, 5, 26);
-            if (gr !== null) ctx.fillRect(sx(ch.x0 + ch.w) - 1, gr - 4, 5, 26);
-        }
-
-        // rocks
-        for (var i = 0; i < rocks.length; i++) {
-            var rk = rocks[i];
-            var rgy = groundAt(rk.x);
-            if (rgy === null) continue;
-            ctx.fillStyle = '#4A5266';
-            ctx.beginPath();
-            ctx.arc(sx(rk.x), rgy - rk.r + 4, rk.r, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = 'rgba(255,255,255,0.3)';
-            ctx.beginPath();
-            ctx.arc(sx(rk.x) - rk.r * 0.3, rgy - rk.r * 1.2, rk.r * 0.35, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        // cacti
-        for (var c3 = 0; c3 < cacti.length; c3++) {
-            var ct = cacti[c3];
-            var cgy = groundAt(ct.x);
-            if (cgy === null) continue;
-            var cx = sx(ct.x);
-            ctx.fillStyle = '#2F8F3E';
-            ctx.fillRect(cx - 5, cgy - ct.h, 10, ct.h);
-            ctx.fillRect(cx - 14, cgy - ct.h * 0.8, 10, 6);
-            ctx.fillRect(cx - 14, cgy - ct.h * 0.8, 6, 18);
-            ctx.fillRect(cx + 4, cgy - ct.h * 0.6, 10, 6);
-            ctx.fillRect(cx + 8, cgy - ct.h * 0.6, 6, 16);
-            ctx.fillStyle = 'rgba(0,0,0,0.22)';
-            ctx.fillRect(cx - 5, cgy - 3, 10, 3);
-        }
-
-        // birds
-        for (var b3 = 0; b3 < birds.length; b3++) {
-            var bd = birds[b3];
-            var bxp = sx(bd.x);
-            if (bxp < -40 || bxp > view.w + 40) continue;
-            var flap = Math.sin(bd.fl) * 5;
-            ctx.strokeStyle = '#1B1035';
-            ctx.lineWidth = 3;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(bxp - 9, bd.y - flap);
-            ctx.lineTo(bxp, bd.y);
-            ctx.lineTo(bxp + 9, bd.y - flap);
-            ctx.stroke();
-        }
-
-        // coins
-        for (var c = 0; c < coinSets.length; c++) {
-            var cs = coinSets[c];
-            var cgy2 = groundAt(cs.x);
-            if (cgy2 === null) continue;
-            for (var k = 0; k < cs.list.length; k++) {
-                var cn = cs.list[k];
-                if (cn.taken) continue;
-                ctx.fillStyle = p.neon.yellow;
-                ctx.beginPath();
-                ctx.arc(sx(cs.x + cn.dx), cgy2 + cn.dy, 7, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#7A5B00';
-                ctx.beginPath();
-                ctx.arc(sx(cs.x + cn.dx), cgy2 + cn.dy, 3, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-
-        // rider: a tiny dude with a red scarf on a board
-        var rx = sx(rideX);
-        ctx.save();
-        ctx.translate(rx, rideY);
-        ctx.rotate(rot * Math.PI / 180);
-        ctx.scale(1.35, 1.35);
-        // board
-        ctx.fillStyle = '#2B2B3D';
-        ctx.beginPath();
-        ctx.moveTo(-18, 0);
-        ctx.quadraticCurveTo(0, -6, 18, 0);
-        ctx.quadraticCurveTo(0, 6, -18, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = p.accent;
-        ctx.fillRect(-14, -1, 28, 2);
-        // legs
-        ctx.strokeStyle = '#1F2937';
-        ctx.lineWidth = 4;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-3, -1); ctx.lineTo(-5, -10);
-        ctx.moveTo(4, -1); ctx.lineTo(5, -10);
-        ctx.stroke();
-        // torso
-        ctx.fillStyle = '#2E7CD6';
-        ctx.beginPath();
-        ctx.ellipse(0, -15, 7, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // arms
-        ctx.strokeStyle = '#2E7CD6';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(-4, -14); ctx.lineTo(-11, -16);
-        ctx.moveTo(4, -14); ctx.lineTo(11, -16);
-        ctx.stroke();
-        // head + beanie
-        ctx.fillStyle = '#F2C19B';
-        ctx.beginPath();
-        ctx.arc(0, -24, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = p.neon.yellow;
-        ctx.beginPath();
-        ctx.arc(0, -26, 5, Math.PI, 0);
-        ctx.fill();
-        // red scarf trailing in the wind
-        ctx.strokeStyle = p.red;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(-3, -20);
-        ctx.quadraticCurveTo(-12, -18 + Math.sin(t * 12) * 3, -20, -12 + Math.sin(t * 12) * 2);
-        ctx.stroke();
-        ctx.restore();
-
-        // distance marker
-        ctx.fillStyle = 'rgba(234,242,255,0.6)';
-        ctx.font = '10px ui-monospace, monospace';
-        ctx.fillText(Math.floor(dist / 50) + 'm', 10, view.h - 12);
     }
-
-    var loop = Arcade.loop({ update: update, render: render });
-
+    const loop=Arcade.loop({update,render});
     Arcade.init({
-        slug: 'dune-surf',
-        title: 'Dune Surf',
-        accent: 'orange',
-        onPause: function () { loop.pause(); },
-        onResume: function () { loop.resume(); }
+        guide: Arcade.env.touch ? 'Tap to jump · Hold for a flip · Stay low under birds' :
+            'Click or Space to jump · Hold for a flip · Stay low under birds',
+        slug:'dune-surf',title:'Dune Surf',accent:'orange',
+        onPause(){ release(); buffer=0; loop.pause(); },
+        onResume(){ loop.resume(); }
     });
-
     reset();
     loop.start();
 })();
 </script>
-
 </body>
 </html>

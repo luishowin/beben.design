@@ -19,16 +19,14 @@
 <body>
 
 <main class="arc-stage"><canvas id="game" class="arc-surface"></canvas>
-    <span class="arc-proto">Prototype &middot; full game coming soon</span>
+    <span class="arc-status" id="status" role="status"></span>
 </main>
 
 <script>
 (function () {
     'use strict';
 
-    /* CHESS (prototype)
-       You are white. Capture the black king to win. No check, castling
-       or en passant yet — that's the full game. */
+    /* White vs CPU. Legal moves are filtered against the resulting position. */
 
     var N = 8;
     /* Hand-drawn canvas vector pieces. The old font glyphs (U+265A-265F via
@@ -42,7 +40,8 @@
     var canvas = document.getElementById('game');
     var view = Arcade.fitCanvas(canvas, { aspect: 1, maxW: 480 });
 
-    var board, playerTurn, sel, moves, score, over, aiTimer, lastMove;
+    var board, playerTurn, sel, moves, score, over, aiDelay, lastMove;
+    var positions, quiet, checked, statusEl = document.getElementById('status');
 
     function reset() {
         board = [];
@@ -60,7 +59,10 @@
         score = 0;
         over = false;
         lastMove = null;
-        clearTimeout(aiTimer);
+        aiDelay = 0; quiet = 0; checked = false;
+        positions = new Map();
+        statusEl.textContent = 'Your move · White';
+        positions.set(positionKey('w'), 1);
         Arcade.ui.setScore('000');
     }
 
@@ -83,7 +85,7 @@
         return out;
     }
 
-    function movesFor(x, y) {
+    function candidates(x, y) {
         var p = board[y][x];
         if (!p) return [];
         var out = [];
@@ -97,6 +99,13 @@
             for (var dx = -1; dx <= 1; dx += 2) {
                 var nx = x + dx, ny = y + d;
                 if (inside(nx, ny) && board[ny][nx] && board[ny][nx].c !== p.c) out.push({ x: nx, y: ny });
+            }
+            if (lastMove && y === (p.c === 'w' ? 3 : 4)) {
+                var l = lastMove.to, neighbour = board[l.y][l.x];
+                if (neighbour && neighbour.t === 'P' && neighbour.c !== p.c &&
+                    Math.abs(lastMove.from.y - l.y) === 2 && y === l.y && Math.abs(x - l.x) === 1) {
+                    out.push({ x: l.x, y: y + d, ep: true });
+                }
             }
             return out;
         }
@@ -118,9 +127,122 @@
                     var nx = x + dx, ny = y + dy;
                     if (inside(nx, ny) && (!board[ny][nx] || board[ny][nx].c !== p.c)) out.push({ x: nx, y: ny });
                 }
+            if (x === 4 && !p.moved && !attacked(x, y, p.c)) {
+                [-1, 1].forEach(function (d) {
+                    var rook = board[y][d < 0 ? 0 : 7];
+                    if (rook && rook.c === p.c && rook.t === 'R' && !rook.moved &&
+                        !board[y][4 + d] && !board[y][4 + 2 * d] && (d > 0 || !board[y][1]) &&
+                        !attacked(4 + d, y, p.c)) {
+                        out.push({ x: 4 + 2 * d, y: y, castle: d });
+                    }
+                });
+            }
             return out;
         }
         return out;
+    }
+
+    function attacked(x, y, color) {
+        for (var dx = -1; dx <= 1; dx++) {
+            for (var dy = -1; dy <= 1; dy++) {
+                if (!dx && !dy) continue;
+                for (var i = 1; inside(x + i * dx, y + i * dy); i++) {
+                    var pc = board[y + i * dy][x + i * dx];
+                    if (!pc) continue;
+                    if (pc.c !== color) {
+                        if (pc.t === 'Q' || pc.t === (dx && dy ? 'B' : 'R')) return true;
+                        if (i === 1 && pc.t === 'K') return true;
+                        if (i === 1 && dx && pc.t === 'P' && dy === (color === 'w' ? -1 : 1)) return true;
+                    }
+                    break;
+                }
+            }
+        }
+        for (var a = -2; a <= 2; a++) {
+            if (!a) continue;
+            for (var b = -1; b <= 1; b += 2) {
+                var nx = x + a, ny = y + b * (3 - Math.abs(a));
+                if (!inside(nx, ny)) continue;
+                var knight = board[ny][nx];
+                if (knight && knight.t === 'N' && knight.c !== color) return true;
+            }
+        }
+        return false;
+    }
+
+    function inCheck(color) {
+        for (var y = 0; y < N; y++) {
+            for (var x = 0; x < N; x++) {
+                var p = board[y][x];
+                if (p && p.c === color && p.t === 'K') return attacked(x, y, color);
+            }
+        }
+        return true;
+    }
+
+    function applyMove(mv) {
+        var a = mv.from, b = mv.to, pc = board[a.y][a.x];
+        var cap = board[b.ep ? a.y : b.y][b.x];
+        board[a.y][a.x] = null;
+        if (b.ep) board[a.y][b.x] = null;
+        if (b.castle) {
+            board[a.y][b.castle < 0 ? 0 : 7] = null;
+            board[a.y][4 + b.castle] = { c: pc.c, t: 'R', moved: true };
+        }
+        var promotes = pc.t === 'P' && (b.y === 0 || b.y === 7);
+        board[b.y][b.x] = { t: promotes ? mv.promotion || 'Q' : pc.t, c: pc.c, moved: true };
+        lastMove = mv;
+        return cap;
+    }
+
+    // Only the touched rows are copied. Pieces are immutable.
+    function trial(mv, evaluate) {
+        var old = board, prev = lastMove;
+        board = old.slice();
+        board[mv.from.y] = old[mv.from.y].slice();
+        board[mv.to.y] = old[mv.to.y].slice();
+        var cap = applyMove(mv);
+        try { return evaluate(cap); }
+        finally { board = old; lastMove = prev; }
+    }
+
+    function movesFor(x, y) {
+        var pc = board[y][x];
+        if (!pc) return [];
+        return candidates(x, y).filter(function (to) {
+            if (board[to.y][to.x] && board[to.y][to.x].t === 'K') return false;
+            return trial({ from: { x: x, y: y }, to: to }, function () { return !inCheck(pc.c); });
+        });
+    }
+
+    function positionKey(turn) {
+        var key = turn;
+        for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+            var p = board[y][x];
+            key += p ? p.c + p.t : '-';
+            // Returning a rook after its king moved cannot alter castling rights.
+            if (p && p.t === 'R' && !p.moved && (x === 0 || x === 7) && y === (p.c === 'w' ? 7 : 0)) {
+                var king = board[y][4];
+                if (king && king.t === 'K' && king.c === p.c && !king.moved) key += '*';
+            }
+            if (p && p.c === turn && p.t === 'P' && lastMove && Math.abs(lastMove.from.y - lastMove.to.y) === 2 &&
+                movesFor(x, y).some(function (m) { return m.ep; })) key += 'e' + lastMove.to.x;
+        }
+        return key;
+    }
+
+    function insufficientMaterial() {
+        var bishopSquare = null, knights = 0;
+        for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+            var piece = board[y][x];
+            if (!piece || piece.t === 'K') continue;
+            if (piece.t === 'N') { knights++; continue; }
+            if (piece.t !== 'B') return false;
+            var square = (x + y) % 2;
+            if (bishopSquare !== null && bishopSquare !== square) return false;
+            bishopSquare = square;
+        }
+        return !knights || (knights === 1 && bishopSquare === null);
     }
 
     function allMoves(color) {
@@ -129,97 +251,104 @@
             for (var x = 0; x < N; x++) {
                 if (!board[y][x] || board[y][x].c !== color) continue;
                 var m = movesFor(x, y);
-                for (var i = 0; i < m.length; i++) list.push({ from: { x: x, y: y }, to: m[i] });
+                for (var i = 0; i < m.length; i++) {
+                    var promo = board[y][x].t === 'P' && (m[i].y === 0 || m[i].y === 7);
+                    var options = promo ? ['Q', 'R', 'B', 'N'] : [null];
+                    for (var j = 0; j < options.length; j++) list.push({ from: { x: x, y: y }, to: m[i], promotion: options[j] });
+                }
             }
         return list;
     }
 
-    function endGame(playerWon, label) {
+    function endGame(title, reason) {
         over = true;
-        clearTimeout(aiTimer);
+        aiDelay = 0;
         var res = Arcade.scores.submit('chess', score);
-        Arcade.audio.play(playerWon ? 'fanfare' : 'boom');
+        Arcade.audio.play(title === 'Draw' ? 'piece' : title === 'You win' ? 'fanfare' : 'boom');
         Arcade.ui.gameOver({
-            title: playerWon ? 'YOU WIN' : 'AI WINS',
-            label: label || 'Material captured',
-            score: score,
-            best: res.best, isNew: res.isNew,
-            onReplay: function () { reset(); }
+            title: title, label: reason + ' · material captured', score: score,
+            best: res.best, isNew: res.isNew, onReplay: reset
         });
     }
 
-    function applyMove(mv) {
-        var p = board[mv.from.y][mv.from.x];
-        var cap = board[mv.to.y][mv.to.x];
-        board[mv.to.y][mv.to.x] = p;
-        board[mv.from.y][mv.from.x] = null;
-        if (p.t === 'P' && (mv.to.y === 0 || mv.to.y === N - 1)) p.t = 'Q';   // auto-queen
-        lastMove = mv;
-        return cap;
-    }
-
-    function playerMove(mv) {
+    function commit(mv) {
+        var mover = board[mv.from.y][mv.from.x];
         var cap = applyMove(mv);
-        if (cap) {
-            if (cap.t === 'K') { endGame(true, 'Black king captured'); return; }
-            score += VAL[cap.t];
-            Arcade.audio.play('merge');
-            Arcade.haptics.buzz('medium');
-        } else {
-            Arcade.audio.play('bounce');
-        }
+        if (cap && playerTurn) score += VAL[cap.t];
+        quiet = (cap || mover.t === 'P') ? 0 : quiet + 1;
         Arcade.ui.setScore(String(score).padStart(3, '0'));
+        Arcade.audio.play(cap ? 'merge' : 'piece');
+        Arcade.haptics.buzz(cap ? 'medium' : 'light');
         sel = null; moves = [];
-        playerTurn = false;
-        aiTimer = setTimeout(aiMove, 520);
+        playerTurn = !playerTurn;
+        var next = playerTurn ? 'w' : 'b';
+        checked = inCheck(next);
+        if (!allMoves(next).length) {
+            if (checked) endGame(playerTurn ? 'CPU wins' : 'You win', 'Checkmate');
+            else endGame('Draw', 'Stalemate');
+            return;
+        }
+        var key = positionKey(next);
+        positions.set(key, (positions.get(key) || 0) + 1);
+        if (positions.get(key) >= 3) return endGame('Draw', 'Repetition');
+        if (quiet >= 100) return endGame('Draw', '50 moves');
+        if (insufficientMaterial()) return endGame('Draw', 'Insufficient material');
+        statusEl.textContent = (checked ? 'Check · ' : '') + (playerTurn ? 'Your move' : 'CPU thinking');
+        if (!playerTurn) aiDelay = 0.4;
     }
 
     function aiMove() {
-        if (over) return;
-        var list = allMoves('b');
-        if (!list.length) { endGame(true, 'AI has no moves'); return; }
-        // naive AI: prefer a random capture, else a random move
-        var captures = list.filter(function (m) { return board[m.to.y][m.to.x] !== null; });
-        var pool = captures.length ? captures : list;
-        var mv = pool[Math.floor(Math.random() * pool.length)];
-        var cap = applyMove(mv);
-        if (cap) {
-            if (cap.t === 'K') { endGame(false, 'White king captured'); return; }
-            Arcade.audio.play('bounce');
-        }
-        var rest = allMoves('w');
-        if (!rest.length) { endGame(false, 'No moves left'); return; }
-        playerTurn = true;
+        // Evaluate the best immediate reply to each candidate, including recaptures.
+        var best = -Infinity, choice;
+        allMoves('b').forEach(function (mv) {
+            var value = trial(mv, function (cap) {
+                var replies = allMoves('w'), check = inCheck('w');
+                if (!replies.length) return check ? 9999 : 0;
+                var danger = 0;
+                replies.forEach(function (r) {
+                    var victim = board[r.to.y][r.to.x];
+                    danger = Math.max(danger, r.to.ep ? 1 : victim ? VAL[victim.t] : 0);
+                });
+                var center = 7 - Math.abs(3.5 - mv.to.x) - Math.abs(3.5 - mv.to.y);
+                var gain = cap ? VAL[cap.t] : 0;
+                if (mv.to.y === 7 && board[7][mv.to.x].t === 'Q' && mv.promotion) gain += 8;
+                return gain - danger + center * 0.04 + (check ? 0.3 : 0) + (mv.to.castle ? 0.5 : 0) + Math.random() * 0.1;
+            });
+            if (value > best) { best = value; choice = mv; }
+        });
+        if (choice) commit(choice);
     }
 
-    function cellAt(e) {
-        var r = canvas.getBoundingClientRect();
-        var cx = (e.clientX - r.left) / r.width * view.w;
-        var cy = (e.clientY - r.top) / r.height * view.h;
-        return { x: Math.floor(cx / (view.w / N)), y: Math.floor(cy / (view.h / N)) };
+    function promote(mv) {
+        var el = document.createElement('div');
+        el.className = 'arc-overlay';
+        el.innerHTML = '<div class="arc-panel"><div class="arc-panel-title">Promote pawn</div>' +
+            '<div class="arc-actions" style="flex-direction:column"></div></div>';
+        ['Queen', 'Rook', 'Bishop', 'Knight'].forEach(function (name, i) {
+            var button = document.createElement('button');
+            button.className = 'arc-action';
+            button.textContent = name;
+            button.onclick = function () { el.remove(); mv.promotion = 'QRBN'[i]; commit(mv); };
+            el.querySelector('.arc-actions').appendChild(button);
+        });
+        Arcade.ui.showPanel(el);
     }
 
-    canvas.addEventListener('pointerdown', function (e) {
-        e.preventDefault();
+    var drawCursor = Arcade.boardInput(view, function (c, drag) {
         if (over || !playerTurn) return;
-        var c = cellAt(e);
-        for (var i = 0; i < moves.length; i++) {
-            if (moves[i].x === c.x && moves[i].y === c.y) {
-                playerMove({ from: sel, to: moves[i] });
-                return;
-            }
+        var to = moves.find(function (m) { return m.x === c.x && m.y === c.y; });
+        if (to) {
+            var mv = { from: sel, to: to };
+            if (board[sel.y][sel.x].t === 'P' && to.y === 0) promote(mv);
+            else commit(mv);
+            return;
         }
+        if (drag) return;
         var piece = board[c.y][c.x];
-        if (piece && piece.c === 'w') {
-            var m = movesFor(c.x, c.y);
-            if (m.length) {
-                sel = { x: c.x, y: c.y };
-                moves = m;
-                Arcade.audio.play('tap');
-                return;
-            }
-        }
-        sel = null; moves = [];
+        if (piece && piece.c === 'w' && (!sel || sel.x !== c.x || sel.y !== c.y)) {
+            sel = c; moves = movesFor(c.x, c.y);
+            Arcade.audio.play(moves.length ? 'tap' : 'denied');
+        } else { sel = null; moves = []; }
     });
 
     /* Piece paths in a 100x100 box (x,y in [-50,50]). Each tracer draws the
@@ -362,7 +491,7 @@
         } else {
             /* mid slate: lighter than the dark squares, darker than the
                light squares, so the body reads solid on both */
-            ctx.fillStyle = '#2A3049';
+            ctx.fillStyle = '#0d1326';
             ctx.strokeStyle = '#C7D2EA';
         }
         ctx.lineWidth = 2.5;
@@ -394,8 +523,12 @@
 
         for (var y = 0; y < N; y++) {
             for (var x = 0; x < N; x++) {
-                ctx.fillStyle = (x + y) % 2 === 0 ? '#39405E' : '#151828';
+                ctx.fillStyle = (x + y) % 2 === 0 ? '#687b9d' : '#23324e';
                 ctx.fillRect(x * cell, y * cell, cell, cell);
+                ctx.fillStyle = '#f3f6ffb8';
+                ctx.font = 'bold 10px monospace';
+                if (x === 0) ctx.fillText(8 - y, 3, y * cell + 11);
+                if (y === 7) ctx.fillText('abcdefgh'[x], (x + 1) * cell - 9, view.h - 4);
             }
         }
 
@@ -427,14 +560,24 @@
             for (var x = 0; x < N; x++) {
                 var pc = board[y][x];
                 if (!pc) continue;
-                drawPiece(ctx, pc.t, pc.c, (x + 0.5) * cell, (y + 0.52) * cell, cell * 0.78);
+                if (checked && pc.t === 'K' && pc.c === (playerTurn ? 'w' : 'b')) {
+                    ctx.fillStyle = '#d42848';
+                    ctx.fillRect(x * cell, y * cell, cell, cell);
+                }
+                drawPiece(ctx, pc.t, pc.c, (x + 0.5) * cell, (y + 0.52) * cell, cell * 0.87);
             }
         }
     }
 
-    var loop = Arcade.loop({ update: function () {}, render: render });
+    var loop = Arcade.loop({
+        idle: function () { return !(aiDelay > 0); },
+        update: function (dt) { if (aiDelay > 0 && (aiDelay -= dt) <= 0) aiMove(); },
+        render: function () { render(); drawCursor(); }
+    });
 
     Arcade.init({
+        guide: 'You play white. Select a piece, then a marked square.',
+        slug: 'chess',
         title: 'Chess',
         accent: 'blue',
         onPause: function () { loop.pause(); },

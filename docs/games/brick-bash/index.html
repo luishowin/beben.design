@@ -38,7 +38,7 @@
     var canvasRect = { left: 0, top: 0 };
     function cacheRect() {
         var r = canvas.getBoundingClientRect();
-        canvasRect.left = r.left; canvasRect.top = r.top;
+        canvasRect.left = r.left; canvasRect.top = r.top; canvasRect.width = r.width;
     }
 
     function layout() {
@@ -67,9 +67,9 @@
     function resetBall() {
         stuck = true;
         ball = {
-            x: paddle.x, y: 0, r: Math.max(5, view.w * 0.016),
+            x: paddle.x, y: paddleY() - paddle.h / 2 - view.w * 0.016 - 1, r: Math.max(5, view.w * 0.016),
             vx: 0, vy: 0,
-            speed: (240 + level * 30) * (view.w / 400)
+            speed: Math.min(580, 240 + level * 30) * (view.w / 400)
         };
     }
 
@@ -84,20 +84,23 @@
     function launch() {
         if (!stuck) return;
         stuck = false;
-        var a = (Math.random() * 0.6 - 0.3) - Math.PI / 2;   // near-vertical up
+        var a = (Math.random() < 0.5 ? -1 : 1) * (0.22 + Math.random() * 0.22) - Math.PI / 2;   // near-vertical up
         ball.vx = Math.cos(a) * ball.speed;
         ball.vy = Math.sin(a) * ball.speed;
         Arcade.audio.play('flap');
     }
 
     /* input: pointer drags paddle anywhere, tap launches */
-    document.body.addEventListener('pointermove', function (e) {
-        var x = (e.clientX - canvasRect.left);
+    function steer(e) {
+        if (!e.isPrimary || !e.target.closest('.arc-stage')) return;
+        var x = (e.clientX - canvasRect.left) * view.w / canvasRect.width;
         paddle.x = Math.max(paddle.w / 2, Math.min(view.w - paddle.w / 2, x));
         if (stuck) ball.x = paddle.x;
-    });
+    }
+    document.body.addEventListener('pointermove', steer);
     document.body.addEventListener('pointerdown', function (e) {
-        if (e.target.closest('.arc-bar, .arc-overlay')) return;
+        if (!e.isPrimary || !e.target.closest('.arc-stage')) return;
+        steer(e);
         launch();
     });
 
@@ -146,6 +149,7 @@
             ball.x >= paddle.x - paddle.w / 2 - ball.r && ball.x <= paddle.x + paddle.w / 2 + ball.r) {
             var off = (ball.x - paddle.x) / (paddle.w / 2);   // -1 .. 1
             off = Math.max(-1, Math.min(1, off));
+            if (Math.abs(off) < 0.08) off = ball.vx < 0 ? -0.08 : 0.08;
             var angle = off * (Math.PI / 3) - Math.PI / 2;    // ±60° around straight up
             ball.vx = Math.cos(angle) * ball.speed;
             ball.vy = Math.sin(angle) * ball.speed;
@@ -167,7 +171,7 @@
             b.alive = false;
             score += 10;
             Arcade.ui.setScore(String(score).padStart(3, '0'));
-            Arcade.audio.play('coin');
+            Arcade.audio.play('bounce', 500 + (ROWS - b.r) * 100);
 
             // bounce off the side with least penetration
             var penX = ball.r - Math.abs(dx), penY = ball.r - Math.abs(dy);
@@ -206,18 +210,11 @@
     function render() {
         var p = Arcade.palette();
         var ctx = view.ctx;
-        ctx.fillStyle = p.bg;
-        ctx.fillRect(0, 0, view.w, view.h);
-
-        // static pixel starfield
-        ctx.globalAlpha = 0.09;
-        ctx.fillStyle = p.headers;
-        for (var si = 0; si < 40; si++) {
-            var sx = ((si * 97) % 101) / 101 * view.w;
-            var sy = ((si * 53) % 89) / 89 * view.h;
-            ctx.fillRect(sx, sy, 2, 2);
-        }
-        ctx.globalAlpha = 1;
+        Arcade.art.sky(view, ['#1b112a', '#0a1226', '#251732']);
+        Arcade.art.stars(view, 0);
+        ctx.fillStyle = '#ff976416';
+        for (var y = 0; y < view.h; y += 24) ctx.fillRect(0, y, view.w, 1);
+        if (!stuck) Arcade.art.trail(ctx, ball, ball.r, '#ff885f');
 
         bricks.forEach(function (b) {
             if (!b.alive) return;
@@ -226,6 +223,8 @@
             ctx.fillRect(rc.x, rc.y, rc.w, rc.h);
             ctx.fillStyle = 'rgba(255,255,255,0.3)';   // glossy top edge
             ctx.fillRect(rc.x, rc.y, rc.w, 2);
+            ctx.fillRect(rc.x, rc.y, 3, rc.h - 2);
+            ctx.fillRect(rc.x + 6, rc.y + 4, rc.w * 0.32, 2);
             ctx.fillStyle = 'rgba(0,0,0,0.25)';        // shaded bottom edge
             ctx.fillRect(rc.x, rc.y + rc.h - 2, rc.w, 2);
         });
@@ -253,11 +252,7 @@
             ctx.fillRect(view.w - 16 - i * 16, 10, 10, 10);
         }
 
-        if (stuck) {
-            ctx.fillStyle = p.muted;
-            ctx.textAlign = 'center';
-            ctx.fillText(Arcade.env.touch ? 'TAP TO LAUNCH' : 'SPACE TO LAUNCH', view.w / 2, view.h * 0.6);
-        }
+        if (stuck) Arcade.art.prompt(view, Arcade.env.touch ? 'TAP TO LAUNCH' : 'SPACE TO LAUNCH', 0.62);
     }
 
     var loop = Arcade.loop({
@@ -266,6 +261,7 @@
     });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Drag to steer. Hit with the paddle edges to aim.' : 'Mouse or arrows to steer · Space to launch',
         slug: 'brick-bash',
         title: 'Brick Bash',
         accent: 'orange',
@@ -273,7 +269,7 @@
             best: [[392, 0.08], [523, 0.08], [659, 0.08], [784, 0.18]],
             over: [[262, 0.12], [196, 0.22]]
         },
-        onPause: function () { loop.pause(); },
+        onPause: function () { keys = {}; loop.pause(); },
         onResume: function () { loop.resume(); }
     });
 

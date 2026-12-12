@@ -19,14 +19,13 @@
 <body>
 
 <main class="arc-stage"><canvas id="game" class="arc-surface"></canvas>
-    <span class="arc-proto">Prototype &middot; full game coming soon</span>
 </main>
 
 <script>
 (function () {
     'use strict';
 
-    /* VOID DODGER (prototype)
+    /* VOID DODGER
        Steer the ship, dodge the asteroids, survive the void. */
 
     var LIVES = 3;
@@ -34,17 +33,17 @@
     var canvas = document.getElementById('game');
     var view = Arcade.fitCanvas(canvas, { aspect: 0.6, maxW: 420 });
 
-    var ship, roids, stars, t, lives, spawnT, invuln, over, score;
+    var ship, roids, started, target, keys, bonusT, t, lives, spawnT, invuln, over, score;
 
     function reset() {
-        ship = { x: null };   // null = center; view.w may grow after layout
+        ship = { x: view.w / 2 };
+        target = null; started = false; keys = {}; bonusT = 0;
         roids = [];
-        stars = [];
         t = 0; lives = LIVES; spawnT = 0.6; invuln = 0; over = false; score = 0;
         Arcade.ui.setScore('000');
     }
 
-    function shipX() { return ship.x === null ? view.w / 2 : ship.x; }
+    function shipX() { return ship.x; }
     function shipY() { return view.h - 60; }
 
     function spawnRoid() {
@@ -93,38 +92,31 @@
         if (lives <= 0) endGame();
     }
 
+    function steer(e) {
+        if (!e.isPrimary) return;
+        var r = canvas.getBoundingClientRect();
+        target = Math.max(14, Math.min(view.w - 14, (e.clientX - r.left) / r.width * view.w));
+    }
     canvas.addEventListener('pointermove', function (e) {
-        var r = canvas.getBoundingClientRect();
-        ship.x = (e.clientX - r.left) / r.width * view.w;
+        if (started || e.pointerType === 'mouse') { started = true; steer(e); }
     });
-    canvas.addEventListener('pointerdown', function (e) {
-        var r = canvas.getBoundingClientRect();
-        ship.x = (e.clientX - r.left) / r.width * view.w;
-    });
+    canvas.addEventListener('pointerdown', function (e) { started = true; steer(e); });
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowLeft') ship.x -= 18;
-        if (e.key === 'ArrowRight') ship.x += 18;
-        ship.x = Math.max(14, Math.min(view.w - 14, ship.x));
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        keys[e.key] = true; started = true; target = null;
     });
+    document.addEventListener('keyup', function (e) { keys[e.key] = false; });
 
     function render() {
         var p = Arcade.palette();
         var ctx = view.ctx;
-
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, view.w, view.h);
-
-        // starfield
-        if (stars.length < 40 && Math.random() < 0.3) {
-            stars.push({ x: Math.random() * view.w, y: Math.random() * view.h, s: Math.random() * 1.5 + 0.5 });
-        }
-        ctx.fillStyle = 'rgba(255,255,255,0.5)';
-        for (var i = 0; i < stars.length; i++) {
-            var s = stars[i];
-            ctx.globalAlpha = 0.3 + 0.7 * (s.s / 2);
-            ctx.fillRect(s.x, s.y, s.s, s.s);
-        }
-        ctx.globalAlpha = 1;
+        Arcade.art.sky(view, ['#030d1e', '#102341', '#302248', '#090e23']);
+        Arcade.art.stars(view, t);
+        ctx.fillStyle = '#89b0fb22';
+        ctx.beginPath(); ctx.arc(88, 164, 62, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = '#0c193395';
+        ctx.beginPath(); ctx.arc(65, 154, 55, 0, 2 * Math.PI); ctx.fill();
 
         // asteroids
         for (var i = 0; i < roids.length; i++) {
@@ -140,11 +132,15 @@
                 if (b === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             }
             ctx.closePath();
-            ctx.fillStyle = '#20242F';
+            ctx.fillStyle = '#554963';
             ctx.fill();
             ctx.strokeStyle = p.muted;
             ctx.lineWidth = 1.5;
             ctx.stroke();
+            ctx.fillStyle = '#2d2943';
+            ctx.beginPath(); ctx.arc(-a.r * .25, 0, a.r * .28, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#a193ab';
+            ctx.fillRect(0, -a.r * .6, a.r * .28, 2);
             ctx.restore();
         }
 
@@ -152,6 +148,10 @@
         var blink = invuln > 0 && Math.floor(invuln * 8) % 2 === 0;
         if (!blink) {
             var sx = shipX(), sy = shipY();
+            ctx.fillStyle = '#ff9755';
+            ctx.fillRect(sx - 3, sy + 4, 6, 12 + Math.sin(t * 33) * 4);
+            ctx.fillStyle = '#74d9ff';
+            ctx.fillRect(sx - 13, sy + 4, 26, 4);
             ctx.fillStyle = p.accent;
             ctx.beginPath();
             ctx.moveTo(sx, sy - 12);
@@ -164,24 +164,28 @@
             ctx.fillRect(sx - 2.5, sy - 4, 5, 8);
         }
 
-        // lives
-        ctx.fillStyle = p.accent;
-        for (var i = 0; i < lives; i++) ctx.fillRect(10 + i * 14, 10, 8, 8);
+        Arcade.art.hearts(ctx, lives, 12, 12, '#72d8ff');
+        if (!started) Arcade.art.prompt(view, Arcade.env.touch ? 'DRAG TO FLY' : 'MOVE TO FLY');
+        if (bonusT > 0) {
+            ctx.fillStyle = '#a8ffce';
+            ctx.font = 'bold 16px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('+15', Math.max(20, Math.min(view.w - 20, ship.x)), shipY() - 52 + bonusT * 30);
+        }
     }
 
     var loop = Arcade.loop({
         update: function (dt) {
-            if (over) return;
+            if (over || !started) return;
             t += dt;
+            bonusT -= dt;
+            var dx = Number(!!keys.ArrowRight) - Number(!!keys.ArrowLeft);
+            if (target !== null) ship.x += Math.max(-700 * dt, Math.min(700 * dt, target - ship.x));
+            else ship.x = Math.max(14, Math.min(view.w - 14, ship.x + dx * 400 * dt));
             // survival trickles; the real points are near-misses, so
             // camping an edge farms almost nothing
             score += dt * 5;
             invuln = Math.max(0, invuln - dt);
-
-            for (var i = 0; i < stars.length; i++) {
-                stars[i].y += stars[i].s * 22 * dt;
-                if (stars[i].y > view.h) { stars[i].y = -2; stars[i].x = Math.random() * view.w; }
-            }
 
             spawnT -= dt * (1 + t / 60);
             if (spawnT <= 0) { spawnRoid(); spawnT = Math.max(0.22, 0.55 - t / 90); }
@@ -199,13 +203,15 @@
                 if (dx * dx + dy * dy < rr * rr) {
                     roids.splice(i, 1);
                     if (invuln <= 0) hit();
+                    if (over) return;
                     continue;
                 }
                 // near-miss: roid slipped past the ship close by — pays +15
                 if (!a.counted && a.y > shipY() + 14) {
                     a.counted = true;
                     if (Math.abs(dx) < 52) {
-                        score += 15;
+                        score += 15; bonusT = 0.48;
+                        Arcade.audio.play('coin');
                         Arcade.haptics.buzz('light');
                     }
                 }
@@ -217,9 +223,11 @@
     });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Drag to fly. Skim past asteroids for 15 extra points.' : 'Move with the mouse or arrows · Near misses earn 15',
+        slug: 'void-dodger',
         title: 'Void Dodger',
         accent: 'blue',
-        onPause: function () { loop.pause(); },
+        onPause: function () { keys = {}; target = null; loop.pause(); },
         onResume: function () { loop.resume(); }
     });
 

@@ -122,6 +122,17 @@
             0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
             100% { transform: translateY(var(--cf-fall, 420px)) rotate(720deg); opacity: 0.7; }
         }
+        .tile, .cell-bg { border-radius: 7px; }
+        .tile { background-image: linear-gradient(145deg, #ffffff26, transparent 60%, #24093923); }
+        .tile.merged { animation: tile-merge .19s ease-out; }
+        @keyframes tile-merge { 40% { scale: 1.07; filter: brightness(1.2); } }
+        .restart { min-height: 44px; border-radius: 8px; color: #fff; }
+        .wrap { position: relative; }
+        .badge { position: absolute; bottom: 7px; left: 0; }
+        @media (max-height: 560px) and (min-width:481px) {
+            .wrap { flex-direction: row; }
+            .badge { left: auto; right: 0; }
+        }
     </style>
 </head>
 <body>
@@ -147,12 +158,13 @@
     var N = 4, GAP = 8;
     var board = document.getElementById('board');
 
-    var grid, score, busy, won, nextId, cellPx;
+    var grid, score, busy, won, nextId, cellPx, pending, animTimer, finishMove, paused;
 
     function boardSize() {
         var stage = document.querySelector('.arc-stage');
-        var s = Math.min(stage.clientWidth - 24, stage.clientHeight - 90, 380);
-        return Math.max(240, s);
+        var side = matchMedia('(max-height: 560px)').matches && stage.clientWidth > 480;
+        var s = Math.min(stage.clientWidth - (side ? 176 : 24), stage.clientHeight - (side ? 30 : 88), 490);
+        return Math.max(140, s);
     }
 
     function layoutBoard() {
@@ -207,6 +219,8 @@
     }
 
     function reset() {
+        clearTimeout(animTimer);
+        pending = finishMove = null; paused = false;
         grid = [];
         for (var r = 0; r < N; r++) { grid.push([null, null, null, null]); }
         board.querySelectorAll('.tile').forEach(function (e) { e.remove(); });
@@ -219,7 +233,7 @@
     var VECT = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
 
     function move(dir) {
-        if (busy) return;
+        if (busy) { pending = dir; return; }
         var v = VECT[dir];
         var moved = false, gained = 0;
         var merges = [];   // [{survivor, absorbed}]
@@ -269,12 +283,15 @@
         Arcade.audio.play(merges.length ? 'merge' : 'move');
         if (merges.length) Arcade.haptics.buzz('light');
 
-        setTimeout(function () {
+        finishMove = function () {
+            if (paused) return;
+            finishMove = null;
             merges.forEach(function (m) {
                 m.absorbed.el.remove();
                 m.survivor.merging = false;
                 m.survivor.el.style.zIndex = '';
                 style(m.survivor);
+                m.survivor.el.classList.add('merged');
                 if (m.survivor.val === 2048 && !won) {
                     won = true;
                     score += 2048;                     // reward bonus
@@ -292,7 +309,9 @@
             spawnTile();
             busy = false;
             if (isStuck()) endGame();
-        }, 100);
+            else if (pending) { var next = pending; pending = null; move(next); }
+        };
+        animTimer = setTimeout(finishMove, 100);
     }
 
     function isStuck() {
@@ -318,6 +337,7 @@
         showBadge();
     }
     function confettiBurst() {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         var cols = ['#FFD533', '#FFB320', '#FF9B21', '#FFF3C4', '#FF2DAA'];
         var b = document.getElementById('board');
         if (!b) return;
@@ -364,14 +384,16 @@
     window.addEventListener('resize', layoutBoard);
 
     Arcade.init({
+        guide: 'Swipe or use arrows to slide. Equal tiles merge once per move.',
         slug: '2048',
         title: '2048',
         accent: 'yellow',
         jingles: {
             best: [[523, 0.08], [659, 0.08], [784, 0.08], [1046, 0.08], [1319, 0.2]],
             over: [[330, 0.12], [262, 0.12], [220, 0.24]]
-        }
-        // turn-based: nothing to pause
+        },
+        onPause: function () { paused = true; clearTimeout(animTimer); pending = null; },
+        onResume: function () { paused = false; if (finishMove) finishMove(); }
     });
 
     reset();

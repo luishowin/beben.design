@@ -25,7 +25,7 @@
     --border:        rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.16);
     --grid-line:     rgba(255, 255, 255, 0.04);
-    --overlay:       rgba(8, 8, 19, 0.9);
+    --overlay:       #050916a8;
 
     --neon-blue:   #19C6FF;
     --neon-pink:   #FF2DAA;
@@ -339,12 +339,9 @@ html.arc-game-background .arc-playing .arc-stage {
     font-size: 0.55rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    animation: arc-blink 0.9s steps(2, start) infinite;
 }
 
-@keyframes arc-blink { 50% { opacity: 0.35; } }
-
-/* Pause overlay is just a tappable message */
+/* Short loading message */
 .arc-pause-msg {
     font-family: var(--font-pixel);
     font-size: 0.85rem;
@@ -361,23 +358,6 @@ html.arc-game-background .arc-playing .arc-stage {
     font-size: 0.68rem;
     letter-spacing: 0.12em;
     color: var(--text-muted);
-}
-
-/* ── Coming-soon prototype chip ───────────────────────────────── */
-.arc-proto {
-    position: absolute;
-    top: 0.6rem;
-    right: 0.6rem;
-    z-index: 5;
-    padding: 0.32rem 0.55rem;
-    font-family: var(--font-pixel);
-    font-size: 0.5rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    border: 1px dashed var(--border-strong);
-    border-radius: 4px;
-    background: rgba(0, 0, 0, 0.45);
 }
 
 /* ── Toast ────────────────────────────────────────────────────── */
@@ -442,23 +422,169 @@ html.arc-crt::after {
     background: repeating-linear-gradient(
         to bottom,
         transparent 0 2px,
-        rgba(0, 0, 0, 0.16) 2px 4px
+        rgba(0, 0, 0, 0.08) 2px 4px
     );
-}
-
-/* ── INSERT COIN launch flourish ──────────────────────────────── */
-.arc-coin { z-index: 85; background: rgba(8, 8, 19, 0.72); }
-
-.arc-coin-text {
-    font-family: var(--font-pixel);
-    font-size: clamp(1rem, 5vw, 1.6rem);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--neon-yellow);
-    text-shadow: 0 0 18px rgba(255, 213, 51, 0.55);
-    animation: arc-blink 0.32s steps(2, start) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Playfield frame and controls. The game art and neon stay local to this cabinet. */
+.arc-playing {
+    --bar-h: 64px;
+    --ink: var(--accent);
+    --ink: color-mix(in srgb, var(--accent) 82%, white);
+    background: #070910;
+}
+.arc-playing .arc-bar {
+    gap: clamp(4px, 1vw, 14px);
+    padding-inline: max(env(safe-area-inset-left), 2.4vw) max(env(safe-area-inset-right), 2.4vw);
+    border-bottom-color: #ffffff1a;
+    background: linear-gradient(100deg, #121523, #090b12);
+    --bar-ink-size: clamp(10px, 1.05vw, 13px);
+}
+.arc-playing .arc-back {
+    font-size: 0;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
+    opacity: 1;
+}
+.arc-back::before {
+    content: "";
+    display: block;
+    width: 20px;
+    height: 16px;
+    background: currentColor;
+    clip-path: polygon(0 40%, 16% 40%, 16% 20%, 32% 20%, 32% 0, 48% 0, 48% 20%, 32% 20%, 32% 40%, 100% 40%, 100% 60%, 32% 60%, 32% 80%, 48% 80%, 48% 100%, 32% 100%, 32% 80%, 16% 80%, 16% 60%, 0 60%);
+}
+.arc-mark { height: 40px; width: 40px; object-fit: contain; }
+.arc-playing .arc-score-slot { color: var(--ink); text-shadow: 0 0 18px var(--accent-glow); }
+.arc-bar .arc-btn { min-height: 44px; min-width: 44px; border-radius: 8px; }
+.arc-bar .arc-btn::before { width: 16px; height: 16px; }
+.arc-bar .arc-pause-btn::before { border-inline-width: 5px; }
+.arc-bar .arc-audio::before, .arc-audio[aria-pressed=true] .cross, .arc-audio[aria-pressed=false] .waves { display: none; }
+.arc-audio[aria-pressed=false] { color: #abb4cb; }
+.arc-bar .arc-btn:active, .arc-back:active { color: var(--ink); background: #ffffff12; }
+.arc-guide {
+    flex: none;
+    text-align: center;
+    padding: 12px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    border-top: 1px solid #ffffff15;
+    font: 500 clamp(12px, 1.1vw, 14px)/1.5 var(--font-mono);
+    color: #dae1ef;
+    text-wrap: balance;
+}
+.arc-playing .arc-stage {
+    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+    padding-block: 12px;
+    isolation: isolate;
+}
+.arc-playing .arc-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 18%, #05071455 78%, #05071499);
+    pointer-events: none;
+    z-index: -1;
+}
+.arc-surface, .arc-playing .board, .arc-playing .sol {
+    flex: none;
+    border-radius: 7px;
+    box-shadow: 0 0 0 1px #ffffff35, 0 0 0 5px #090b16, 0 0 0 6px #ffffff21, 0 20px 48px #0009;
+}
+.arc-overlay {
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+    padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+.arc-panel {
+    width: min(372px, 100%);
+    max-height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: 16px;
+    padding: clamp(18px, 4vw, 28px);
+    background: linear-gradient(155deg, #1c2135, #0e111e 70%);
+    box-shadow: inset 0 2px #ffffff08, 0 24px 80px #000a;
+    scrollbar-width: thin;
+}
+.arc-panel-title, .arc-over-title { color: var(--headers); font-size: 0.9rem; line-height: 1.55; letter-spacing: .04em; }
+.arc-panel-title { margin-bottom: 12px; }
+.arc-art { display: block; width: 84px; height: 84px; margin: 0 auto 18px; object-fit: contain; filter: drop-shadow(0 6px 8px #0006); }
+.arc-action, .arc-toggle { min-height: 46px; padding: 12px; border-radius: 8px; font-size: .82rem; }
+.arc-action { display: grid; place-items: center; }
+.arc-action:not(.arc-action--primary) { color: var(--headers); background: #ffffff07; }
+.arc-action--primary, .arc-toggle[aria-pressed=true] {
+    background: var(--ink, var(--accent)); color: #080919;
+    box-shadow: inset 0 2px #ffffff4a, inset 0 -3px #0003, 0 3px 14px #0003;
+}
+.arc-row { padding-block: 8px; }
+.arc-row input { accent-color: var(--ink, var(--accent)); width: 56%; height: 44px; }
+.arc-over-label { font-size: 12px; line-height: 1.6; color: #bec8e1; letter-spacing: .08em; }
+.arc-over-score { font-size: clamp(1.1rem, 4vw, 1.6rem); overflow-wrap: anywhere; line-height: 1.4; text-transform: uppercase; }
+.arc-exit { display: block; padding: 16px 8px 8px; font-size: 13px; color: #bec8e1; }
+.arc-pause { text-align: center; }
+.arc-instructions { line-height: 1.6; font-size: 14px; color: #cdd5e6; text-wrap: balance; }
+.arc-playing .arc-toast { bottom: calc(4.4rem + env(safe-area-inset-bottom)); width: max-content; text-align: center; }
+:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.arc-panel :focus-visible { outline-offset: 2px; }
+@media (hover:hover) {
+    .arc-btn:hover, .arc-back:hover, .arc-exit:hover { color: var(--ink); opacity: 1; }
+    .arc-action:hover, .arc-toggle:hover { border-color: var(--accent); filter: brightness(1.12); }
+}
+@media (max-width: 560px) {
+    .arc-playing { --bar-h: 54px; }
+    .arc-playing .arc-bar { gap: 2px; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); --bar-ink-size: 9px; }
+    .arc-mark { display: none; }
+    .arc-title { letter-spacing: .015em; }
+    .arc-guide { padding-block: 10px calc(10px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 374px) {
+    .arc-playing .arc-bar { --bar-ink-size: 8px; gap: 0; }
+    .arc-playing .arc-score-slot { padding-inline: 3px; }
+}
+@media (max-height: 560px) {
+    .arc-playing .arc-bar, html.ios-standalone .arc-playing .arc-bar {
+        min-height: calc(44px + env(safe-area-inset-top));
+        padding-block: env(safe-area-inset-top) 0;
+    }
+    .arc-guide { display: none; }
+    .arc-playing .arc-stage { padding-block: 8px max(8px, env(safe-area-inset-bottom)); }
+    .arc-panel { padding: 14px 20px; }
+    .arc-art { width: 42px; height: 42px; margin-bottom: 8px; }
+    .arc-actions { margin-top: 10px; gap: 6px; }
+    .arc-panel .arc-exit { padding-block: 12px 4px; }
+}
+
+@media (max-height: 380px) {
+    .arc-panel .arc-art { display: none; }
+}
+
+.arc-playing:is([data-game="checkers"], [data-game="chess"]) .arc-stage {
+    flex-direction: column;
+    padding-bottom: calc(52px + env(safe-area-inset-bottom));
+}
+.arc-status {
+    position: absolute;
+    bottom: calc(9px + env(safe-area-inset-bottom));
+    padding: 7px 14px;
+    border: 1px solid #ffffff25;
+    border-radius: 6px;
+    color: #f5f7ff;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    background: #101326ef;
+    pointer-events: none;
+}
+.arc-status--red { color: #ff8e91; }
+@media (min-aspect-ratio: 3/2) and (max-height: 510px) and (min-width: 585px) {
+    .arc-playing:is([data-game="checkers"], [data-game="chess"]) .arc-stage {
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    .arc-status { bottom: 40%; right: 2%; max-width: min(18%, (100vw - 100dvh) / 2); text-align: center; padding-inline: 6px; }
 }

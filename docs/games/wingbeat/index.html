@@ -67,9 +67,10 @@
     }
 
     function spawnGate(m, x) {
-        var margin = view.h * 0.14;
-        var cy = margin + Math.random() * (m.ground - margin * 2);
-        gates.push({ x: x, cy: cy, passed: false, color: pipeColor() });
+        var margin = m.gap / 2 + view.h * 0.09;
+        var prev = gates.length ? gates[gates.length - 1].cy : view.h * 0.45;
+        var cy = Math.max(margin, Math.min(m.ground - margin, prev + (Math.random() - 0.5) * view.h * 0.4));
+        gates.push({ x: x, cy: cy, gap: m.gap, passed: false, color: pipeColor() });
     }
 
     function flap() {
@@ -87,10 +88,11 @@
     }
 
     document.body.addEventListener('pointerdown', function (e) {
-        if (e.target.closest('.arc-bar, .arc-overlay')) return;
+        if (!e.isPrimary || !e.target.closest('.arc-stage')) return;
         flap();
     });
     document.addEventListener('keydown', function (e) {
+        if (e.repeat) return;
         if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); flap(); }
     });
 
@@ -130,7 +132,7 @@
             var gt = gates[i];
             gt.x -= m.speed * dt;
 
-            if (!gt.passed && gt.x + m.gateW < bird.x) {
+            if (!gt.passed && gt.x + m.gateW + bird.r < bird.x) {
                 gt.passed = true;
                 score++;
                 Arcade.ui.setScore(String(score));
@@ -147,7 +149,7 @@
         for (var j = 0; j < gates.length; j++) {
             var ga = gates[j];
             if (bird.x + r < ga.x || bird.x - r > ga.x + m.gateW) continue;
-            var top = ga.cy - m.gap / 2, bot = ga.cy + m.gap / 2;
+            var top = ga.cy - ga.gap / 2, bot = ga.cy + ga.gap / 2;
             if (bird.y - r < top || bird.y + r > bot) { die(); return; }
         }
     }
@@ -157,16 +159,22 @@
         var ctx = view.ctx;
         var m = metrics();
 
-        ctx.fillStyle = p.bgSoft;
-        ctx.fillRect(0, 0, view.w, view.h);
-
-        // sun disc
-        ctx.globalAlpha = 0.08;
-        ctx.fillStyle = p.yellow;
+        Arcade.art.sky(view, ['#142956', '#405da4', '#d582a1', '#ffbc7b']);
+        Arcade.art.stars(view, 0);
+        ctx.fillStyle = '#ffe1a0';
         ctx.beginPath();
-        ctx.arc(view.w * 0.78, view.h * 0.2, view.w * 0.14, 0, Math.PI * 2);
+        ctx.arc(view.w * 0.78, view.h * 0.2, view.w * 0.11, 0, Math.PI * 2);
         ctx.fill();
-
+        // Layered, stepped hills and a distant waterfront.
+        for (var j = 0; j < 3; j++) {
+            ctx.fillStyle = ['#9b6590', '#624e86', '#293661'][j];
+            for (var x = 0; x < view.w; x += 6) {
+                var u = x + t * (j + 1) * 10;
+                var h = Math.round((Math.sin(u / 67 + j) * 35 + Math.sin(u / 32) * 14 + 164 - j * 48) / 5) * 5;
+                ctx.fillRect(x, m.ground - h, 6, h + 1);
+            }
+        }
+        ctx.globalAlpha = 0.42;
         // parallax pixel clouds
         ctx.fillStyle = p.headers;
         for (var ci = 0; ci < 3; ci++) {
@@ -181,17 +189,26 @@
         // gates: each pipe keeps the colour it spawned with
         gates.forEach(function (g, i) {
             ctx.fillStyle = g.color;
-            var top = g.cy - m.gap / 2, bot = g.cy + m.gap / 2;
+            var top = g.cy - g.gap / 2, bot = g.cy + g.gap / 2;
             ctx.fillRect(g.x, 0, m.gateW, top);
             ctx.fillRect(g.x, bot, m.gateW, m.ground - bot);
+            ctx.fillStyle = '#10102d55';
+            ctx.fillRect(g.x + m.gateW - 11, 0, 11, top);
+            ctx.fillRect(g.x + m.gateW - 11, bot, 11, m.ground - bot);
+            ctx.fillStyle = '#ffffff66';
+            ctx.fillRect(g.x + 5, 0, 5, top);
+            ctx.fillRect(g.x + 5, bot, 5, m.ground - bot);
+            ctx.fillStyle = g.color;
             // lips
             ctx.fillRect(g.x - 4, top - 12, m.gateW + 8, 12);
             ctx.fillRect(g.x - 4, bot, m.gateW + 8, 12);
         });
 
         // ground
-        ctx.fillStyle = p.headers;
+        ctx.fillStyle = '#111936';
         ctx.fillRect(0, m.ground, view.w, view.h - m.ground);
+        ctx.fillStyle = '#74e2c6';
+        ctx.fillRect(0, m.ground, view.w, 4);
 
         // bird: blue body, white wing, yellow beak
         var b = bird;
@@ -199,6 +216,8 @@
         ctx.save();
         ctx.translate(b.x, b.y);
         ctx.rotate(tilt);
+        ctx.fillStyle = '#163057';
+        ctx.fillRect(-b.r - 2, -b.r * 0.75 - 2, b.r * 2 + 4, b.r * 1.5 + 4);
         ctx.fillStyle = p.accent;
         ctx.fillRect(-b.r, -b.r * 0.75, b.r * 2, b.r * 1.5);
         ctx.fillStyle = p.headers;
@@ -210,17 +229,13 @@
         ctx.fillRect(b.r * 0.75, -b.r * 0.15, b.r * 0.5, b.r * 0.3);   // beak
         ctx.restore();
 
-        if (!running && !dead) {
-            ctx.fillStyle = p.muted;
-            ctx.font = '600 13px ui-monospace, Menlo, Consolas, monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(Arcade.env.touch ? 'TAP TO FLY' : 'SPACE TO FLY', view.w / 2, view.h * 0.62);
-        }
+        if (!running && !dead) Arcade.art.prompt(view, Arcade.env.touch ? 'TAP TO FLY' : 'SPACE TO FLY', 0.62);
     }
 
     var loop = Arcade.loop({ update: update, render: render });
 
     Arcade.init({
+        guide: Arcade.env.touch ? 'Tap to flap. Fly through the gaps.' : 'Space or ↑ to flap · Fly through the gaps',
         slug: 'wingbeat',
         title: 'Wingbeat',
         accent: 'blue',
