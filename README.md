@@ -397,7 +397,7 @@ its own `manifest.webmanifest` and service worker (`docs/games/sw.js`, scope
 
 1. **Bump `CACHE` in `docs/games/sw.js` on every commit** — it is cache-first,
    so a stale cache name serves old files forever. The version label on the
-   hub (`v50`) moves in lockstep as an on-device sanity check. During install
+   hub (`v51`) moves in lockstep as an on-device sanity check. During install
    the worker bypasses the HTTP cache so reused URLs receive the latest assets.
 2. **Adding a game touches four places:** its `<slug>/` in the `sw.js`
    PRECACHE list, a 256×256 WebP card icon in `docs/games/icons/games/` plus
