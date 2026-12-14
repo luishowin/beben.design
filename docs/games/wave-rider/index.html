@@ -15,6 +15,7 @@
     <link rel="icon" href="/games/icons/icon-192.png" type="image/png">
     <link rel="stylesheet" href="../arcade.css">
     <script src="../arcade.js"></script>
+    <script src="../arcade-run.js"></script>
 </head>
 <body>
 
@@ -25,540 +26,489 @@
 (function () {
     'use strict';
 
-    /* WAVE RIDER (endless surf, edge-surf style)
-       Top-down water. You are the surfer: roam anywhere, outrun the
-       current, dodge islets and buoys, grab stars for points and hearts
-       for extra lives. Some islets carry a ramp — ride it to launch over
-       the coral. Speed ramps until it gets you. */
-
-    var LIVES = 3, MAX_LIVES = 5;
-    var AIR_DUR = 1.0, AIR_H = 26;
-
-    var canvas = document.getElementById('game');
-    var view = Arcade.fitCanvas(canvas, { aspect: 3 / 4, maxW: 480 });
-
-    var speed, dist, score, lives, over, invuln, t;
-    var px, py, pvx, pvy, keys, airT;
-    var islets, corals, buoys, stars, hearts, foam;
-    var spawnIslet, spawnCoral, spawnBuoy, spawnStar, spawnHeart;
-
+    const canvas=document.getElementById('game');
+    const view=Arcade.fitCanvas(canvas,{aspect:3/4,maxW:480});
+    const g=view.ctx, W=view.w, H=view.h, LIVES=3, MAX_LIVES=5;
+    const run=ArcadeRun(view,'magnet');
+    const {clamp,hash,line,oval,box,path,gradient,glow,timers,reduced}=run;
+    const AIR_DUR=0.98;
+    // Keep the rider's head clear of the timer strip, and the board inside
+    // the viewport. Use the same limits for touches and keyboard steering.
+    const laneX=x=>clamp(x,35,W-35);
+    const laneY=y=>clamp(y,135,H-44);
+    let px,py,pvx,pvy,target,airT,landing,invuln,started,over,speed,dist,score,lives,t,displayed;
+    let islets,corals,buoys,stars,hearts,items,wake,wakeT,section,nextSection,powerT,heartT,powerIndex;
+    const controls=run.controls({
+        vertical:true,canPlay:()=>!over && !loop.isPaused(),start:()=>started=true,
+        clear:()=>target=null,
+        aim(e) {
+            const r=canvas.getBoundingClientRect();
+            const x=(e.clientX-r.left)*W/r.width;
+            const y=(e.clientY-r.top)*H/r.height;
+            // Taper the finger offset near the bottom so every lane is reachable.
+            const offset=e.pointerType==='touch'?clamp((H-y)*0.65,0,54):0;
+            target={x:laneX(x),y:laneY(y-offset)};
+        }
+    });
     function reset() {
-        speed = 130; started = false; dragging = false; target = null;
-        dist = 0;
-        score = 0;
-        lives = LIVES;
-        over = false;
-        invuln = 0;
-        t = 0;
-        airT = 0;
-        px = view.w * 0.3;
-        py = view.h * 0.5;
-        pvx = 0; pvy = 0;
-        keys = {};
-        islets = [];
-        corals = [];
-        buoys = [];
-        stars = [];
-        hearts = [];
-        foam = [];
-        spawnIslet = 1.2;
-        spawnCoral = 2.2;
-        spawnBuoy = 3.5;
-        spawnStar = 1.0;
-        spawnHeart = 18;
+        controls.cancel(); run.reset();
+        speed=141; px=129; py=326;
+        dist=score=t=airT=landing=invuln=pvx=pvy=wakeT=section=powerIndex=displayed=0;
+        lives=LIVES; started=over=false;
+        islets=[{x:103,y:140,r:39,ramp:false,ph:2},{x:367,y:326,r:34,ramp:true,ph:4},
+                {x:435,y:557,r:39,ramp:false,ph:0}];
+        corals=[{x:404,y:135,r:17,ph:1},{x:101,y:550,r:19,ph:2}];
+        buoys=[{x:247,y:420,ph:0}];
+        stars=[{x:210,y:326},{x:263,y:326},{x:454,y:296},{x:337,y:112}];
+        items=[{x:272,y:179,kind:'shield'}];
+        hearts=[]; wake=[];
+        nextSection=113; powerT=4.2; heartT=15;
         Arcade.ui.setScore('000');
     }
-
-    function endGame() {
-        over = true;
-        var pts = Math.floor(score);
-        var res = Arcade.scores.submit('wave-rider', pts);
-        loop.pause();
-        Arcade.ui.gameOver({
-            title: 'WAVE RIDER',
-            score: pts + ' pts',
-            best: res.best, isNew: res.isNew,
-            onReplay: function () { reset(); loop.resume(); }
-        });
+    function addPoints(value,y) {
+        const pts=value*(timers.double?2:1);
+        score+=pts;
+        run.pop(px+(px>W/2?-53:53),y,'+'+pts);
     }
-
     function wipeout() {
-        lives--;
-        invuln = 2;
-        airT = 0;
-        Arcade.audio.play('boom');
-        Arcade.haptics.buzz('error');
-        if (lives <= 0) endGame();
+        if(invuln>0 || over || run.block(px,py)) return;
+        lives--; invuln=1.8; airT=0;
+        run.burst(px,py,'#ffebce',22);
+        Arcade.audio.play('boom'); Arcade.haptics.buzz('error');
+        if(lives>0) return;
+        over=true; controls.cancel(); loop.pause();
+        const pts=Math.floor(score),res=Arcade.scores.submit('wave-rider',pts);
+        Arcade.ui.gameOver({title:'WAVE RIDER',score:pts+' pts',best:res.best,isNew:res.isNew,
+            onReplay(){reset();loop.resume();}});
     }
-
     function launch() {
-        airT = AIR_DUR;
-        score += 25;
-        Arcade.audio.play('surf');
-        Arcade.haptics.buzz('light');
+        airT=AIR_DUR;
+        addPoints(25,py);
+        run.burst(px,py,'#e5fffe');
+        Arcade.audio.play('surf'); Arcade.haptics.buzz('light');
     }
-
-    /* ── input: drag anywhere + arrows/WASD ─────────────────────── */
-    var dragging = false, started = false, target = null;
-    function pointTo(e) {
-        var r = canvas.getBoundingClientRect();
-        return {
-            x: (e.clientX - r.left) / r.width * view.w,
-            y: (e.clientY - r.top) / r.height * view.h
-        };
-    }
-    canvas.addEventListener('pointerdown', function (e) {
-        e.preventDefault();
-        dragging = true; started = true;
-        var p = pointTo(e);
-        target = { x: clampX(p.x), y: clampY(p.y - (e.pointerType === 'touch' ? 46 : 0)) };
-    });
-    canvas.addEventListener('pointermove', function (e) {
-        if (!dragging) return;
-        e.preventDefault();
-        var p = pointTo(e);
-        target = { x: clampX(p.x), y: clampY(p.y - (e.pointerType === 'touch' ? 46 : 0)) };
-    });
-    canvas.addEventListener('pointerup', function (e) { if (e.isPrimary) dragging = false; });
-    window.addEventListener('pointercancel', function () { dragging = false; });
-    document.addEventListener('keydown', function (e) {
-        var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'].indexOf(k) === -1) return;
-        e.preventDefault();
-        started = true; target = null; keys[k] = true;
-    });
-    document.addEventListener('keyup', function (e) {
-        var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        keys[k] = false;
-    });
-
-    function clampX(x) { return Math.max(24, Math.min(view.w - 24, x)); }
-    function clampY(y) { return Math.max(24, Math.min(view.h - 24, y)); }
-
-    function spawnOffscreen() { return view.w + 30; }
-
-    // irregular island silhouette, cached radius r; points are local
-    function blob(r) {
-        var pts = [], n = 9;
-        for (var i = 0; i < n; i++) {
-            var a = (i / n) * Math.PI * 2;
-            var rr = r * (0.82 + Math.random() * 0.34);
-            pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+    function buoyY(b) { return b.y+Math.sin(b.ph)*14; }
+    // Build one cross-section at a time. All hazards advance with the same
+    // current so the free lanes and paths through stars remain open.
+    function spawnSection() {
+        const x=W+84;
+        const lanes=[148,251,354,457,560];
+        function freeLane(launchLane=false) {
+            // Reserve overhead space for the jumping animation.
+            const first=launchLane?1:0;
+            const index=first+Math.floor(Math.random()*(lanes.length-first));
+            return lanes.splice(index,1)[0]+Math.random()*28-14;
         }
-        return pts;
+        const ramp=section%4===2;
+        const count=1+Number(section%2===0 || speed>210)+Number(speed>258 && section%3===0);
+        for(let j=0;j<count;j++) {
+            const y=freeLane(j===0 && ramp), ph=Math.random()*6;
+            const type=(section+j)%3;
+            if(j===0 && ramp) {
+                islets.push({x,y,ph,r:34,ramp:true});
+                stars.push({x:x+55,y:y-27},{x:x+99,y:y-20});
+            } else if(type===0) corals.push({x,y,ph,r:14+Math.random()*6});
+            else if(type===1) buoys.push({x,y,ph});
+            else islets.push({x,y,ph,r:30+Math.random()*9,ramp:false});
+        }
+        if(powerT<=0) {
+            items.push({x,y:freeLane(),kind:['magnet','double','shield'][powerIndex++%3]});
+            powerT=4.8+Math.random()*1.2;
+        } else if(heartT<=0 && lives<MAX_LIVES) {
+            hearts.push({x,y:freeLane()}); heartT=20+Math.random()*7;
+        }
+        const y=freeLane();
+        stars.push({x:x-44,y},{x,y:y-12},{x:x+44,y});
+        nextSection=205+Math.random()*52;
+        section++;
     }
-
+    function jumpHeight() {
+        const f=airT/AIR_DUR;
+        return 4*f*(1-f)*Math.min(58,py-130);
+    }
+    function steer(dt) {
+        const dx=target?target.x-px:controls.x();
+        const dy=target?target.y-py:controls.y();
+        const length=Math.hypot(dx,dy);
+        const rate=target?Math.min(16,650/Math.max(1,length)):350/Math.max(1,length);
+        const blend=1-Math.exp(-dt*(target?33:19));
+        pvx+=(dx*rate-pvx)*blend;
+        pvy+=(dy*rate-pvy)*blend;
+        const nx=px+pvx*dt,ny=py+pvy*dt;
+        px=laneX(nx); py=laneY(ny);
+        if(px!==nx) pvx=0;
+        if(py!==ny) pvy=0;
+        if(target && length<0.4) { px=target.x; py=target.y; pvx=pvy=0; }
+    }
     function update(dt) {
-        if (over || !started) return;
-        t += dt;
-        dist += speed * dt;
-        speed = Math.min(340, speed + dt * 3.5);
-        score += dt * 5;
-        invuln = Math.max(0, invuln - dt);
-        airT = Math.max(0, airT - dt);
-        var airborne = airT > 0;
-
-        // Follow the finger without teleporting across hazards.
-        if (target) {
-            var length = Math.hypot(target.x - px, target.y - py);
-            var step = Math.min(1, 680 * dt / Math.max(1, length));
-            px += (target.x - px) * step;
-            py += (target.y - py) * step;
+        if(over) return;
+        t+=dt;
+        if(!started) return;
+        run.tick(dt);
+        const step=speed*dt;
+        dist+=step;
+        speed=Math.min(300,speed+dt*3.6);
+        score+=dt*(timers.double?10:5);
+        invuln=Math.max(0,invuln-dt);
+        landing=Math.max(0,landing-dt);
+        if(airT>0 && airT<=dt) {
+            landing=0.17;
+            run.burst(px,py,'#f6fffc',18);
+            Arcade.audio.play('surf');
         }
-        var ax = 0, ay = 0;
-        if (keys.ArrowLeft || keys.a) ax -= 1;
-        if (keys.ArrowRight || keys.d) ax += 1;
-        if (keys.ArrowUp || keys.w) ay -= 1;
-        if (keys.ArrowDown || keys.s) ay += 1;
-        if (ax || ay) {
-            var n = Math.hypot(ax, ay);
-            px = clampX(px + ax / n * 270 * dt);
-            py = clampY(py + ay / n * 270 * dt);
+        airT=Math.max(0,airT-dt);
+        steer(dt);
+        for(let i=wake.length-1;i>=0;i--) {
+            wake[i].age+=dt; wake[i].x-=step;
+            if(wake[i].age>0.77) wake.splice(i,1);
         }
-        pvx = ax; pvy = ay;
-
-        // foam streaks for a sense of speed
-        if (Math.random() < dt * 28) {
-            foam.push({ x: view.w + 10, y: Math.random() * view.h, len: 20 + Math.random() * 40 });
+        wakeT-=dt;
+        if(!airT && wakeT<=0) {
+            wake.push({x:px-16,y:py,age:0,turn:pvy/350,seed:dist});
+            wakeT=reduced.matches?0.04:0.012;
         }
-        for (var fi = foam.length - 1; fi >= 0; fi--) {
-            foam[fi].x -= speed * 1.6 * dt;
-            if (foam[fi].x + foam[fi].len < -10) foam.splice(fi, 1);
-        }
-
-        // islets: solid little islands; some carry a ramp you can launch from
-        spawnIslet -= dt;
-        if (spawnIslet <= 0) {
-            spawnIslet = Math.max(1.1, 2.6 - dist / 9000 + Math.random() * 1.1);
-            var ir = 15 + Math.random() * 14;
-            islets.push({
-                x: spawnOffscreen() + ir,
-                y: 40 + Math.random() * (view.h - 80),
-                r: ir, pts: blob(ir), ramp: Math.random() < 0.55, ph: Math.random() * 6
-            });
-        }
-        for (var ii = islets.length - 1; ii >= 0; ii--) {
-            var isl = islets[ii];
-            isl.x -= speed * dt;
-            isl.ph += dt * 2;
-            if (isl.x < -50) { islets.splice(ii, 1); continue; }
-            if (airborne || invuln > 0) continue;
-            // ramp zone sits on the islet's leading (left) edge
-            if (isl.ramp && px > isl.x - isl.r - 26 && px < isl.x - isl.r + 8 &&
-                Math.abs(isl.y - py) < isl.r * 0.8) {
-                launch(); airborne = true;
-                continue;
-            }
-            if (Math.hypot(isl.x - px, isl.y - py) < isl.r + 11) {
-                islets.splice(ii, 1);
-                wipeout();
-                if (over) return;
+        powerT-=dt; heartT-=dt; nextSection-=step;
+        if(nextSection<=0) spawnSection();
+        for(const group of [islets,corals,buoys,stars,hearts,items]) {
+            for(let i=group.length-1;i>=0;i--) {
+                const a=group[i];
+                a.x-=step;
+                if(a.ph!==undefined) a.ph+=dt*2.7;
+                if(a.x< -86) group.splice(i,1);
             }
         }
-
-        // coral: only a hazard while you are not airborne
-        spawnCoral -= dt;
-        if (spawnCoral <= 0) {
-            spawnCoral = 1.5 + Math.random() * 1.7;
-            corals.push({ x: spawnOffscreen(), y: 34 + Math.random() * (view.h - 68), r: 9 + Math.random() * 5, ph: Math.random() * 6 });
-        }
-        for (var ci = corals.length - 1; ci >= 0; ci--) {
-            var co = corals[ci];
-            co.x -= speed * 1.05 * dt;
-            co.ph += dt * 3;
-            if (co.x < -30) { corals.splice(ci, 1); continue; }
-            if (!airborne && invuln <= 0 && Math.hypot(co.x - px, co.y - py) < co.r + 11) {
-                corals.splice(ci, 1);
-                wipeout();
-                if (over) return;
+        const height=jumpHeight();
+        for(const group of [items,stars,hearts]) {
+            for(let i=group.length-1;i>=0;i--) {
+                const a=group[i];
+                const dx=px-a.x,dy=clamp(a.y,py-height,py)-a.y;
+                const distance=Math.hypot(dx,dy);
+                if(distance<29) {
+                    group.splice(i,1);
+                    if(a.kind) run.collect(a.kind,a.x,a.y);
+                    else if(group===hearts) {
+                        lives=Math.min(MAX_LIVES,lives+1);
+                        addPoints(25,a.y); Arcade.audio.play('fanfare'); Arcade.haptics.buzz('success');
+                    } else {
+                        addPoints(50,a.y);
+                        run.burst(a.x,a.y,'#fff197',7);
+                        Arcade.audio.play('coin'); Arcade.haptics.buzz('light');
+                    }
+                } else if(timers.magnet && group===stars && distance<152) {
+                    const pull=Math.min(1,dt*800/distance);
+                    a.x+=dx*pull; a.y+=dy*pull;
+                }
             }
         }
-
-        // buoys: bob up and down as they drift in
-        spawnBuoy -= dt;
-        if (spawnBuoy <= 0) {
-            spawnBuoy = 2.4 + Math.random() * 2.2;
-            buoys.push({ x: spawnOffscreen(), y: 40 + Math.random() * (view.h - 80), ph: Math.random() * 6 });
-        }
-        for (var bi = buoys.length - 1; bi >= 0; bi--) {
-            var b = buoys[bi];
-            b.x -= speed * 0.9 * dt;
-            b.ph += dt * 3;
-            if (b.x < -30) { buoys.splice(bi, 1); continue; }
-            var by = b.y + Math.sin(b.ph) * 14;
-            if (!airborne && invuln <= 0 && Math.hypot(b.x - px, by - py) < 22) {
-                buoys.splice(bi, 1);
-                wipeout();
-                if (over) return;
+        // The entire painted ramp is active before shore collision. A ramp
+        // can launch only once, even if the rider holds back in the air.
+        for(const a of islets) {
+            if(a.ramp && !a.used && !airT && px>=a.x-a.r-45 && px<=a.x-a.r+7 && Math.abs(py-a.y)<=22) {
+                a.used=true; launch();
             }
         }
-
-        // stars: +50 and a blip
-        spawnStar -= dt;
-        if (spawnStar <= 0) {
-            spawnStar = 1 + Math.random() * 1.6;
-            stars.push({ x: spawnOffscreen(), y: 30 + Math.random() * (view.h - 60), ph: Math.random() * 6 });
-        }
-        for (var si = stars.length - 1; si >= 0; si--) {
-            var st = stars[si];
-            st.x -= speed * dt;
-            st.ph += dt * 4;
-            if (st.x < -20) { stars.splice(si, 1); continue; }
-            if (Math.hypot(st.x - px, st.y - py) < 26) {
-                stars.splice(si, 1);
-                score += 50;
-                Arcade.audio.play('coin');
-                Arcade.haptics.buzz('light');
+        if(!airT && !landing && !invuln) {
+            for(const group of [islets,corals,buoys]) {
+                for(let i=group.length-1;i>=0;i--) {
+                    const a=group[i],y=group===buoys?buoyY(a):a.y;
+                    if(Math.hypot(a.x-px,y-py)>=(a.r||13)+10 || a.passed) continue;
+                    a.passed=true;
+                    wipeout();
+                    if(over) return;
+                    if(invuln) break;
+                }
+                if(invuln) break;
             }
         }
-
-        // hearts: rare extra life, capped
-        spawnHeart -= dt;
-        if (spawnHeart <= 0) {
-            spawnHeart = 22 + Math.random() * 14;
-            if (lives < MAX_LIVES) hearts.push({ x: spawnOffscreen(), y: 40 + Math.random() * (view.h - 80) });
+        if(displayed!==Math.floor(score)) {
+            displayed=Math.floor(score);
+            Arcade.ui.setScore(String(displayed).padStart(3,'0'));
         }
-        for (var hi = hearts.length - 1; hi >= 0; hi--) {
-            var h = hearts[hi];
-            h.x -= speed * 0.85 * dt;
-            if (h.x < -20) { hearts.splice(hi, 1); continue; }
-            if (Math.hypot(h.x - px, h.y - py) < 26) {
-                hearts.splice(hi, 1);
-                if (lives < MAX_LIVES) lives++;
-                score += 25;
-                Arcade.audio.play('fanfare');
-                Arcade.haptics.buzz('success');
-            }
-        }
-
-        Arcade.ui.setScore(String(Math.floor(score)).padStart(3, '0'));
     }
 
+    // A seamless shallow reef. The caustic network is baked once and moves
+    // more slowly than the surface foam to put the seabed below the rider.
+    function seabed() {
+        const tile=document.createElement('canvas');
+        const w=tile.width=W*2,h=tile.height=H;
+        const ctx=tile.getContext('2d'), image=ctx.createImageData(w,h);
+        const noise=Float32Array.from({length:65536},(_,i)=>hash(i));
+        for(let x=0;x<w;x++) {
+            const a=x*Math.PI*2/w;
+            const c=Math.cos(a*4)*19, s=Math.sin(a*2)*48;
+            for(let y=0;y<h;y++) {
+                const i=4*(x+y*w),p=image.data;
+                const u=a+Math.cos(y/53+a*6)*0.029;
+                const v=y+11*Math.sin(u*8+y/61)+4*Math.cos(y/17+a*7);
+                const reef=Math.sin(v/57+a*2)+Math.sin(3*u-v/28)*0.44+Math.cos(u*7+v/70)*0.41;
+                const shallows=clamp((Math.abs(y-310+c+s)-185)/130+reef*0.18+0.27,0,1);
+                const cell=Math.sin(u*26+v/13)+Math.sin(u*9-v/9)+Math.cos(u*21+v/17);
+                const sun=Math.max(0,1-Math.abs(cell)*3);
+                const grain=noise[(x+y*241)&65535]*7;
+                const light=sun*(10+22*shallows)+grain+reef*5;
+                p[i]=3+shallows*25+light;
+                p[i+1]=96+shallows*118+light;
+                p[i+2]=153+shallows*50+light;
+                p[i+3]=255;
+            }
+        }
+        ctx.putImageData(image,0,0);
+        for(let i=0;i<310;i++) {
+            const x=hash(i)*w,y=(i%2?23:H-23)+hash(i+33)*89-45;
+            ctx.beginPath(); ctx.ellipse(x,y,hash(i+1)*20+5,hash(i+55)*8+5,hash(i+19)*2,0,Math.PI*2);
+            ctx.fillStyle=i%3===0?'#afffbf30':'#16577118'; ctx.fill();
+        }
+        return tile;
+    }
+    const lagoon=seabed();
+    function school(x,y) {
+        for(let i=0;i<9;i++) {
+            g.save(); g.translate(x+hash(i)*70,y+hash(i+12)*37);
+            g.rotate(0.15+Math.sin(t*5+i)*0.14); g.scale(0.7+hash(i)*0.7,1);
+            path('M-6 -3 L-3 -1 Q1 -4 6 0 Q1 4 -3 1 L-6 3Z','#003f5e66');
+            g.restore();
+        }
+    }
+    function sea() {
+        const drift=reduced.matches?0:dist*0.35;
+        const phase=reduced.matches?0:t;
+        const offset=drift%lagoon.width;
+        g.drawImage(lagoon,-offset,0);
+        if(offset>W) g.drawImage(lagoon,lagoon.width-offset,0);
+        for(let i=0;i<3;i++) {
+            const x=560-((drift*1.2+phase*12+i*251)%760);
+            school(x,[223,534,66][i]+Math.sin(phase+i)*9);
+        }
+        // Low-contrast rolling wave faces with broken sunlit crests.
+        for(let i=0;i<14;i++) {
+            const x=650-((i*137+drift*1.3+phase*13)%870);
+            const y=16+i*48+Math.sin(phase+i)*7;
+            g.save(); g.translate(x,y); g.rotate(-0.09);
+            g.scale(0.61+hash(i+3)*0.87,0.7+hash(i+9)*0.68);
+            path('M-147 4 Q-68 8 -31 -3 Q11 -16 49 -3 Q73 5 132 2 L99 26 H-133Z',
+                gradient(0,-10,0,26,'#012e5b66','#00386700'));
+            path('M-142 4 Q-87 7 -50 -3 Q2 -18 43 -6 Q77 5 125 2 Q76 8 37 -3 Q6 -11 -31 -2 Q-95 10 -142 4Z','#87fffa69');
+            path('M-56 -1 Q-12 -18 33 -8 L14 -8 Q2 -5 -8 -8 L-15 -6 -23 -7Z','#ddffff9f');
+            for(let j=0;j<13;j++) {
+                const k=i*13+j,tx=hash(k)*82-42;
+                oval(tx,hash(k+30)*9-14+tx*tx/370,hash(k+12)*4,hash(k)*1.2,'#caffff99');
+            }
+            g.restore();
+        }
+        for(let i=0;i<155;i++) {
+            const x=521-(hash(i)*560+drift*2.5+phase*11)%560;
+            const y=hash(i+321)*H+Math.sin(phase*2+i)*4;
+            const sheen=Math.sin(phase*3+i*3.1);
+            line(i%5?'#a2ffff66':'#e5ffffce',1.3,x,y,x+4+sheen*4,y-0.5);
+            if(sheen>0.89 && i%2) line('#efffff',1.4,x+3,y-3,x+3,y+3);
+        }
+    }
+    function palm(x,y,s,tilt) {
+        g.save(); g.translate(x,y); g.rotate(tilt); g.scale(s,s);
+        path('M-4 1 Q-1 -18 -12 -33 L-8 -36 Q4 -19 4 0Z','#9f512e','#623b28',1.5);
+        for(let i=0;i<5;i++) line('#ec9c4e',2,-2-i*i*0.32,-4-i*6,2-i*i*0.26,-5-i*6);
+        g.translate(-10,-34);
+        for(let i=0;i<7;i++) {
+            g.save(); g.rotate(i*0.9-0.6);
+            g.scale(i%3===0?1:0.84,1);
+            path('M0 0 Q17 -17 33 3 L25 1 22 -2 23 1 15 0 12 -4 12 0 7 0 5 -2Z',
+                i%2?'#08784d':'#0a9453','#064e42',1.15);
+            path('M0 0 Q17 -17 33 3 Q18 -8 0 0Z',i%2?'#98d530':'#55c941');
+            g.restore();
+        }
+        for(let i=0;i<3;i++) oval(i*4-4,i===1?6:3,3.7,4,i===1?'#804221':'#ba6329');
+        g.restore();
+    }
+    function island(a) {
+        const r=a.r;
+        g.save(); g.translate(a.x,a.y);
+        const s=r/34;
+        g.save(); g.scale(s,s);
+        const shore='M-33 -2 Q-35 -21 -20 -25 Q-12 -36 2 -33 Q21 -36 26 -21 C39 -13 39 9 28 18 Q22 34 6 32 Q-11 40 -24 24 Q-36 20 -33 -2Z';
+        path(shore,'#099e9f','#65ffdd88',23+Math.sin(a.ph)*3);
+        path(shore,'#df9c50','#d9ffec',9);
+        path(shore,gradient(0,-30,0,32,'#fff5ab','#ffce65','#e89539'),'#fff3ab',3);
+        for(let i=0;i<34;i++) {
+            const d=35+5*hash(i+a.y)+Math.sin(a.ph+i)*2;
+            oval(Math.cos(i*2.4)*d,Math.sin(i*2.4)*d,hash(i+21)*4,1.5,'#f6fff6c7',i*2.4+1.57);
+            oval(Math.cos(i*2.4)*26,Math.sin(i*2.4)*26,hash(i+3)*2.1,0.8,'#b4663880');
+        }
+        oval(-4,10,23,10,'#9d612c80',0.3);
+        for(let i=0;i<20;i++) {
+            const u=Math.cos(i*2.4)*hash(i)*21, v=Math.sin(i*2.4)*hash(i+7)*17;
+            oval(u,v+2,8,6,'#147442'); oval(u,v,7,5,i%3?'#6bb92b':'#98d23b');
+            oval(u+1,v-2,4,2,'#c6ed4c');
+        }
+        palm(13,5,0.65,0.95);
+        palm(-5,3,1,-0.17+Math.sin(t*1.7+a.x*0.002)*0.033);
+        g.restore();
+        if(a.ramp) {
+            g.translate(-r,0);
+            path('M-44 -15 L5 -22 5 25 -44 18Z','#673826','#163746',2);
+            path('M-44 -15 L5 -22 5 20 -44 15Z',
+                gradient(-43,0,4,0,'#ab5426','#ff9123','#ffe85b'),'#fffba5',2);
+            for(let j=0;j<5;j++) line('#9b4e2a8a',1.4,-40+j*10,-15-j,-40+j*10,15+j);
+            for(const x of [-32,-18]) {
+                line('#793225',7,x,-8,x+9,0,x,8);
+                line('#ffffde',4.4,x,-9,x+9,-1,x,7);
+            }
+        }
+        g.restore();
+    }
+    function coral(a) {
+        g.save(); g.translate(a.x,a.y); g.scale(a.r/18,a.r/18);
+        oval(1,6,23,12,'#003a5b77');
+        oval(0,5,17,10,'#853259');
+        for(let j=-2;j<=2;j++) {
+            g.save(); g.rotate(j*0.65+Math.sin(a.ph+j)*0.05);
+            const d='M0 6 L-2 -4 1 -15 M-2 -3 L-9 -8 -8 -11 M0 -7 L6 -10';
+            path(d,null,'#711344',7.2);
+            path(d,null,j%2?'#ff7129':'#ff3769',5.2);
+            path('M-1 -2 L1 -14 M-6 -7 L-8 -9',null,'#ffd5a4',1.6);
+            oval(1,-15,2.2,2,'#ffe2ae');
+            g.restore();
+        }
+        g.restore();
+    }
+    function buoy(a) {
+        g.save(); g.translate(a.x,buoyY(a));
+        for(let j=0;j<2;j++) {
+            const r=(a.ph*6+j*11)%22;
+            oval(0,8,15+r,5+r*0.33,'#164a770e');
+            g.lineWidth=1.6; g.strokeStyle='#d6fff7aa'; g.stroke();
+        }
+        g.rotate(Math.sin(a.ph*1.4)*0.16);
+        const red=gradient(-13,0,13,0,'#df2a30','#ff6441','#e41435','#911537');
+        oval(0,7,16,7,'#792139');
+        oval(0,4,16,7,red);
+        path('M-10 4 L-6 -14 H6 L10 4 Q0 9 -10 4Z',red,'#9a2032',1.3);
+        path('M-8 -8 Q0 -5 8 -8 L9 0 Q0 4 -9 0Z','#fff8da');
+        line('#ffd9a2',1.8,-5,-10,-7,2);
+        oval(0,-14,7,3,'#a42635');
+        box(-4,-21,8,7,'#ffb920',3); glow(0,-19,14,'#ffea61',0.72);
+        oval(-1,-19,2.5,2.5,'#fffee6');
+        g.restore();
+    }
+
+    function star(s) {
+        g.save(); g.translate(s.x,s.y); g.rotate(Math.sin(t*3+s.x*0.01)*0.14);
+        glow(0,0,24,'#ffe247',0.51);
+        path('M0 -15 L4 -6 14 -4 7 3 9 13 0 8 -9 13 -7 3 -14 -4 -4 -6Z',
+            gradient(0,-15,0,13,'#ffffad','#ffdb24','#f98600'),'#a55312',2.7);
+        path('M0 -14 L4 -6 13 -4 0 0 -8 11 -6 2 -13 -4 -4 -6Z','#fff386');
+        path('M0 0 L4 -6 0 -14Z M0 0 L-13 -4 -4 -6Z','#ffffe0');
+        g.restore();
+    }
+    function trail() {
+        for(const f of wake) {
+            g.globalAlpha=(1-f.age/0.77)*0.76;
+            for(const side of [-1,1]) {
+                const k=hash(f.seed+side);
+                const y=f.y+side*(4+f.age*(40+17*k))-f.turn*4;
+                oval(f.x,y,6+k*7,2+k*2.3,'#b3ffff',-side*0.22+f.turn*0.3);
+                oval(f.x+k*10,y+side*k*8,3,1.8,'#ffffff');
+            }
+        }
+        g.globalAlpha=1;
+        if(airT>0) return;
+        g.save(); g.translate(px,py); g.rotate(pvy*0.0008);
+        for(const side of [-1,1]) {
+            g.save(); g.scale(1,side);
+            path('M14 3 Q-30 6 -88 31 Q-45 9 14 0Z',gradient(-70,0,0,0,'#70fffc00','#eaffff'));
+            for(let i=0;i<13;i++) {
+                const s=(i/13+t*2)%1;
+                oval(-14-s*42,7+hash(i)*s*18,3-s,1.6,'#fffde7b3',-0.36);
+            }
+            g.restore();
+        }
+        g.restore();
+    }
+    function surfer() {
+        const h=jumpHeight(), turn=clamp(pvy/360,-1,1);
+        const tilt=turn*0.38+Math.sin(t*5)*0.035;
+        const bend=landing*24+Math.abs(turn)*3+Math.sin(t*5)*0.8;
+        const x=px,y=py-h;
+        if(timers.magnet) {
+            for(let i=0;i<2;i++) {
+                const f=(t+i*0.5)%1;
+                g.beginPath(); g.arc(x,y,38+f*82,0,Math.PI*2);
+                g.globalAlpha=(1-f)*0.64; g.strokeStyle='#ff9fdf'; g.lineWidth=2; g.stroke();
+            }
+            g.globalAlpha=1;
+        }
+        trail();
+        oval(px,py+5,29-h*0.2,8,'#00345880',tilt);
+        run.bubble(x,y-12,39);
+        g.save(); g.translate(x,y);
+        if(invuln>0) g.globalAlpha=0.76+Math.sin(t*20)*0.23;
+        g.rotate(tilt+(airT?-0.27*Math.sin(2*Math.PI*(1-airT/AIR_DUR)):0));
+        const outline='#13223a', skin='#d77338';
+        path('M-29 -5 Q10 -13 33 -1 Q20 12 -28 8 L-25 1Z','#ed4926',outline,2);
+        path('M-29 -6 Q9 -15 33 -2 Q13 9 -28 5 L-25 0Z','#fff8d4',outline,1.4);
+        path('M-23 -7 L-18 -8 -21 4 -26 4Z M15 -8 Q26 -6 32 -2 Q24 2 15 3 L20 -2Z','#ff552b');
+        line('#009bc2',2,-17,3,-13,-8,-10,-8,-14,3);
+        line('#ff9517',1.7,-8,3,9,2);
+        // Knees flex into the landing, arms counterbalance the board.
+        const hip=-19+bend;
+        for(const side of [-1,1]) {
+            const knee=side<0?-13:10,foot=side<0?-14:9;
+            const pts=[-3,hip,knee,hip+6,foot,-2,foot+3,-2];
+            line(outline,7,...pts); line(skin,4.5,...pts);
+            line('#ffb069',1.5,knee+1,hip+7,foot+1,-4);
+            line('#12395a',8,-3,hip,knee*0.92,hip+5);
+            line('#13cede',2,knee*0.92,hip+3,knee*0.77,hip+8);
+        }
+        g.translate(-3,hip); g.rotate(-tilt*0.84);
+        function arm(side) {
+            const pts=[4,-10,side*13,-9+side*turn*6,side*22,-11+side*turn*10];
+            line(outline,6,...pts); line(skin,3.9,...pts);
+            line('#ffb363',1.7,pts[2],pts[3]-1,pts[4],pts[5]-1);
+            line('#12395a',7,4,-10,side*10,-10+side*turn*4);
+        }
+        arm(1);
+        path('M-7 1 Q-7 -15 5 -17 L12 -11 4 3Z',
+            gradient(-6,-11,8,-5,'#ffd240','#ff6821','#de2719'),outline,1.8);
+        line('#ffe776',2,-3,-8,6,-5);
+        arm(-1);
+        g.translate(7,-20);
+        oval(0,0,7.8,8.2,outline);
+        oval(1,0,6.6,7,'#e58943');
+        oval(7,1,2,1.8,'#f4a863');
+        for(let i=0;i<7;i++) oval(-2+Math.cos(i*0.55+2.5)*5,-3+Math.sin(i*0.55+2.5)*4,4,3.7,'#282037');
+        path('M-11 -7 Q-6 -11 1 -9 L-3 -6 -7 -7Z','#66413d');
+        path('M-4 -3 L8 -5 8 -1 5 1 1 -1Z','#0b2345');
+        line('#63eff9',1.5,3,-3,7,-4);
+        oval(-4,1,1.8,2.4,'#fca358');
+        line('#88281b',1.3,4,4,6,3);
+        g.restore();
+    }
     function render() {
-        var p = Arcade.palette();
-        var ctx = view.ctx;
-
-        // deep water
-        var grad = ctx.createLinearGradient(0, 0, 0, view.h);
-        grad.addColorStop(0, '#0c436e');
-        grad.addColorStop(0.5, '#087d92');
-        grad.addColorStop(1, '#102f61');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, view.w, view.h);
-
-        ctx.fillStyle = '#8bfffb30';
-        for (var i = 0; i < 75; i++) {
-            var x = (i * 59 - dist * 0.7) % (view.w + 30);
-            if (x < 0) x += view.w + 30;
-            ctx.fillRect(x - 14, (i * 131) % view.h + Math.sin(i + t) * 4, 5 + i % 11, 2);
+        g.save(); g.lineCap='round'; g.lineJoin='round';
+        sea();
+        for(const a of corals) coral(a);
+        for(const a of islets) island(a);
+        for(const b of buoys) buoy(b);
+        for(const s of stars) star(s);
+        for(const a of hearts) {
+            g.save(); g.translate(a.x,a.y); glow(0,0,25,'#ff6891',0.8);
+            path('M0 14 C-28 -5 -9 -21 0 -10 C9 -21 28 -5 0 14Z','#ff3862','#fff1d7',2);
+            oval(-7,-8,3,2,'white'); g.restore();
         }
-        // drifting swell bands
-        ctx.strokeStyle = 'rgba(25,198,255,0.10)';
-        ctx.lineWidth = 2;
-        for (var w = 0; w < 4; w++) {
-            ctx.beginPath();
-            var yb = ((w * 97 + t * speed * 0.7) % (view.h + 80)) - 40;
-            for (var x = 0; x <= view.w; x += 10) {
-                var y = yb + Math.sin(x / 60 + t * 2 + w * 1.7) * 8;
-                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
+        for(const p of items) run.badge(p.kind,p.x,p.y);
+        if(target && Math.hypot(target.x-px,target.y-py)>26) {
+            oval(target.x,target.y,10,10,'#ffffff26');
+            g.lineWidth=2; g.strokeStyle='#eeffff'; g.stroke();
         }
-
-        // foam streaks
-        ctx.strokeStyle = 'rgba(234,242,255,0.28)';
-        ctx.lineWidth = 2;
-        for (var fi = 0; fi < foam.length; fi++) {
-            var f = foam[fi];
-            ctx.beginPath();
-            ctx.moveTo(f.x, f.y);
-            ctx.lineTo(f.x + f.len, f.y);
-            ctx.stroke();
-        }
-
-        // islets (sand ring, green crown, optional ramp + palm)
-        for (var ii = 0; ii < islets.length; ii++) {
-            var isl = islets[ii];
-            var iy = isl.y + Math.sin(isl.ph) * 2;
-            ctx.save();
-            ctx.translate(isl.x, iy);
-            // surf wash around the shore
-            ctx.fillStyle = 'rgba(234,242,255,0.22)';
-            ctx.beginPath();
-            ctx.arc(0, 0, isl.r + 5, 0, Math.PI * 2);
-            ctx.fill();
-            // sand
-            ctx.fillStyle = '#D9BE7A';
-            ctx.beginPath();
-            ctx.moveTo(isl.pts[0][0], isl.pts[0][1]);
-            for (var k = 1; k < isl.pts.length; k++) ctx.lineTo(isl.pts[k][0], isl.pts[k][1]);
-            ctx.closePath();
-            ctx.fill();
-            // green crown
-            ctx.fillStyle = '#3FA34D';
-            ctx.beginPath();
-            ctx.moveTo(isl.pts[0][0] * 0.6, isl.pts[0][1] * 0.6);
-            for (var k2 = 1; k2 < isl.pts.length; k2++) ctx.lineTo(isl.pts[k2][0] * 0.6, isl.pts[k2][1] * 0.6);
-            ctx.closePath();
-            ctx.fill();
-            // palm
-            ctx.strokeStyle = '#6B4A2B';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(0, 2);
-            ctx.lineTo(-1, -8);
-            ctx.stroke();
-            ctx.fillStyle = '#2F8F3E';
-            for (var pl = 0; pl < 4; pl++) {
-                var pa = -Math.PI / 2 + (pl - 1.5) * 0.7;
-                ctx.beginPath();
-                ctx.ellipse(-1 + Math.cos(pa) * 5, -8 + Math.sin(pa) * 3, 6, 2.4, pa, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            // ramp on the leading edge
-            if (isl.ramp) {
-                ctx.fillStyle = '#C9A24B';
-                ctx.beginPath();
-                ctx.moveTo(-isl.r - 20, 11);
-                ctx.lineTo(-isl.r + 3, -3);
-                ctx.lineTo(-isl.r + 3, 15);
-                ctx.closePath();
-                ctx.fill();
-                ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(-isl.r - 20, 11);
-                ctx.lineTo(-isl.r + 3, -3);
-                ctx.stroke();
-            }
-            ctx.restore();
-        }
-
-        // coral (grounded hazard)
-        for (var ci = 0; ci < corals.length; ci++) {
-            var co = corals[ci];
-            var sway = Math.sin(co.ph) * 2;
-            ctx.save();
-            ctx.translate(co.x, co.y);
-            ctx.fillStyle = 'rgba(0,0,0,0.2)';
-            ctx.beginPath();
-            ctx.ellipse(0, co.r * 0.7, co.r, co.r * 0.45, 0, 0, Math.PI * 2);
-            ctx.fill();
-            var cols = ['#FF6B8A', '#FF9B21', '#FF2DAA'];
-            for (var cb = 0; cb < 5; cb++) {
-                var a = (cb / 5) * Math.PI * 2;
-                ctx.fillStyle = cols[cb % cols.length];
-                ctx.beginPath();
-                ctx.arc(Math.cos(a) * co.r * 0.6, Math.sin(a) * co.r * 0.6 + sway * 0.2, co.r * 0.5, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.fillStyle = '#C2185B';
-            ctx.beginPath();
-            ctx.arc(0, sway * 0.2, co.r * 0.42, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-        }
-
-        // buoys (red/white striped) with a ring of tiny waves
-        for (var bi = 0; bi < buoys.length; bi++) {
-            var b = buoys[bi];
-            var by = b.y + Math.sin(b.ph) * 14;
-            // tiny waves: expanding ripple rings
-            for (var rw = 0; rw < 3; rw++) {
-                var rr = 10 + ((b.ph * 8 + rw * 14) % 30);
-                var al = Math.max(0, 0.32 - rr / 90);
-                ctx.strokeStyle = 'rgba(180,225,255,' + al.toFixed(3) + ')';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.ellipse(b.x, by + 14, rr, rr * 0.4, 0, 0, Math.PI * 2);
-                ctx.stroke();
-            }
-            ctx.fillStyle = 'rgba(25,198,255,0.25)';
-            ctx.beginPath();
-            ctx.ellipse(b.x, by + 14, 12, 4, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#D3263B';
-            ctx.fillRect(b.x - 7, by - 12, 14, 24);
-            ctx.fillStyle = '#F4F1E8';
-            ctx.fillRect(b.x - 7, by - 4, 14, 8);
-            ctx.fillStyle = '#FFD533';
-            ctx.fillRect(b.x - 2, by - 17, 4, 5);
-        }
-
-        // stars
-        for (var si = 0; si < stars.length; si++) {
-            var st = stars[si];
-            ctx.fillStyle = p.neon.yellow;
-            ctx.save();
-            ctx.translate(st.x, st.y);
-            ctx.rotate(Math.sin(st.ph) * 0.4);
-            ctx.beginPath();
-            for (var k3 = 0; k3 < 4; k3++) {
-                var a2 = (k3 / 4) * Math.PI * 2;
-                var a3 = a2 + Math.PI / 4;
-                ctx.lineTo(Math.cos(a2) * 10, Math.sin(a2) * 10);
-                ctx.lineTo(Math.cos(a3) * 4.5, Math.sin(a3) * 4.5);
-            }
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
-        }
-
-        // hearts
-        for (var hi = 0; hi < hearts.length; hi++) {
-            var h = hearts[hi];
-            ctx.fillStyle = p.red;
-            ctx.beginPath();
-            ctx.arc(h.x - 5, h.y - 3, 6, 0, Math.PI * 2);
-            ctx.arc(h.x + 5, h.y - 3, 6, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.moveTo(h.x - 10, h.y);
-            ctx.lineTo(h.x, h.y + 10);
-            ctx.lineTo(h.x + 10, h.y);
-            ctx.closePath();
-            ctx.fill();
-        }
-
-        // surfer (blinks while invulnerable); rides a jump arc when airborne
-        var blink = invuln > 0 && Math.floor(invuln * 8) % 2 === 0;
-        var jumpH = airT > 0 ? Math.sin(Math.PI * (1 - airT / AIR_DUR)) * AIR_H : 0;
-        if (!blink) {
-            // wake + shadow stay on the water
-            ctx.fillStyle = 'rgba(234,242,255,0.3)';
-            ctx.beginPath();
-            ctx.ellipse(px - 16, py + 4, 12, 5, 0.3, 0, Math.PI * 2);
-            ctx.fill();
-            if (jumpH > 0.5) {
-                ctx.fillStyle = 'rgba(0,0,0,0.28)';
-                ctx.beginPath();
-                ctx.ellipse(px, py + 4, 15, 5, 0, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            var lean = (pvx || 0) * 0.15 + (pvy || 0) * 0.1;
-            ctx.save();
-            ctx.translate(px, py - jumpH);
-            ctx.rotate(lean);
-            ctx.scale(1.25, 1.25);
-            // board
-            ctx.fillStyle = p.neon.blue;
-            ctx.beginPath();
-            ctx.ellipse(0, 0, 17, 5.5, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = 'rgba(255,255,255,0.65)';
-            ctx.fillRect(-15, -1, 30, 1.6);
-            // legs + shorts
-            ctx.strokeStyle = '#F2C19B';
-            ctx.lineWidth = 3;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(-4, -3); ctx.lineTo(-12, -4);
-            ctx.moveTo(-4, 3); ctx.lineTo(-12, 4);
-            ctx.stroke();
-            ctx.fillStyle = '#FF6B35';
-            ctx.beginPath();
-            ctx.ellipse(-4, 0, 5, 5, 0, 0, Math.PI * 2);
-            ctx.fill();
-            // torso
-            ctx.fillStyle = '#F2C19B';
-            ctx.beginPath();
-            ctx.ellipse(2, 0, 6, 5, 0, 0, Math.PI * 2);
-            ctx.fill();
-            // arms out for balance
-            ctx.strokeStyle = '#F2C19B';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(2, -3); ctx.lineTo(4, -10);
-            ctx.moveTo(2, 3); ctx.lineTo(4, 10);
-            ctx.stroke();
-            // head + hair
-            ctx.fillStyle = '#F2C19B';
-            ctx.beginPath();
-            ctx.arc(8, 0, 5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#2B2B3D';
-            ctx.beginPath();
-            ctx.arc(8, 0, 5, Math.PI * 0.55, Math.PI * 1.45);
-            ctx.fill();
-            ctx.restore();
-        }
-
-        Arcade.art.hearts(ctx, lives, 10, 10, '#ff88af');
-        if (!started) Arcade.art.prompt(view, Arcade.env.touch ? 'DRAG TO SURF' : 'ARROWS TO SURF', 0.64);
+        surfer(); g.restore();
+        run.hud(lives,Math.floor(dist/10)+' m');
+        if(!started) run.prompt(481,Arcade.env.touch?'Drag to surf':'Drag or use arrows to surf','Catch stars · Ride ramps to jump');
     }
-
-    var loop = Arcade.loop({ update: update, render: render });
-
+    const loop=Arcade.loop({update,render});
     Arcade.init({
-        guide: Arcade.env.touch ? 'Drag to surf · Collect stars · Use ramps to jump' : 'Arrows or WASD to surf · Ride ramps over coral',
-        slug: 'wave-rider',
-        title: 'Wave Rider',
-        accent: 'pink',
-        onPause: function () { keys = {}; dragging = false; target = null; loop.pause(); },
-        onResume: function () { loop.resume(); }
+        guide:Arcade.env.touch?'Drag to surf · Ride ramps over reefs':'Drag or use WASD · Collect stars · Ride ramps',
+        slug:'wave-rider',title:'Wave Rider',accent:'pink',
+        onPause(){controls.cancel();loop.pause();},onResume(){loop.resume();}
     });
-
     reset();
     loop.start();
 })();

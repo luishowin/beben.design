@@ -2,6 +2,7 @@
 // Fixtures execute inside each game's closure in a test-only response.
 // The site contains no debug commands and test scores stay in a fresh profile.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 
@@ -190,12 +191,91 @@ const checks = {
         reset();
     },
     'safari-hop'() {
+        function tick(n) { for(let i=0;i<n;i++) update(1/240); }
         check(player.y >= camY && player.y + player.h <= camY + view.h, 'visible spawn');
         player.x = 52 * TILE;
         started = true;
         update(1/240);
         hurt('test');
         check(checkpoint === 51 && player.x === 51 * TILE && lives === 2, 'checkpoint');
+        reset();
+        control('key','right');
+        tick(8);
+        check(player.vx>0 && player.vx<MOVE,'gradual acceleration');
+        control('key',null);
+        tick(10);
+        check(player.vx===0,'braking');
+        control('space','jump');
+        control('space',null);
+        tick(65);
+        const tapHeight=BASE-player.y-player.h;
+        reset();
+        control('space','jump');
+        tick(108);
+        check(tapHeight>40 && BASE-player.y-player.h>tapHeight*2,'variable jump height');
+        control('space',null);
+        tick(80);
+        control('space','jump');
+        tick(25);
+        check(player.vy<0,'pre-landing jump buffer');
+        reset();
+        player.x=22*TILE-3;
+        player.vx=MOVE;
+        control('run','right');
+        tick(15);
+        check(!player.grounded && player.vy>0,'left the bank');
+        control('space','jump');
+        tick(1);
+        check(player.vy<0,'late jump at river edge');
+        reset();
+        player.x=12*TILE+4;
+        control('space','jump');
+        tick(30);
+        check(tileAt(12,8)==='U' && player.vy>0,'bonus block hit from below');
+        reset();
+        started=true;
+        player.x=pickups[0].x-12;
+        tick(1);
+        check(timers.shield===6,'shield collected');
+        player.x=walkers[0].x;
+        tick(1);
+        check(lives===3 && walkers[0].alive && player.shieldPulse>0,'shield protects on contact');
+        player.x=23*TILE;
+        tick(80);
+        check(lives===2,'shield cannot skip a river');
+        reset();
+        started=true;
+        player.x=pickups[1].x-12;
+        tick(1);
+        check(timers.spear===5,'spear collected');
+        player.x=walkers[1].x-87;
+        tick(1);
+        check(!walkers[1].alive && score===100,'spear clears nearby lion');
+        player.x=pickups[2].x-12;
+        tick(1);
+        const before=score;
+        award(50,0,0);
+        check(score===before+100 && timers.double===6,'stacked double points');
+        tick(1441);
+        check(!timers.double && !timers.spear,'power expiry');
+        const expiredScore=score;  // A patrolling lion can enter spear range while we wait.
+        award(50,0,0);
+        check(score===expiredScore+50,'normal points restored');
+        reset();
+        // Run the actual route with input alone, stopping just before the flag
+        // so the completion overlay does not interfere with the pause tests.
+        const jumps=[21,34.3,45,58.5,69,82.3,93,109.3,118,127.4,143,159.1];
+        control('run','right');
+        for(let i=0;i<6000 && player.x<169*TILE && lives===3;i++) {
+            if(player.grounded && player.x+12>=jumps[0]*TILE) {
+                jumps.shift();
+                control('hop','jump');
+            }
+            if(player.vy>0 && active('jump')) control('hop',null);
+            tick(1);
+        }
+        check(player.x>=169*TILE && lives===3 && checkpoint===150,'full course');
+        check(pickups.every(item=>item.taken),'all pickups reachable');
         reset();
     },
     'brick-bash'() {
@@ -262,13 +342,36 @@ const checks = {
         reset();
     },
     'void-dodger'() {
+        function tick(n) { for(let i=0;i<n;i++) update(1/240); }
         const r = canvas.getBoundingClientRect();
         steer({isPrimary:true, clientX:r.left - 30});
-        check(target === 14, 'left boundary');
+        check(target === 29, 'left wing inside the field');
         steer({isPrimary:true, clientX:r.right + 30});
-        check(target === view.w - 14, 'right boundary');
+        check(target === view.w - 29, 'right wing inside the field');
+        started=true;
+        tick(1);
+        check(ship.x>view.w/2 && ship.x<view.w/2+1,'steer without teleporting');
+        tick(120);
+        check(ship.x===target && ship.vx===0,'brake at target');
+        hit();
         hit();
         check(lives === LIVES - 1 && invuln > 0, 'collision protection');
+        reset();
+        started=true;
+        roids=[];
+        items=['shield','double','slow'].map(kind=>({kind,x:ship.x,y:shipY()}));
+        asteroid(ship.x,shipY(),18,0,160,1);
+        asteroid(ship.x+37,shipY(),18,0,160,2);
+        tick(1);
+        check(lives===LIVES && roids.length===1 && timers.shield===6,'shield on contact');
+        tick(119);
+        check(roids[0].y-shipY()<37 && timers.slow>4,'time dilation');
+        tick(15);
+        check(score>35 && score<36,'doubled near miss');
+        tick(24);
+        check(score<37,'one reward per asteroid');
+        run.tick(6);
+        check(Object.values(timers).every(v=>v===0),'expire all bonuses');
         reset();
     },
     'hop-across'() {
@@ -281,6 +384,7 @@ const checks = {
         reset();
     },
     'wave-rider'() {
+        function tick(n) { for(let i=0;i<n;i++) update(1/240); }
         started = true;
         islets.push({x:px+35, y:py, r:20, ramp:true, ph:0});
         corals.push({x:px, y:py, r:12, ph:0});
@@ -289,6 +393,32 @@ const checks = {
         islets = []; airT = 0;
         update(1/240);
         check(lives === LIVES - 1, 'grounded collision');
+        reset();
+        started=true;
+        tick(290);
+        check(airT>0 && jumpHeight()>0 && lives===LIVES,'opening ramp reachable');
+        tick(230);
+        check(!airT && landing>0 && lives===LIVES,'land clear of island');
+        reset();
+        started=true;
+        items=['shield','double','magnet'].map(kind=>({kind,x:px,y:py}));
+        stars=[{x:px+105,y:py+30}];
+        corals=[{x:px,y:py,ph:1,r:15}];
+        tick(1);
+        check(lives===LIVES && timers.shield===6 && timers.magnet===7,'protected from coral');
+        tick(40);
+        check(!stars.length && score>100 && score<102,'magnet and doubled star');
+        hearts=[{x:px,y:py}];
+        tick(1);
+        check(lives===LIVES+1,'heart pickup');
+        for(let i=0;i<60;i++) {
+            islets=[]; corals=[]; buoys=[]; items=[]; stars=[];
+            speed=300; powerT=0;
+            spawnSection();
+            const obstacles=[...islets,...corals,...buoys];
+            check(items.length===1 && obstacles.length<=3 && obstacles.every(a=>
+                Math.abs(a.y-items[0].y)>70),'unobstructed bonus lane');
+        }
         reset();
     },
     'pocket-putt'() {
@@ -391,6 +521,19 @@ try {
     const version = await installed.locator('.hub-tagline span').last().textContent();
     assert.deepEqual(await installed.evaluate(() => caches.keys()), ['beben-arcade-' + version]);
     await offline.setOffline(true);
+    // A stale icon still decodes and reports the correct dimensions.
+    // Compare the bytes actually served by the offline worker with the build.
+    const icons = await installed.locator('.game-icon img').evaluateAll(images =>
+        Promise.all(images.map(async image => {
+            const response = await fetch(image.src);
+            const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+            return [image.getAttribute('src'), Array.from(new Uint8Array(digest))];
+        })));
+    assert.equal(icons.length, links.length);
+    for (const [src, hash] of icons) {
+        const file = readFileSync(new URL('../docs/games/' + src, import.meta.url));
+        assert.deepEqual(Buffer.from(hash), createHash('sha256').update(file).digest(), src);
+    }
     for (const link of links) {
         await installed.goto(link);
         assert.equal(await installed.locator('body').getAttribute('data-game'), link.split('/').at(-2));

@@ -2,7 +2,7 @@
    RULE: bump CACHE on EVERY commit that touches docs/games/** —
    cache-first serves stale files forever otherwise. */
 
-const CACHE = 'beben-arcade-v45';
+const CACHE = 'beben-arcade-v50';
 
 /* Every page, card icon and hero the app can show offline. Both app icons the
    page itself references are here too. The 512px and maskable app icons are
@@ -12,6 +12,7 @@ const PRECACHE = [
     './',
     './arcade.css',
     './arcade.js',
+    './arcade-run.js',
     './manifest.webmanifest',
     './fonts/press-start-2p.woff2',
     './art/skatepark-day.webp',
@@ -72,9 +73,12 @@ const PRECACHE = [
 ];
 
 self.addEventListener('install', (event) => {
+    // A new Cache Storage name doesn't invalidate the browser's HTTP cache.
+    // Fetch this release from the server even when asset URLs are unchanged.
+    const requests = PRECACHE.map(path => new Request(path, { cache: 'reload' }));
     event.waitUntil(
         caches.open(CACHE)
-            .then((cache) => cache.addAll(PRECACHE))
+            .then((cache) => cache.addAll(requests))
             .then(() => self.skipWaiting())
     );
 });
@@ -99,10 +103,10 @@ self.addEventListener('fetch', (event) => {
     if (!url.pathname.startsWith('/games/')) return;
 
     event.respondWith(
-        caches.match(req, { ignoreSearch: true }).then((hit) => {
+        caches.match(req, { cacheName: CACHE, ignoreSearch: true }).then((hit) => {
             if (hit) return hit;
             return fetch(req).catch(() => {
-                if (req.mode === 'navigate') return caches.match('./');
+                if (req.mode === 'navigate') return caches.match('./', { cacheName: CACHE });
                 return Response.error();
             });
         })

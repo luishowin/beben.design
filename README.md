@@ -352,7 +352,9 @@ its own `manifest.webmanifest` and service worker (`docs/games/sw.js`, scope
   `audio.jingle()`, haptics, top-bar chrome, `fitCanvas`, a fixed-timestep
   `loop` (240 Hz physics, so motion stays smooth on 75/90/120/144 Hz
   displays), `palette()`, `achievements`, `toggleCRT`) plus `arcade.css`. Each
-  game is one self-contained `<slug>/index.html` that loads both.
+  game has a `<slug>/index.html` that loads both. Void Dodger and Wave Rider
+  also load `arcade-run.js` for steering input, drawing helpers and timed
+  pickups. The game loop drives the timers so pausing preserves their duration.
 - **Dark-only neon identity.** Tokens live in `arcade.css`: `--bg #000` and
   seven `--neon-*` accents. Every game owns one neon via a per-game `--accent`
   (set inline on `<html>` and through `Arcade.init({accent:'lime'})`), used for
@@ -395,7 +397,8 @@ its own `manifest.webmanifest` and service worker (`docs/games/sw.js`, scope
 
 1. **Bump `CACHE` in `docs/games/sw.js` on every commit** — it is cache-first,
    so a stale cache name serves old files forever. The version label on the
-   hub (`v45`) moves in lockstep as an on-device sanity check.
+   hub (`v50`) moves in lockstep as an on-device sanity check. During install
+   the worker bypasses the HTTP cache so reused URLs receive the latest assets.
 2. **Adding a game touches four places:** its `<slug>/` in the `sw.js`
    PRECACHE list, a 256×256 WebP card icon in `docs/games/icons/games/` plus
    its `<img>` in the hub card, the hub card itself in

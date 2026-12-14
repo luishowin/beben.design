@@ -37,14 +37,21 @@
             font-family: var(--font-pixel);
             font-size: 0.8rem;
             color: var(--headers);
-            background: rgba(20, 24, 40, 0.6);
             border: 1px solid var(--border-strong);
-            border-radius: 8px;
+            border-radius: 18px;
+            touch-action: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            background: linear-gradient(#262e44, #101526);
+            box-shadow: inset 0 -5px #080b18, inset 0 1px #ffffff2a;
         }
-        .sh-tbtn:active { background: var(--accent); color: #080813; }
+        .sh-tbtn.held, .sh-tbtn:active { background: #ffcb59; color: #080813; box-shadow: inset 0 3px #bc752c; }
         .sh-move { display: flex; gap: 0.6rem; }
-        .sh-tbtn { touch-action: none; background: #101526ed; box-shadow: inset 0 -4px #ffffff12; }
+        .sh-move .sh-tbtn { font: bold 22px system-ui; }
         .sh-touch { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+        @media (orientation: portrait), (min-height: 641px) {
+            body.arc-playing .arc-stage:has(.sh-touch--on) { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+        }
         @media (orientation: landscape) and (max-height: 640px) {
             .sh-move { flex-direction: column-reverse; }
             .sh-touch { align-items: end; }
@@ -69,631 +76,827 @@
 (function () {
     'use strict';
 
-    /* SAFARI HOP (single-course platformer, savannah edition)
-       Run right across the savannah, bump blocks for coins, dodge the
-       lions, mind the pits, touch the flag. 3 lives. */
+    /* SAFARI HOP */
+    const canvas = document.getElementById('game');
+    // Crop horizontal scenery in portrait without changing the jump physics.
+    const portrait=matchMedia('(orientation: portrait) and (max-width: 900px)');
+    const H=360;
+    let W=portrait.matches?396:576;
+    const framing={aspect:W/H, maxW:W, displayMax:1100};
+    const view=Arcade.fitCanvas(canvas,framing);
+    const ctx=view.ctx;
+    const TILE = 32, BASE = 384, COLS = 177, FLAG_X = 170.5 * TILE;
+    const MOVE = 254, GRAV = 1510, JUMP_V = 681;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const clamp = (v,min,max) => Math.min(max,Math.max(min,v));
+    const approach = (v,to,amount) => v + clamp(to-v,-amount,amount);
+    const hash = n => { const x = Math.sin(n*12.9898+5.43)*43758; return x-Math.floor(x); };
+    const X = x => x-camX;
+    const powers = {
+        shield: {label:'Shield', color:'#58efff', time:6},
+        spear: {label:'Spear', color:'#ff9768', time:5},
+        double: {label:'2× points', color:'#ffda49', time:6}
+    };
+    const gaps = [[22,26],[46,50],[70,74],[94,99],[119,123],[144,149]];
+    const camps = [51,100,150];
+    let solids, coins, walkers, pickups, timers, effects, bursts, player;
+    let lives, score, checkpoint, elapsed, clock, camX, camY, started, over, coyote, buffer;
+    portrait.addEventListener('change',()=>{
+        const oldWidth=W;
+        W=framing.maxW=portrait.matches?396:576;
+        framing.aspect=W/H;
+        camX=clamp(camX+(oldWidth-W)*0.4,0,COLS*TILE-W);
+        view.refit();
+        render();
+    });
+    const held = new Map();
+    const active = name => [...held.values()].includes(name);
 
-    var TILE = 32;
-    var LEVEL = [
-        '                                                                                                        ',
-        '                                                                                                        ',
-        '                                                                                                        ',
-        '                                                                                                        ',
-        '                                                                                                        ',
-        '                                                                                                        ',
-        '                                                                                                        ',
-        '                          CCCC                          CCCC                                            ',
-        '                  ?       B?BB                                 ?  B?BB                                  ',
-        '                                                                                                        ',
-        '                                                                                                        ',
-        '               E                E                           E     E                     E               ',
-        '######################    ####################    ####################    ##############################',
-        '######################    ####################    ####################    ##############################',
-        '######################    ####################    ####################    ##############################'
-    ];
-    // stairs + flag are stamped below (kept out of the ASCII for clarity)
-
-    var ROWS = LEVEL.length, COLS = LEVEL[0].length;
-
-    var canvas = document.getElementById('game');
-    var view = Arcade.fitCanvas(canvas, { aspect: 16 / 10, maxW: 640, displayMax: 1024 });
-
-    var GRAV = 1800, MOVE = 215, JUMP_V = 700;
-
-    var solids, usedBlocks, coins, walkers, pops;
-    var player, lives, score, coinCount, over, clear, started, elapsed;
-    var vulture = { on: false, x: 0, wait: 8 };
-    var checkpoint, camX, camY, keys, coyote, buffer, jumpsDown;
-
-    function tileAt(tx, ty) {
-        if (tx < 0 || tx >= COLS) return '#';   // walls at the ends
-        if (ty < 0 || ty >= ROWS) return ' ';
-        return solids[ty][tx];
-    }
-    function solidAt(tx, ty) {
-        var t = tileAt(tx, ty);
-        return t === '#' || t === 'B' || t === '?' || t === 'U' || t === 'S';
+    function tileAt(col,row) {
+        if (col<0 || col>=COLS) return '#';
+        return solids[row]?.[col] || '';
     }
 
     function buildLevel() {
-        solids = [];
-        coins = [];
-        walkers = [];
-        pops = [];
-        var flagX = 0;
-        for (var y = 0; y < ROWS; y++) {
-            solids[y] = [];
-            for (var x = 0; x < COLS; x++) {
-                var ch = LEVEL[y][x];
-                if (ch === 'C') { coins.push({ x: x * TILE + TILE / 2, y: y * TILE + TILE / 2, taken: false, ph: x }); ch = ' '; }
-                if (ch === 'E') { walkers.push({ x: x * TILE, y: y * TILE, w: 26, h: 24, vx: -55, vy: 0, alive: true, squash: 0 }); ch = ' '; }
-                solids[y][x] = ch;
+        solids = Array.from({length:16},()=>Array(COLS).fill(''));
+        coins=[]; walkers=[]; effects=[]; bursts=[];
+        timers={shield:0,spear:0,double:0};
+        for (let col=0;col<COLS;col++) {
+            if (gaps.some(([a,b])=>col>=a && col<b)) continue;
+            for (let row=12;row<16;row++) solids[row][col]='#';
+        }
+        // Each temple step is a solid column with a turf cap.
+        for (const [start,profile] of [
+            [35,[1,2,2,1]], [59,[1,2,3,3,2,1]], [83,[1,1,2,2,1]],
+            [110,[1,2,2,1]], [128,[1,2,3,2,1]], [160,[1,2,3,3,2,1]]
+        ]) profile.forEach((height,i)=>{
+            for (let d=1;d<=height;d++) solids[12-d][start+i]='S';
+        });
+        for (const [col,row,pattern] of [
+            [12,8,'?'],[28,8,'B?B'],[54,8,'?B?'],[77,8,'B?B'],
+            [104,8,'B?B'],[124,8,'?'],[136,8,'B?B'],[154,8,'?B?']
+        ]) [...pattern].forEach((ch,i)=>solids[row][col+i]=ch);
+        for (const [start,left,right] of [
+            [16,12,20],[33,28,34],[42,39,44],[57,54,58],[67,65,68],
+            [80,78,82],[91,89,92],[108,105,109],[116,114,117],
+            [126,124,127],[140,135,142],[157,154,159],[168,166,169]
+        ]) walkers.push({x:start*TILE,y:BASE-28,w:36,h:28,vx:-49,
+            left:left*TILE,right:(right+1)*TILE-36,alive:true,phase:start});
+        pickups = [
+            [8,'shield'],[27,'spear'],[52,'double'],[76,'shield'],[89,'spear'],
+            [102,'double'],[115,'shield'],[134,'spear'],[151,'double']
+        ].map(([col,kind])=>({x:(col+0.5)*TILE,y:BASE-27,kind,taken:false}));
+        function arc(left,right,y,rise,count) {
+            for (let i=0;i<count;i++) {
+                const f=i/(count-1);
+                coins.push({x:(left+(right-left)*f)*TILE,y:y-4*rise*f*(1-f),taken:false});
             }
         }
-        // staircase up then down before the flag (cols 80-87)
-        var stair = [[80, 11], [81, 10], [81, 11], [82, 9], [82, 10], [82, 11], [83, 9], [83, 10], [83, 11], [84, 10], [84, 11], [85, 11]];
-        for (var s = 0; s < stair.length; s++) solids[stair[s][1]][stair[s][0]] = 'S';
-        // flagpole at col 90, rows 4-11, standing on the ground
-        for (var f = 4; f <= 11; f++) solids[f][90] = 'F';
-        flagX = 90 * TILE + TILE / 2;
-        return flagX;
+        for (const [a,b] of gaps) arc(a-0.65,b+0.65,BASE-94,68,7);
+        for (const [a,b] of [[4.6,7],[9.6,12],[31.5,34],[39.5,43],[53,57],[65.5,68],[78,81],
+            [89.8,92],[103,107],[114.5,117],[124,127],[136,141],[153,158],[166,169]]) arc(a,b,BASE-23,0,4);
+        for (const [a,b,h] of [[34,40,2],[58,65,3],[82,89,2],[109,115,2],[127,134,3],[159,167,3]])
+            arc(a,b,BASE-78,42+h*17,6);
     }
-    var FLAG_X = 0;
-
     function spawnPlayer() {
-        player = { x: checkpoint * TILE, y: 12 * TILE - 28, grounded: true, w: 22, h: 28, vx: 0, vy: 0, face: 1, invuln: elapsed ? 1.7 : 0, dead: false };
-        camX = Math.max(0, player.x + player.w / 2 - view.w * 0.4);
-        camY = ROWS * TILE - view.h;
-        coyote = 0; buffer = 0;
+        player={x:checkpoint*TILE,y:BASE-40,w:24,h:40,vx:0,vy:0,face:1,grounded:true,
+            step:0,impact:0,shieldPulse:0,invuln:elapsed?1.7:0,cut:false};
+        camX=clamp(player.x-W*0.32,0,COLS*TILE-W);
+        camY=BASE-H*0.79;
+        coyote=buffer=0;
     }
-
     function reset() {
-        FLAG_X = buildLevel();
-        lives = 3;
-        score = 0;
-        coinCount = 0;
-        over = false;
-        clear = false;
-        elapsed = 0;
-        started = false; checkpoint = 3;
-        camX = 0;
-        camY = 0;
-        keys = {};
-        jumpsDown = false;
-        vulture = { on: false, x: 0, wait: 8 };
-        spawnPlayer();
-        paintScore();
+        buildLevel();
+        lives=3; score=elapsed=clock=0; checkpoint=3; started=over=false;
+        clearInput(); spawnPlayer(); paintScore();
     }
-
-    function paintScore() {
-        Arcade.ui.setScore(String(score).padStart(3, '0'));
+    function paintScore() { Arcade.ui.setScore(String(score).padStart(3,'0')); }
+    function pop(x,y,text,color='#fff6ac') { effects.push({x,y,text,color,age:0}); }
+    function award(amount,x,y) {
+        const value=amount*(timers.double>0?2:1);
+        score+=value; paintScore(); pop(x,y,'+'+value);
     }
-
-    function addScore(n) {
-        score += n;
-        paintScore();
+    function spray(x,y,count,color) {
+        if (reduced.matches) return;
+        for (let i=0;i<count;i++) bursts.push({x,y,color,vx:(Math.random()-0.5)*135,
+            vy:-30-Math.random()*97,life:0.18+Math.random()*0.22});
     }
-
-    function endGame(cleared, why) {
-        over = true;
-        var bonus = 0;
-        if (cleared) {
-            bonus = Math.max(0, Math.floor(200 - elapsed)) * 5;
-            score += bonus;
-            paintScore();
-        }
-        var res = Arcade.scores.submit('safari-hop', score);
-        loop.pause();
-        Arcade.audio.play(cleared ? 'fanfare' : 'boom');
-        Arcade.ui.gameOver({
-            title: cleared ? 'COURSE CLEAR' : 'SAFARI HOP',
-            label: cleared ? 'Time bonus +' + bonus : (why || 'Game over'),
-            score: score + ' pts',
-            best: res.best, isNew: res.isNew,
-            onReplay: function () { reset(); loop.resume(); }
-        });
+    function endGame(won,reason) {
+        over=true; clearInput(); loop.pause();
+        const bonus=won?Math.max(0,Math.floor(120-elapsed))*5*(timers.double>0?2:1):0;
+        score+=bonus; paintScore();
+        const res=Arcade.scores.submit('safari-hop',score);
+        Arcade.audio.play(won?'fanfare':'boom');
+        Arcade.ui.gameOver({title:won?'Course clear':'Safari Hop',label:won?'Time bonus +'+bonus:reason,
+            score:score+' pts',best:res.best,isNew:res.isNew,onReplay(){reset();loop.resume();}});
     }
-
-    function hurt(why, fell) {
-        if (over || (!fell && player.invuln > 0)) return;
-        lives--;
-        Arcade.audio.play('boom');
+    function hurt(reason,fell=false) {
+        if (over || (!fell && (player.invuln>0 || timers.shield>0))) return;
         Arcade.haptics.buzz('error');
-        if (lives <= 0) { endGame(false, why); return; }
+        if (--lives<=0) return endGame(false,reason);
+        Arcade.audio.play('boom');
+        effects=[]; bursts=[];
         spawnPlayer();
-        Arcade.ui.setScore(String(score).padStart(3, '0'));
     }
 
-    /* ── input ────────────────────────────────────────────────── */
-    document.addEventListener('keydown', function (e) {
-        var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        if (k === 'ArrowLeft' || k === 'a') { keys.left = true; e.preventDefault(); }
-        else if (k === 'ArrowRight' || k === 'd') { keys.right = true; e.preventDefault(); }
-        else if (k === ' ' || k === 'ArrowUp' || k === 'w') {
-            if (!jumpsDown) { buffer = 0.12; jumpsDown = true; }
-            e.preventDefault();
-        }
-    });
-    document.addEventListener('keyup', function (e) {
-        var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        if (k === 'ArrowLeft' || k === 'a') keys.left = false;
-        else if (k === 'ArrowRight' || k === 'd') keys.right = false;
-        else if (k === ' ' || k === 'ArrowUp' || k === 'w') {
-            jumpsDown = false;
-            // jump cut: release early, rise less
-            if (player && player.vy < -200) player.vy = -200;
-        }
-    });
-    function bindHold(id, down, up) {
-        var el = document.getElementById(id);
-        var pointer = null;
-        el.addEventListener('pointerdown', function (e) {
-            e.preventDefault();
-            if (pointer !== null) return;
-            pointer = e.pointerId;
-            el.setPointerCapture(pointer);
-            down();
-        });
-        el.addEventListener('lostpointercapture', function (e) {
-            if (pointer === e.pointerId) { pointer = null; up(); }
-        });
-        document.addEventListener('arc-pause', function () { pointer = null; });
+    // Key and pointer ownership stay independent, including a second thumb.
+    function syncButtons() {
+        for (const [name,id] of Object.entries({left:'tLeft',right:'tRight',jump:'tJump'}))
+            document.getElementById(id).classList.toggle('held',active(name));
     }
-    bindHold('tLeft', function () { keys.left = true; }, function () { keys.left = false; });
-    bindHold('tRight', function () { keys.right = true; }, function () { keys.right = false; });
-    bindHold('tJump', function () { if (!jumpsDown) { buffer = 0.12; jumpsDown = true; } }, function () {
-        jumpsDown = false;
-        if (player && player.vy < -200) player.vy = -200;
-    });
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
-        document.getElementById('touch').classList.add('sh-touch--on');
+    function clearInput() { held.clear(); buffer=0; syncButtons(); }
+    function control(id,action) {
+        if (over || loop.isPaused() || held.get(id)===action) return;
+        if (action==='jump' && !active('jump')) buffer=0.145;
+        if (action) { started=true; held.set(id,action); }
+        else held.delete(id);
+        syncButtons();
     }
+    const bindings={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
+        ArrowUp:'jump',KeyW:'jump',Space:'jump'};
+    document.addEventListener('keydown',e=>{
+        if (!bindings[e.code]) return;
+        e.preventDefault();
+        if (!e.repeat) control(e.code,bindings[e.code]);
+    });
+    document.addEventListener('keyup',e=>{ if (bindings[e.code]) control(e.code,null); });
+    for (const [id,action] of [['tLeft','left'],['tRight','right'],['tJump','jump'],['game','jump']]) {
+        const el=document.getElementById(id);
+        el.addEventListener('pointerdown',e=>{
+            if (e.button!==0) return;
+            e.preventDefault();
+            el.setPointerCapture(e.pointerId);
+            control(e.pointerId,action);
+        });
+        if (action!=='jump') el.addEventListener('pointermove',e=>{
+            if (!held.has(e.pointerId)) return;
+            const overButton=document.elementFromPoint(e.clientX,e.clientY)?.id;
+            if (overButton==='tLeft' || overButton==='tRight')
+                control(e.pointerId,overButton==='tLeft'?'left':'right');
+        });
+        for (const type of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(type,e=>{
+            if (type==='pointercancel' && held.get(e.pointerId)==='jump') buffer=0;
+            control(e.pointerId,null);
+        });
+    }
+    if (Arcade.env.touch) document.getElementById('touch').classList.add('sh-touch--on');
 
-    /* ── physics ──────────────────────────────────────────────── */
-    function moveBody(b, dt, isPlayer) {
-        // horizontal
-        b.x += b.vx * dt;
-        var dir = b.vx > 0 ? 1 : -1;
-        if (b.vx !== 0) {
-            var edge = dir > 0 ? b.x + b.w : b.x;
-            var tx = Math.floor(edge / TILE);
-            var hit = false;
-            for (var ty = Math.floor(b.y / TILE); ty <= Math.floor((b.y + b.h - 1) / TILE); ty++) {
-                if (solidAt(tx, ty)) { hit = true; break; }
-            }
-            if (hit) {
-                b.x = dir > 0 ? tx * TILE - b.w - 0.01 : (tx + 1) * TILE + 0.01;
-                b.vx = 0;
-                if (!isPlayer) b.turn = dir;
-            }
+    // Resolve each axis against the leading edge at the arcade's fixed timestep.
+    function moveBody(dt) {
+        const p=player;
+        p.x+=p.vx*dt;
+        const col=Math.floor((p.x+(p.vx>0?p.w:0))/TILE);
+        for (let row=Math.floor(p.y/TILE);p.vx && row*TILE<p.y+p.h-0.01;row++) {
+            if (!tileAt(col,row)) continue;
+            p.x=p.vx>0?col*TILE-p.w-0.01:(col+1)*TILE+0.01;
+            p.vx=0;
         }
-        // vertical
-        b.y += b.vy * dt;
-        b.grounded = false;
-        var ty2 = b.vy >= 0 ? Math.floor((b.y + b.h) / TILE) : Math.floor(b.y / TILE);
-        for (var tx2 = Math.floor(b.x / TILE); tx2 <= Math.floor((b.x + b.w - 1) / TILE); tx2++) {
-            if (solidAt(tx2, ty2)) {
-                if (b.vy >= 0) { b.y = ty2 * TILE - b.h; b.grounded = true; }
-                else {
-                    b.y = (ty2 + 1) * TILE + 0.01;
-                    if (isPlayer) bumpHead(tx2, ty2);
+        p.y+=p.vy*dt;
+        const down=p.vy>=0, row=Math.floor((p.y+(down?p.h:0))/TILE);
+        p.grounded=false;
+        for (let x=Math.floor((p.x+0.01)/TILE);x*TILE<p.x+p.w-0.01;x++) {
+            const tile=tileAt(x,row);
+            if (!tile) continue;
+            if (down) {
+                p.y=row*TILE-p.h;
+                p.grounded=true;
+                if (p.vy>260) {
+                    p.impact=Math.min(1,p.vy/720);
+                    spray(p.x+12,p.y+p.h,7,'#ffe19a');
+                    Arcade.audio.play('piece');
                 }
-                b.vy = 0;
-                break;
+            } else {
+                p.y=(row+1)*TILE+0.01;
+                if (tile==='?') {
+                    solids[row][x]='U';
+                    award(50,x*TILE+16,row*TILE-9);
+                    Arcade.audio.play('coin');
+                } else Arcade.audio.play('bounce');
             }
+            p.vy=0;
+            break;
         }
     }
-
-    function bumpHead(tx, ty) {
-        var t = tileAt(tx, ty);
-        if (t === '?') {
-            solids[ty][tx] = 'U';
-            coinCount++;
-            addScore(50);
-            pops.push({ x: tx * TILE + TILE / 2, y: ty * TILE - 10, t: 0 });
-            Arcade.audio.play('coin');
-            Arcade.haptics.buzz('light');
-        } else if (t === 'B' || t === 'U' || t === '#' || t === 'S') {
-            Arcade.audio.play('bounce');
+    function collectPowers(dt) {
+        for (const name in timers) timers[name]=Math.max(0,timers[name]-dt);
+        for (const item of pickups) {
+            if (item.taken || Math.abs(item.x-player.x-12)>27 || Math.abs(item.y-player.y-20)>35) continue;
+            item.taken=true;
+            const power=powers[item.kind];
+            timers[item.kind]=power.time;
+            pop(item.x,item.y-30,power.label,power.color);
+            spray(item.x,item.y,18,power.color);
+            Arcade.audio.play('coinup'); Arcade.haptics.buzz('success');
+        }
+    }
+    function lions(dt,oldFeet) {
+        const p=player;
+        for (const w of walkers) {
+            if (!w.alive) continue;
+            w.x+=w.vx*dt; w.phase+=dt*8;
+            if (w.x<=w.left || w.x>=w.right) {
+                w.x=clamp(w.x,w.left,w.right);
+                w.vx=w.x===w.left?49:-49;
+            }
+            const dx=w.x+18-p.x-12;
+            // Sun Spear is an automatic magical pickup. A flash clears the patrol.
+            if (timers.spear>0 && Math.abs(dx)<124 && Math.abs(p.y+20-w.y-14)<82) {
+                w.alive=false;
+                effects.push({x:p.x+12,y:p.y+18,end:w.x+18,bottom:w.y+12,age:0});
+                spray(w.x+18,w.y,14,'#ffaf56');
+                award(100,w.x+18,w.y-8);
+                Arcade.audio.play('merge');
+                continue;
+            }
+            if (Math.abs(dx)>27 || p.y+p.h<w.y || p.y>w.y+w.h) {
+                w.blocked=false;
+                continue;
+            }
+            if (p.vy>0 && oldFeet<=w.y+6) {
+                p.y=w.y-p.h;
+                p.vy=active('jump')?-673:-476;
+                p.grounded=false; p.cut=false; coyote=buffer=0;
+                w.alive=false;
+                spray(w.x+18,w.y,10,'#ffc66e');
+                award(100,w.x+18,w.y-10);
+                Arcade.audio.play('merge');
+                Arcade.haptics.buzz('medium');
+            } else if (timers.shield && !w.blocked) {
+                w.blocked=true;
+                p.shieldPulse=1;
+                spray(p.x+12+Math.sign(dx)*19,p.y+21,8,powers.shield.color);
+                Arcade.audio.play('bounce');
+            } else if (!timers.shield && !p.invuln) {
+                hurt('Caught by a lion'); return;
+            }
         }
     }
 
     function update(dt) {
         if (over) return;
-        if (keys.left || keys.right || jumpsDown || buffer) started = true;
+        clock+=dt;
         if (!started) return;
-        elapsed += dt;
-        if (player.grounded && player.x > 51 * TILE && checkpoint === 3) {
-            checkpoint = 51;
-            Arcade.audio.play('coinup');
-            Arcade.ui.toast('Halfway · Checkpoint saved');
-        }
-
-        // player horizontal
-        var ax = 0;
-        if (keys.left) ax -= 1;
-        if (keys.right) ax += 1;
-        player.vx = ax * MOVE;
-        if (ax !== 0) player.face = ax;
-
-        // jumping: buffer + coyote
-        player.vy += GRAV * dt;
-        if (player.grounded) coyote = 0.1; else coyote = Math.max(0, coyote - dt);
-        buffer = Math.max(0, buffer - dt);
-        if (buffer > 0 && coyote > 0) {
-            player.vy = -JUMP_V;
-            player.grounded = false;
-            coyote = 0; buffer = 0;
+        elapsed+=dt;
+        const p=player, oldFeet=p.y+p.h;
+        const dir=Number(active('right'))-Number(active('left'));
+        const accel=p.grounded?(dir===0?2600:dir*p.vx<0?3400:1950):(dir?1410:520);
+        p.vx=approach(p.vx,dir*MOVE,accel*dt);
+        if (dir) p.face=dir;
+        if (p.grounded) {
+            coyote=0.105;
+            const oldStep=p.step;
+            p.step+=Math.abs(p.vx)*dt*0.077;
+            if (Math.floor(oldStep/Math.PI)!==Math.floor(p.step/Math.PI))
+                spray(p.x+12-p.face*8,oldFeet,2,'#ffdf97');
+        } else coyote=Math.max(0,coyote-dt);
+        if (buffer>0 && coyote>0) {
+            p.vy=-JUMP_V; p.cut=true; p.grounded=false;
+            coyote=buffer=0;
             Arcade.audio.play('flap');
         }
-        if (player.vy > 900) player.vy = 900;
-
-        moveBody(player, dt, true);
-        player.invuln = Math.max(0, player.invuln - dt);
-
-        // fell in a pit
-        if (player.y > ROWS * TILE + 80) { hurt('Fell in a pit', true); return; }
-
-        // walkers
-        for (var i = 0; i < walkers.length; i++) {
-            var w = walkers[i];
-            if (!w.alive) {
-                w.squash += dt;
-                continue;
+        buffer=Math.max(0,buffer-dt);
+        if (p.cut && !active('jump')) {
+            p.vy=Math.max(-417,p.vy);
+            p.cut=false;
+        }
+        p.vy=Math.min(890,p.vy+dt*(p.vy>0?2010:GRAV));
+        p.impact*=Math.exp(-15*dt);
+        p.shieldPulse=Math.max(0,p.shieldPulse-dt*4);
+        p.invuln=Math.max(0,p.invuln-dt);
+        moveBody(dt);
+        if (p.y+p.h>BASE+49) { hurt('Fell into the river',true); return; }
+        for (const col of camps) {
+            if (checkpoint<col && p.x>=col*TILE && p.grounded) {
+                checkpoint=col;
+                pop(p.x+12,p.y-10,'Checkpoint','#c1ffab');
+                Arcade.audio.play('select');
             }
-            w.vy = Math.min(900, w.vy + GRAV * dt);
-            w.turn = false;
-            moveBody(w, dt, false);
-            if (w.turn) w.vx = -w.turn * 55;
-            // ledge check: turn around at drops
-            var aheadX = w.vx < 0 ? w.x - 4 : w.x + w.w + 4;
-            var atx = Math.floor(aheadX / TILE), aty = Math.floor((w.y + w.h + 4) / TILE);
-            if (w.grounded && !solidAt(atx, aty)) w.vx = -w.vx;
-            if (w.y > ROWS * TILE + 80) { w.alive = false; continue; }
+        }
+        collectPowers(dt);
+        lions(dt,oldFeet);
+        if (over || p!==player) return;
+        for (const coin of coins) {
+            if (coin.taken || Math.abs(coin.x-p.x-12)>20 || Math.abs(coin.y-p.y-20)>28) continue;
+            coin.taken=true;
+            award(50,coin.x,coin.y-12);
+            Arcade.audio.play('coin'); Arcade.haptics.buzz('light');
+        }
+        for (let i=effects.length-1;i>=0;i--) {
+            const e=effects[i];
+            e.age+=dt;
+            if (e.age>(e.text?0.65:0.16)) effects.splice(i,1);
+        }
+        for (let i=bursts.length-1;i>=0;i--) {
+            const d=bursts[i];
+            d.x+=d.vx*dt; d.y+=d.vy*dt; d.vy+=460*dt; d.life-=dt;
+            if (d.life<=0) bursts.splice(i,1);
+        }
+        // Keep the horizon stable for ordinary jumps. Follow high ledges only.
+        const targetX=clamp(p.x+12-W*0.4+p.vx*0.19,0,COLS*TILE-W);
+        const targetY=clamp(p.y-77,0,BASE-H*0.79);
+        camX+=(targetX-camX)*(1-Math.exp(-dt*10));
+        camY+=(targetY-camY)*(1-Math.exp(-dt*8));
+        if (p.x+12>=FLAG_X-9) endGame(true);
+    }
 
-            // player interaction
-            if (player.invuln <= 0 &&
-                player.x < w.x + w.w && player.x + player.w > w.x &&
-                player.y < w.y + w.h && player.y + player.h > w.y) {
-                var stomp = player.vy > 0 && (player.y + player.h - w.y) < 18;
-                if (stomp) {
-                    w.alive = false;
-                    w.squash = 0;
-                    player.vy = jumpsDown ? -720 : -520;
-                    player.grounded = false;
-                    addScore(100);
-                    Arcade.audio.play('merge');
-                    Arcade.haptics.buzz('medium');
-                } else {
-                    hurt('Caught by a lion');
-                    if (over) return;
+    // Local artwork uses world coordinates. Cache the detailed static layers
+    // at high resolution so the moving scene only composites visible strips.
+    let g=ctx;
+    const paths=new Map();
+    function path(d,color,stroke,width=1) {
+        if (!paths.has(d)) paths.set(d,new Path2D(d));
+        const shape=paths.get(d);
+        g.fillStyle=color; g.fill(shape);
+        if (stroke) { g.strokeStyle=stroke; g.lineWidth=width; g.stroke(shape); }
+    }
+    function oval(x,y,w,h,color,angle=0) {
+        g.beginPath(); g.ellipse(x,y,w,h,angle,0,Math.PI*2);
+        g.fillStyle=color; g.fill();
+    }
+    function box(x,y,w,h,color,r=0) {
+        g.fillStyle=color;
+        if (!r) return g.fillRect(x,y,w,h);
+        g.beginPath(); g.roundRect(x,y,w,h,r); g.fill();
+    }
+    function line(color,width,...coords) {
+        g.strokeStyle=color; g.lineWidth=width;
+        g.beginPath(); g.moveTo(coords[0],coords[1]);
+        for (let i=2;i<coords.length;i+=2) g.lineTo(coords[i],coords[i+1]);
+        g.stroke();
+    }
+    function grad(y,end,...colors) {
+        const fill=g.createLinearGradient(0,y,0,end);
+        colors.forEach((c,i)=>fill.addColorStop(i/(colors.length-1),c));
+        return fill;
+    }
+    function glow(x,y,r,col) {
+        const fill=g.createRadialGradient(x,y,0,x,y,r);
+        fill.addColorStop(0,col); fill.addColorStop(1,col.slice(0,7)+'00');
+        box(x-r,y-r,r*2,r*2,fill);
+    }
+    function layer(w,h,draw) {
+        const sheet=document.createElement('canvas');
+        sheet.width=w*2; sheet.height=h*2;
+        g=sheet.getContext('2d');
+        g.scale(2,2); g.lineCap='round'; g.lineJoin='round';
+        draw(w,h); g=ctx;
+        return sheet;
+    }
+    function strip(sheet,x,y) {
+        g.drawImage(sheet,x*2,0,W*2,sheet.height,0,y,W,sheet.height/2);
+    }
+    function acacia(x,y,s,far,seed) {
+        g.save(); g.translate(x,y); g.scale(s,s);
+        const bark=far?'#876044':'#523229';
+        path('M-12 1 Q0 -12 -7 -46 L-36 -69 -62 -76 -41 -74 -48 -86 -33 -72 -11 -61 -18 -90 -9 -72 -2 -58 19 -71 27 -98 27 -77 52 -92 41 -77 74 -81 43 -72 21 -66 5 -49 2 -27 6 -4 15 1Z',bark);
+        line(bark,2,-5,-47,-19,-65,-24,-92);
+        line(bark,2,1,-52,27,-61,48,-83);
+        line('#ffb65485',2,1,-4,-2,-34,1,-52);
+        for (let n=0;n<3;n++) {
+            const a=[-42,37,0][n], b=[-79,-86,-98][n];
+            oval(a,b,48,9,far?'#887041':'#3b4324');
+            for (let j=0;j<19;j++) {
+                const k=seed+j*7+n*43, dx=hash(k)*88-44;
+                const dy=b-1-hash(k+1)*10+Math.abs(dx)*0.16;
+                oval(a+dx,dy,6+hash(k+2)*13,4+hash(k+3)*6,far?'#987b40':j%2?'#51592b':'#66682e');
+                oval(a+dx+2,dy-4,7+hash(k+3)*7,3,far?'#b78d46':j%3?'#899038':'#c1ac49');
+            }
+        }
+        g.restore();
+    }
+    function elephant(x,y,s) {
+        g.save(); g.translate(x,y); g.scale(s,s);
+        const hide='#845d53';
+        path('M-24 -30 Q-17 -46 7 -39 L18 -35 Q32 -40 34 -21 Q31 0 41 -10 Q36 2 31 -5 L27 -18 18 -17 17 0 10 0 7 -17 -10 -16 -15 0 -23 0 -20 -19Z',hide);
+        line(hide,1.6,-21,-34,-26,-22,-27,-10);
+        line(hide,5,-14,-20,-7,-3, -5,-2);
+        line(hide,5,6,-20,4,-2);
+        oval(15,-31,10,11,'#704d47',0.33);
+        path('M24 -21 Q32 -16 38 -23 Q32 -13 24 -19','#ffe2a4');
+        g.restore();
+    }
+    function giraffe(x,y,s) {
+        g.save(); g.translate(x,y); g.scale(s,s);
+        const coat='#a85c32';
+        line(coat,5,6,-30,14,-62);
+        oval(0,-28,11,6,coat,-0.21); oval(17,-62,6,3,coat,0.2);
+        for (let d of [-1,1]) {
+            line(coat,2.5,8*d,-27,7*d,-12,11*d,0);
+            line(coat,2,8*d,-26,4*d,-1);
+            line(coat,1.6,14+d*2,-63,13+d*2,-67);
+        }
+        line(coat,1.3,-9,-29,-16,-16);
+        for (let j=0;j<5;j++) oval(8+j,-35-j*5,1.6,1.5,'#724731');
+        g.restore();
+    }
+
+    const peaks=layer(956,260,(w,h)=>{
+        for(let i=0;i<3;i++) {
+            g.save(); g.translate(i*405-160,i===1?54:102);
+            if(i!==1) g.scale(1,0.66);
+            path('M-70 181 L0 135 44 127 73 101 101 99 126 76 145 74 168 44 181 49 198 21 209 38 216 31 234 57 253 65 269 82 297 91 335 116 410 140 476 178 V224 H-70Z','#997477');
+            path('M0 135 L44 127 79 101 101 99 126 76 145 74 168 44 181 49 198 21 184 80 204 64 175 117 116 158 18 168Z','#69617a');
+            path('M96 115 L162 65 139 100 168 90 126 134 186 110 151 146 61 155Z','#7e687e');
+            path('M198 21 L209 38 216 31 234 57 253 65 270 82 234 68 217 54 232 85 206 64 185 83Z','#d28d78');
+            path('M137 84 L168 44 181 49 198 21 209 38 216 31 235 58 252 65 226 60 213 48 219 62 200 43 187 66 191 46 176 63 167 56Z','#fff0ce');
+            path('M168 44 L181 49 198 21 190 43 173 61 166 55 145 74Z','#c6c9dd');
+            path('M210 90 L222 101 226 84 250 107 274 111 324 139 241 120Z','#ec9b78');
+            g.restore();
+        }
+        box(0,90,w,h-90,grad(90,218,'#ffdba300','#f5b47adb','#ffd599'));
+    });
+    const plains=layer(2112,360,(w,h)=>{
+        for(let i=0;i<3;i++) {
+            const edge=x=>188+i*23+Math.sin(x/101+i*3)*11+Math.sin(x/39+i)*4;
+            g.beginPath(); g.moveTo(0,h);
+            for(let x=0;x<=w;x+=4) g.lineTo(x,edge(x));
+            g.lineTo(w,h); g.fillStyle=['#c48154','#db9851','#f1b954'][i]; g.fill();
+            if (i!==1) continue;
+            for(let j=0;j<46;j++) {
+                const x=j*47+hash(j)*31;
+                acacia(x,edge(x),0.09+hash(j*7)*0.19,true,j);
+            }
+        }
+        for (let i=0;i<1000;i++) {
+            const x=hash(i)*w,y=218+hash(i+71)*64;
+            oval(x,y,3+hash(i+9)*20,0.9,i%3?'#ffe19088':'#b7723966');
+        }
+        for (const x of [342,940,1772]) {
+            elephant(x,243,0.78); elephant(x-37,244,0.46);
+            giraffe(x+215,244,1.02); giraffe(x+241,246,0.81);
+        }
+        box(0,221,w,100,grad(221,288,'#ffcd8600','#ffb74965','#b86532'));
+    });
+    const grove=layer(3650,360,(w,h)=>{
+        for(let i=0;i<16;i++) {
+            const x=i===0?44:39+i*237+hash(i)*117;
+            acacia(x,282,0.56+hash(i+68)*0.58,false,i+20);
+        }
+        for(let i=0;i<1120;i++) {
+            const x=hash(i+1)*w,y=275+hash(i+6)*17;
+            line(i%3?'#c88030':'#f8c650',1+hash(i)*3,x,y,x+hash(i)*13-7,y-6-hash(i+9)*19);
+        }
+        box(0,274,w,86,grad(274,344,'#eab058','#a95d33','#743b37'));
+    });
+    const ground=layer(COLS*TILE,135,(w,h)=>{
+        for (const [i,a] of [0,...gaps.map(gap=>gap[1])].entries()) {
+            const b=gaps[i]?.[0] ?? COLS;
+            const x=a*TILE,end=b*TILE;
+            g.save(); g.translate(0,20);
+            g.beginPath(); g.moveTo(x,0); g.lineTo(end,0);
+            for(let j=1;j<=9;j++) g.lineTo(b===COLS?end:end-3-hash(j)*11,j*13);
+            for(let j=9;j>0;j--) g.lineTo(a===0?x:x+3+hash(j+80)*10,j*13);
+            g.closePath(); g.clip();
+            box(x,0,end-x,120,grad(0,108,'#963a26','#b8532d','#7b332a','#44232c'));
+            for(let i=a*2;i<b*2;i++) {
+                const tx=i*16;
+                for(let j=0;j<4;j++) {
+                    const n=i*19+j*38,dy=20+j*22+hash(n)*11;
+                    g.save(); g.translate(tx,dy); g.scale(0.4+hash(n+9),0.5+hash(n+1)*0.8);
+                    path('M-4 4 L1 -3 19 -5 25 3 20 11 2 13Z',j%2?'#451e2360':'#63202588');
+                    path('M-4 4 L1 -3 19 -5 25 3 15 0Z','#fd975744');
+                    g.restore();
+                }
+                line('#59222778',2,tx,3,tx+4,21,tx-2,33+hash(i)*20);
+                for (let j=0;j<9;j++) oval(tx+hash(j+i)*16,19+hash(j+87*i)*72,hash(j+i)*3+0.5,1.3,'#ffc07d58');
+            }
+            box(x,0,end-x,17,'#6c3521');
+            box(x,0,end-x,12,'#c27e1c');
+            g.restore();
+            box(x,20,end-x,6,'#ffe16b');
+            for(let i=x+2;i<end-1;i+=3) {
+                const seed=hash(i);
+                line(i%2?'#ffbe32':'#ed9422',3,i,24,i,26+seed*8);
+                line(i%4?'#ffda4c':'#fff193',1.75,i,23,i+seed*5-2,19-seed*6);
+                if (seed>0.94) {
+                    for(let j=-2;j<=2;j++) line(j%2?'#8b8a27':'#afae39',2,i,21,i+j*3,12-hash(i+j)*9);
+                    oval(i-3,12,2.1,2,'#fff9cc');
+                    oval(i+4,8,2.4,2,'#f9632c');
                 }
             }
         }
+    });
 
-        // coins
-        for (var c = 0; c < coins.length; c++) {
-            var cn = coins[c];
-            if (cn.taken) continue;
-            cn.ph += dt * 4;
-            var cx = player.x + player.w / 2, cy = player.y + player.h / 2;
-            if (Math.hypot(cn.x - cx, cn.y - cy) < 26) {
-                cn.taken = true;
-                coinCount++;
-                addScore(50);
-                Arcade.audio.play('coin');
-                Arcade.haptics.buzz('light');
+    function backdrop() {
+        box(0,0,W,H,grad(0,219,'#147bbe','#55c1de','#ffdda4','#ffb354'));
+        glow(W*0.72,76,109,'#ffd373dd');
+        oval(W*0.72,76,28,28,'#fffac2');
+        for(let i=0;i<7;i++) {
+            const x=((i*167-camX*0.055-clock*2)%800+800)%800-104;
+            const y=42+hash(i+2)*95;
+            g.save(); g.translate(x,y); const s=0.48+hash(i+7)*0.7; g.scale(s,s);
+            path('M-53 1 Q-35 -6 -27 -4 Q-17 -20 -3 -15 Q12 -42 32 -21 Q43 -22 49 -12 Q66 -16 74 -5 L97 1Z','#fff2cecc');
+            path('M-34 1 Q-15 -7 2 -5 Q17 -19 34 -10 L43 -7 62 -6 84 1Z M-33 5 L26 3 73 6Z','#f6c4a0aa');
+            g.restore();
+        }
+        g.save(); g.translate(0,(100-camY)*0.08);
+        strip(peaks,camX*0.068,0);
+        strip(plains,camX*0.28,0);
+        strip(grove,camX*0.55,0);
+        g.restore();
+        for (let j=0;j<5;j++) {
+            const x=W+34-(clock*18+camX*0.15+j*25)%(W+128), y=74+Math.sin(clock+j)*5+j*6;
+            const wing=Math.sin(clock*4+j)*4;
+            line('#464351',1.6,x-8,y-wing,x-4,y-2,x,y+1,x+4,y-2,x+8,y-wing);
+        }
+    }
+
+    function label(text,x,y,size,color,outline) {
+        g.font='900 '+size+'px system-ui,sans-serif';
+        g.textAlign='center'; g.textBaseline='middle';
+        if (outline) { g.lineWidth=3; g.strokeStyle=outline; g.strokeText(text,x,y); }
+        g.fillStyle=color; g.fillText(text,x,y);
+    }
+    function block(type,top) {
+        box(0,0,32,32,'#4a2626',4);
+        if (type==='S' || type==='B') {
+            const stone=type==='S';
+            box(1,1,30,29,stone?grad(0,30,'#efd09b','#b57355','#854a40'):grad(0,30,'#ffbc61','#dd5e31','#a33c2d'),4);
+            path('M2 3 L6 1 H29 L26 4 H5 L3 24Z','#ffe0a5aa');
+            path('M29 5 L31 23 27 30 H3 L6 26 H26Z M4 9 L10 12 6 17Z','#68252c66');
+            if (stone) {
+                path('M16 5 L26 15 16 25 6 15Z','#8a4940','#ffce8c',1.2);
+                path('M16 9 L21 15 16 21 11 15Z','#e9a35f');
+                if (top) {
+                    path('M0 0 Q7 -5 15 -2 Q29 -5 32 0 V6 L28 4 26 11 23 5 12 6 10 10 6 4 0 8Z','#77822b');
+                    for(let i=1;i<32;i+=3) line('#d7dd50',2,i,1,i-2,-2-hash(i)*4);
+                }
+            } else {
+                line('#682c25',2,1,15,31,15);
+                line('#682c25',2,15,1,15,15);
+                line('#682c25',2,24,15,24,30);
+                line('#ffbd7c',1.5,3,17,21,17);
             }
-        }
-
-        // coin pops
-        for (var pi = pops.length - 1; pi >= 0; pi--) {
-            pops[pi].t += dt;
-            pops[pi].y -= 120 * dt;
-            if (pops[pi].t > 0.5) pops.splice(pi, 1);
-        }
-
-        // flag: touch the pole
-        if (Math.abs(player.x + player.w / 2 - FLAG_X) < 20) {
-            endGame(true);
-            return;
-        }
-
-        // a vulture crosses the sky every so often (ambient, harmless)
-        if (vulture.on) {
-            vulture.x -= 70 * dt;
-            if (vulture.x < -60) { vulture.on = false; vulture.wait = 12 + Math.random() * 12; }
         } else {
-            vulture.wait -= dt;
-            if (vulture.wait <= 0) { vulture.on = true; vulture.x = view.w + 40; }
+            const full=type==='?';
+            box(1,1,30,29,full?grad(0,30,'#fff79c','#ffbe22','#c55a1e'):'#91634a',4);
+            box(5,5,22,21,full?'#ba541a':'#744332',5);
+            if(full) label('?',16,15,21,'#fff39b');
+            for(let i of [4,28]) for(let j of [4,27]) oval(i,j,1.3,1.3,full?'#fff9bb':'#59312b');
         }
-
-        // camera
-        var maxCam = COLS * TILE - view.w;
-        camX = Math.max(0, Math.min(maxCam, player.x + player.w / 2 - view.w * 0.4));
-
-        // vertical camera: the level (15 rows) is taller than the view on
-        // every device, so keep the player in the lower third and ease the
-        // frame to it. Without this the grounded player drew below the
-        // canvas and only appeared mid-jump.
-        var maxCamY = Math.max(0, ROWS * TILE - view.h);
-        var wantY = Math.max(0, Math.min(maxCamY, player.y + player.h - view.h * 0.78));
-        camY += (wantY - camY) * Math.min(1, dt * 6);
-        if (Math.abs(wantY - camY) < 0.5) camY = wantY;
-
+    }
+    function flag(x,finish,lit) {
+        g.save(); g.translate(X(x),BASE);
+        const h=finish?137:78;
+        line('#553129',6,0,0,0,-h);
+        line('#ffbb5c',2,-1,-4,-1,-h);
+        for(let j=0;j<4;j++) line('#733324',2,-3,-12-j*4,3,-14-j*4);
+        oval(0,-h,5,5,'#9b4b24'); oval(-1,-h-1,3.6,3.6,'#ffdf56');
+        g.translate(1,-h+5);
+        if(finish) g.scale(1.55,1.55);
+        g.transform(1,Math.sin(clock*3)*0.1,0,1,0,0);
+        path('M0 0 Q12 -4 24 1 L43 0 34 10 43 20 Q34 22 25 19 Q17 15 0 21Z',finish?'#eb3947':lit?'#029172':'#fff1bf','#743328',1.2);
+        if (finish) {
+            for(let i=0;i<4;i++) for(let j=0;j<3;j++)
+                box(4+i*5,1+j*5,5,5,(i+j)%2?'#351d34':'#ffedbe');
+        } else if(lit) line('#fff6ba',3,9,10,13,14,21,5);
+        else path('M16 2 L23 10 16 17 9 10Z','#d74a30');
+        g.restore();
+    }
+    function terrain() {
+        box(0,BASE-8,W,55,grad(BASE-8,BASE+45,'#c88236','#9f6235','#6f473b'));
+        for(const [a,b] of gaps) {
+            if(X(b*TILE)<0 || X(a*TILE)>W) continue;
+            for(let j=0;j<42;j++) {
+                const x=X(a*TILE)+hash(a+j)*(b-a)*TILE;
+                const y=BASE+hash(79+j)*38;
+                oval(x,y,3+hash(j)*11,2,j%2?'#ffc96366':'#7a392a77');
+                if(j%3) continue;
+                line('#565326',2,x,BASE+42,x+hash(j)*9-5,BASE+19+hash(j+3)*18);
+            }
+        }
+        box(0,BASE+41,W,55,grad(BASE+41,BASE+85,'#82ecd5','#0e9fab','#165578'));
+        for(let j=0;j<50;j++) {
+            const x=(j*73+clock*32)%627-35;
+            line(j%3?'#b5fff9aa':'#166d8a',1.7,x,BASE+42+j%31,x+5+hash(j)*19,BASE+42+j%31);
+        }
+        strip(ground,camX,BASE-20);
+        for(const c of camps) flag(c*TILE+10,false,checkpoint>=c);
+        flag(FLAG_X,true,true);
+        for(let col=Math.floor(camX/TILE);col*TILE<camX+W;col++) {
+            for(let row=8;row<12;row++) {
+                const type=tileAt(col,row);
+                if (!type) continue;
+                g.save(); g.translate(X(col*TILE),row*TILE);
+                block(type,!tileAt(col,row-1)); g.restore();
+            }
+        }
+    }
+    function emblem(kind,scale=1) {
+        const color=powers[kind].color;
+        g.save(); g.scale(scale,scale);
+        oval(0,1,18,18,'#43203a');
+        oval(0,0,16.5,16.5,color);
+        oval(0,0,14,14,grad(-14,14,'#384469','#141734'));
+        if (kind==='shield') {
+            path('M0 -10 L9 -6 Q10 6 0 11 Q-10 6 -9 -6Z','#00a6c6','#f1ffff',1.5);
+            path('M0 -8 L7 -5 Q7 4 0 9Z',color);
+            line('#fff',1.8,-6,-4,-2,-6);
+        } else if(kind==='spear') {
+            line('#ffdf77',3,-8,9,5,-5);
+            path('M-1 -6 L10 -10 6 1 3 -1Z','#fff3c6',color,1);
+            path('M0 -3 L-10 1 -5 2 -7 6 2 -1Z','#ff6735');
+            line('#fff',1.6,-2,-2,2,2);
+        } else label('2×',0,-0.5,15,color);
+        g.restore();
+    }
+    function treasures() {
+        for(const c of coins) {
+            const x=X(c.x);
+            if(c.taken || x<-10 || x>W+10) continue;
+            g.save(); g.translate(x,c.y+Math.sin(clock*4+c.x/42)*1.5);
+            g.scale(0.4+0.6*Math.abs(Math.cos(clock*3+c.x/85)),1);
+            oval(0,0,8.4,9.6,'#94391a');
+            oval(0,-0.7,7.4,8.4,grad(-9,8,'#fffeda','#ffda17','#ff9614'));
+            oval(0,-0.5,4.9,6.3,'#d37210');
+            path('M0 -6 L3.7 0 0 5 -3.7 0Z','#ffec57');
+            oval(-3,-6,2.6,1.2,'white',-0.5);
+            g.restore();
+        }
+        for (const item of pickups) {
+            const x=X(item.x);
+            if(item.taken || x<-40 || x>W+40) continue;
+            oval(x,BASE,14,3,'#66332977');
+            g.save(); g.translate(x,item.y+Math.sin(clock*4)*3);
+            glow(0,0,35,powers[item.kind].color);
+            emblem(item.kind);
+            path('M13 -20 L15 -15 20 -13 15 -12 13 -7 12 -12 7 -13 12 -15Z','#fff');
+            g.restore();
+        }
     }
 
-    /* ── render ───────────────────────────────────────────────── */
+    function lion(w) {
+        const stride=Math.sin(w.phase);
+        g.save(); g.translate(X(w.x+18),w.y+w.h); g.scale(Math.sign(w.vx),1);
+        oval(0,0,21,3,'#73301f66');
+        g.save(); g.translate(-12,-14); g.rotate(stride*0.3);
+        path('M0 0 Q-10 5 -14 -7 L-12 -7 Q-9 1 0 -4Z','#ec942d','#6b2e1c');
+        oval(-13,-8,2.7,4.5,'#743021',-0.6); g.restore();
+        for(const side of [-1,1]) {
+            for (const j of [-1,1]) {
+                const x=j*10+side*j*stride*4, y=-2-Math.max(0,Math.cos(w.phase)*j*side)*3;
+                line(side<0?'#a24e20':'#da822a',5,j*9,-11,x,y);
+                oval(x+1,y,3.9,2.5,side<0?'#974124':'#ffbf54');
+            }
+            if(side<0) {
+                oval(-2,-12,15,8,grad(-20,-4,'#ffcd53','#ea8720','#ffd28a'));
+                oval(-11,-11,5,6,'#eba133');
+            }
+        }
+        g.translate(10,-17+Math.sin(w.phase*2));
+        path('M-9 -9 L-13 -10 -10 -4 -15 1 -11 2 -13 8 -7 7 -7 12 -2 10 2 14 6 9 10 10 10 5 13 2 10 -3 12 -7 6 -8 3 -13 -1 -10 -5 -13Z',grad(-12,14,'#d0591e','#8d301d','#54202a'),'#572328',1.3);
+        oval(-5,-6,4,4,'#efa33b'); oval(-5,-6,2.5,2.6,'#813020');
+        oval(3,-1,8,8,'#ffb539');
+        path('M-6 -5 L-3 -10 6 -8 10 -4 4 -5 3 -2 0 -5Z','#a33b1a');
+        oval(8,3,6,4,'#ffe2a0');
+        oval(11,1,2.6,1.8,'#40212a');
+        oval(3,-1,1.4,2.1,'#2f1c20');
+        line('#682221',1.5,0,-4,5,-2.5);
+        g.restore();
+    }
+
+    // The pose is driven by distance on foot, then by vertical speed in flight.
+    function explorer() {
+        const p=player, x=X(p.x+12), feet=p.y+p.h;
+        const run=Math.min(1,Math.abs(p.vx)/MOVE);
+        const swing=p.grounded?Math.sin(p.step)*run:0.95;
+        const lift=p.grounded?Math.abs(Math.cos(p.step))*run*2:0;
+        for(let row=Math.floor((feet-0.01)/TILE);row<=12;row++) {
+            if (!tileAt(Math.floor((p.x+12)/TILE),row)) continue;
+            oval(x,row*TILE,Math.max(6,16-(row*TILE-feet)*0.05),3,'#49202566');
+            break;
+        }
+        g.save(); g.translate(x,feet); g.scale(p.face,1);
+        if(timers.shield) {
+            const r=28+Math.sin(clock*6)+p.shieldPulse*3;
+            oval(0,-22,r,r,'#29bde863');
+            g.strokeStyle='#037891'; g.lineWidth=4; g.stroke();
+            g.strokeStyle=p.shieldPulse>0.5?'#fff':'#86ffff';
+            g.lineWidth=2.5+3*p.shieldPulse; g.stroke();
+            path('M-24 -25 Q-21 -43 -4 -45 Q-18 -39 -24 -25Z','white');
+        }
+        if(timers.spear) {
+            g.save(); g.translate(-21,-43+Math.sin(clock*5)*2);
+            glow(0,0,23,'#ff6527'); emblem('spear',0.54); g.restore();
+        }
+        if(p.invuln>0) g.globalAlpha=0.68+Math.cos(p.invuln*23)*0.25;
+        g.scale(1+0.1*p.impact,1-0.14*p.impact);
+        const edge='#422230', skin='#aa542e';
+        function leg(side) {
+            const dx=swing*side*9;
+            const y=-3-(p.grounded?Math.max(0,side*Math.cos(p.step))*run*5:side===1?5:1);
+            const knee=dx*0.6+3;
+            line(edge,7,side*3,-14,knee,-9,dx,y);
+            line(side===1?skin:'#673128',5,side*3,-14,knee,-9,dx,y);
+            line(side===1?'#867442':'#4f4a32',7,side*3,-14,knee,-10);
+            line('#ffe2a4',5,dx,y-2,dx,y);
+            box(dx-3.5,y-1.5,10,5,edge,2);
+            box(dx-2.8,y-1.8,8,3,'#87432a',1);
+        }
+        leg(-1); leg(1);
+        g.translate(0,-lift+(p.grounded?0.55*Math.sin(clock*3):0));
+        g.rotate(p.face*p.vx*0.00024);
+        function arm(side) {
+            const dx=-swing*side*10, y=p.grounded?-15-Math.max(0,dx)*0.6:side===1?-18:-32;
+            line(edge,6,side*-4,-22,dx,-17,dx+3,y);
+            line(skin,4,side*-4,-22,dx,-17,dx+3,y);
+            oval(dx+3,y,3,3,'#d47742');
+            line('#ffe1a4',6,side*-4,-22,dx*0.62,-19);
+        }
+        arm(-1);
+        box(-12,-26,11,15,edge,3); box(-11,-25,9,13,'#955135',3);
+        box(-12,-24,9,5,'#dc8640',2); box(-10,-21,3,4,'#ffc858',1);
+        path('M-6 -25 H6 L8 -12 H-7Z',grad(-25,-12,'#ffefbc','#d0984d'),edge,1.5);
+        box(-7,-15,15,3,'#643429',1); box(2,-15,4,3,'#fbc64b');
+        line('#603626',1.7,-3,-24,5,-17,7,-23);
+        box(2,-21,8,6,'#352638',1.5); oval(6,-18,2,2,'#97d7d7');
+        arm(1);
+        g.save(); g.translate(-3,-25); g.rotate(Math.sin(clock*12)*0.12-run*0.39);
+        path('M0 0 Q-8 -2 -18 3 L-13 4 -16 8 Q-6 3 0 4Z','#ee3f26','#8b2220'); g.restore();
+        box(-8,-26,16,5,'#fc4a29',2);
+        oval(0,-32,11.5,10,edge);
+        for(let i=-2;i<=1;i++) oval(-8,-31+i*2,4.5,4,'#311e26');
+        oval(3,-31,9,7.8,grad(-39,-23,'#8e422c','#d87843','#a74e2e'));
+        oval(-6,-30,3,3,'#de8753'); oval(-6,-30,1.4,1.5,'#903828');
+        oval(11,-30,2.2,1.6,'#df824a');
+        oval(6,-32,2.7,3.2,'#fff0ce'); oval(7,-32,1.8,2.7,'#211529');
+        oval(7.5,-33,0.65,0.8,'white');
+        line(edge,1.5,3,-36,8,-35);
+        line('#5d241d',1.2,6,-27,8,-26.5,10,-27.5);
+        path('M-12 -38 Q-10 -50 0 -49 Q10 -49 12 -38Z',grad(-49,-37,'#fff5bf','#e7ae51','#a66327'),edge,1.5);
+        path('M-11 -42 Q-1 -44 11 -42 L12 -38 H-12Z','#7a3929');
+        oval(0,-38,16,3.5,'#462329'); oval(0,-39,16,2.5,'#ffc460');
+        line('#fff0a0',1.5,0,-41,10,-40,14,-39);
+        oval(-2,-49,2,1.3,'#89512e');
+        g.restore();
+    }
+
+    function particles() {
+        for(const d of bursts) {
+            g.globalAlpha=clamp(d.life*6,0,1);
+            box(X(d.x),d.y,3,3,d.color,1);
+        }
+        for(const e of effects) {
+            if(e.text) {
+                g.globalAlpha=clamp((0.65-e.age)*5,0,1);
+                label(e.text,X(e.x),e.y-41*e.age,13,e.color,'#532337');
+            } else {
+                g.globalAlpha=clamp(1-e.age/0.16,0,1);
+                line('#ff781b',9,X(e.x),e.y,X(e.end),e.bottom);
+                line('#fffdd0',4,X(e.x),e.y,X(e.end),e.bottom);
+            }
+        }
+        g.globalAlpha=1;
+    }
+    function hud() {
+        const ink='#172039df';
+        box(10,10,75,26,ink,13);
+        for(let i=0;i<3;i++) {
+            g.save(); g.translate(26+i*21,23);
+            path('M0 8 C-16 -3 -6 -12 0 -5 C6 -12 16 -3 0 8Z',i<lives?'#ff4a49':'#465371',i<lives?'#ffdd9e':'#8992a0',1.4);
+            if(i<lives) oval(-4,-3,2,1,'#fff5d8',-0.7);
+            g.restore();
+        }
+        const x=W-130;
+        box(x,10,120,26,ink,13);
+        line('#7690a0',3,x+11,23,x+101,23);
+        line('#ffd75b',3,x+11,23,x+11+90*player.x/FLAG_X,23);
+        for (const col of camps) oval(x+11+90*col*TILE/FLAG_X,23,3.5,3.5,checkpoint>=col?'#ffdf69':'#dae4ef');
+        line('#fff',2,x+101,17,x+101,29);
+        line('#ff6251',3,x+103,18,x+109,20,x+103,22);
+        let left=94;
+        for(const [kind,t] of Object.entries(timers)) {
+            if(t<=0) continue;
+            const power=powers[kind];
+            const compact=W<500;
+            box(left,10,compact?52:110,26,ink,13);
+            g.save(); g.translate(left+13,23); emblem(kind,0.61); g.restore();
+            if(!compact) label(power.label,left+53,20,11,'#fff');
+            label(Math.ceil(t)+'s',left+(compact?36:94),20,12,power.color);
+            const bar=compact?16:70;
+            box(left+28,28,bar,3,'#61708c',1.5);
+            box(left+28,28,bar*t/power.time,3,power.color,1.5);
+            left+=compact?57:115;
+        }
+        if (!started) {
+            box(W/2-136,H-44,272,30,ink,15);
+            label('Run right  ›  Hold jump to clear rivers',W/2,H-30,13,'#fff9d5');
+        }
+    }
     function render() {
-        var p = Arcade.palette();
-        var ctx = view.ctx;
-
-        var sky = ctx.createLinearGradient(0, 0, 0, view.h);
-        sky.addColorStop(0, '#2E7CD6');
-        sky.addColorStop(1, '#9FD4FF');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, view.w, view.h);
-
-        // clouds + hills (parallax)
-        ctx.fillStyle = 'rgba(255,255,255,0.85)';
-        for (var c = 0; c < 6; c++) {
-            var cx = ((c * 397 + 80 - camX * 0.3) % (view.w + 200) + view.w + 200) % (view.w + 200) - 100;
-            var cy = 30 + (c * 53) % 70;
-            ctx.beginPath();
-            ctx.arc(cx, cy, 16, 0, Math.PI * 2);
-            ctx.arc(cx + 16, cy + 3, 12, 0, Math.PI * 2);
-            ctx.arc(cx - 16, cy + 4, 11, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        /* dry savannah ridge (slow parallax) */
-        ctx.fillStyle = '#ffdf93';
-        ctx.beginPath(); ctx.arc(view.w * 0.78, 83, 39, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#b79063';
-        for (var h = 0; h < 4; h++) {
-            var hx = ((h * 521 - camX * 0.5) % (view.w + 300) + view.w + 300) % (view.w + 300) - 150;
-            ctx.beginPath();
-            ctx.arc(hx, view.h + 40, 130, Math.PI, 0);
-            ctx.fill();
-        }
-        ctx.fillStyle = '#9a6938';
-        for (var x = 0; x < view.w; x += 6) {
-            var ridge = 115 + 22 * Math.sin((x + camX * 0.5) / 90);
-            ctx.fillRect(x, view.h - ridge, 6, ridge);
-        }
-        /* acacia trees (mid parallax); baboons perch on the second tree */
-        for (var ti = 0; ti < 5; ti++) {
-            var tx = ((ti * 433 + 140 - camX * 0.62) % (view.w + 320) + view.w + 320) % (view.w + 320) - 160;
-            var ty = view.h - 86 - (ti % 3) * 6;
-            var ts = 0.8 + (ti % 3) * 0.25;
-            ctx.fillStyle = '#5C451F';
-            ctx.fillRect(tx - 3 * ts, ty - 42 * ts, 6 * ts, 42 * ts);
-            ctx.fillRect(tx - 16 * ts, ty - 40 * ts, 30 * ts, 4 * ts);
-            ctx.fillStyle = '#4E7A32';
-            ctx.beginPath();
-            ctx.ellipse(tx, ty - 48 * ts, 48 * ts, 11 * ts, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#3C6126';
-            ctx.beginPath();
-            ctx.ellipse(tx + 10 * ts, ty - 51 * ts, 26 * ts, 7 * ts, 0, 0, Math.PI * 2);
-            ctx.fill();
-            if (ti % 5 === 1) {
-                /* two baboons on the canopy */
-                ctx.fillStyle = '#2B2B33';
-                ctx.beginPath();
-                ctx.arc(tx - 16 * ts, ty - 56 * ts, 5 * ts, 0, Math.PI * 2);
-                ctx.arc(tx + 14 * ts, ty - 55 * ts, 4 * ts, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-        /* the vulture rides a thermal across the sky every so often */
-        if (vulture.on) {
-            var vx = vulture.x, vy = 54 + Math.sin(Date.now() / 500) * 8;
-            var flap = Math.sin(Date.now() / 160) * 6;
-            ctx.fillStyle = '#23232E';
-            ctx.beginPath();
-            ctx.ellipse(vx, vy, 12, 5, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.moveTo(vx - 4, vy);
-            ctx.lineTo(vx - 26, vy - 8 - flap);
-            ctx.lineTo(vx - 6, vy + 2);
-            ctx.closePath();
-            ctx.moveTo(vx + 4, vy);
-            ctx.lineTo(vx + 26, vy - 8 - flap);
-            ctx.lineTo(vx + 6, vy + 2);
-            ctx.closePath();
-            ctx.fill();
-        }
-
-        function X(x) { return x - camX; }
-
-        // the world layer rides the vertical camera; screen-space chrome
-        // (lives, progress bar) is drawn after the restore below
-        ctx.save();
-        ctx.translate(0, -camY);
-
-        // tiles
-        var x0 = Math.max(0, Math.floor(camX / TILE) - 1);
-        var x1 = Math.min(COLS - 1, Math.ceil((camX + view.w) / TILE) + 1);
-        for (var ty = 0; ty < ROWS; ty++) {
-            for (var tx = x0; tx <= x1; tx++) {
-                var t = solids[ty][tx];
-                if (t === ' ' || t === 'C' || t === 'E') continue;
-                var dx = X(tx * TILE), dy = ty * TILE;
-                if (t === '#' || t === 'S') {
-                    ctx.fillStyle = '#A06A2E';
-                    ctx.fillRect(dx, dy, TILE, TILE);
-                    ctx.fillStyle = '#C9A83A';
-                    ctx.fillRect(dx, dy, TILE, 8);
-                    ctx.fillStyle = 'rgba(0,0,0,0.2)';
-                    ctx.fillRect(dx, dy + TILE - 4, TILE, 4);
-                } else if (t === 'B') {
-                    ctx.fillStyle = '#C1442E';
-                    ctx.fillRect(dx, dy, TILE, TILE);
-                    ctx.fillStyle = 'rgba(0,0,0,0.3)';
-                    ctx.fillRect(dx, dy + TILE / 2 - 1, TILE, 2);
-                    ctx.fillRect(dx + TILE / 2 - 1, dy, 2, TILE);
-                    ctx.strokeStyle = '#7A2A1C';
-                    ctx.lineWidth = 2;
-                    ctx.strokeRect(dx + 1, dy + 1, TILE - 2, TILE - 2);
-                } else if (t === '?') {
-                    var glow = 0.75 + 0.25 * Math.sin(Date.now() / 280 + tx);
-                    ctx.fillStyle = 'rgba(255,213,51,' + glow.toFixed(2) + ')';
-                    ctx.fillRect(dx, dy, TILE, TILE);
-                    ctx.fillStyle = '#7A5B00';
-                    ctx.font = 'bold 18px ui-monospace, monospace';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('?', dx + TILE / 2, dy + 23);
-                    ctx.textAlign = 'left';
-                } else if (t === 'U') {
-                    ctx.fillStyle = '#8A6B3A';
-                    ctx.fillRect(dx, dy, TILE, TILE);
-                    ctx.strokeStyle = '#5C451F';
-                    ctx.lineWidth = 2;
-                    ctx.strokeRect(dx + 1, dy + 1, TILE - 2, TILE - 2);
-                } else if (t === 'F') {
-                    ctx.fillStyle = '#2E7D32';
-                    ctx.fillRect(dx + TILE / 2 - 3, dy, 6, TILE);
-                    if (ty === 4) {
-                        ctx.fillStyle = p.neon.yellow;
-                        ctx.beginPath();
-                        ctx.arc(dx + TILE / 2, dy - 2, 7, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                }
-            }
-        }
-
-        // flag cloth
-        ctx.fillStyle = p.red;
-        var fy = 4 * TILE + 8;
-        ctx.beginPath();
-        ctx.moveTo(X(90 * TILE + TILE / 2 + 3), fy);
-        ctx.lineTo(X(90 * TILE + TILE / 2 + 30), fy + 8 + Math.sin(Date.now() / 200) * 2);
-        ctx.lineTo(X(90 * TILE + TILE / 2 + 3), fy + 16);
-        ctx.closePath();
-        ctx.fill();
-
-        // coins
-        for (var ci = 0; ci < coins.length; ci++) {
-            var cn = coins[ci];
-            if (cn.taken) continue;
-            var sq = Math.abs(Math.sin(cn.ph));
-            ctx.fillStyle = p.neon.yellow;
-            ctx.beginPath();
-            ctx.ellipse(X(cn.x), cn.y, 4 + 6 * sq, 9, 0, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        // coin pops
-        ctx.fillStyle = p.neon.yellow;
-        ctx.font = 'bold 13px ui-monospace, monospace';
-        for (var pi = 0; pi < pops.length; pi++) {
-            ctx.globalAlpha = Math.max(0, 1 - pops[pi].t * 2);
-            ctx.fillText('+50', X(pops[pi].x) - 12, pops[pi].y);
-        }
-        ctx.globalAlpha = 1;
-
-        // lions (patrolling, edge-aware like the old crawlers)
-        for (var wi = 0; wi < walkers.length; wi++) {
-            var w = walkers[wi];
-            var wx = X(w.x);
-            if (wx < -40 || wx > view.w + 40) continue;
-            if (!w.alive) {
-                if (w.squash > 0.6) continue;
-                ctx.fillStyle = '#8A5A1E';
-                ctx.fillRect(wx, w.y + w.h - 6, w.w, 6);
-                continue;
-            }
-            var wob = Math.sin(Date.now() / 130 + w.x / 20) * 2;
-            var ex = w.vx < 0 ? -1 : 1;
-            /* tail */
-            ctx.strokeStyle = '#8A5A1E';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(wx + w.w / 2 - ex * 11, w.y + 8);
-            ctx.quadraticCurveTo(wx + w.w / 2 - ex * 20, w.y + 2 + wob, wx + w.w / 2 - ex * 18, w.y - 6 + wob);
-            ctx.stroke();
-            /* tawny body */
-            ctx.fillStyle = '#D9A441';
-            ctx.beginPath();
-            ctx.ellipse(wx + w.w / 2, w.y + w.h / 2 + wob * 0.3, w.w / 2, w.h / 2, 0, 0, Math.PI * 2);
-            ctx.fill();
-            /* dark mane at the front */
-            ctx.fillStyle = '#8A5A1E';
-            ctx.beginPath();
-            ctx.arc(wx + w.w / 2 + ex * 8, w.y + w.h / 2 - 2 + wob * 0.3, 8, 0, Math.PI * 2);
-            ctx.fill();
-            /* muzzle + eyes face travel direction */
-            ctx.fillStyle = '#E8BE6A';
-            ctx.beginPath();
-            ctx.arc(wx + w.w / 2 + ex * 12, w.y + w.h / 2 + 1 + wob * 0.3, 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#000';
-            ctx.fillRect(wx + w.w / 2 + ex * 11 - 3, w.y + 2, 2.5, 2.5);
-            ctx.fillRect(wx + w.w / 2 + ex * 11 + 1, w.y + 2, 2.5, 2.5);
-        }
-
-        // the explorer: safari hat, light shirt, beige shorts, brown boots
-        var blink = player.invuln > 0 && Math.floor(player.invuln * 8) % 2 === 0;
-        if (!blink && !over) {
-            var rx = X(player.x), ry = player.y;
-            var run = player.grounded && player.vx !== 0 ? Math.sin(Date.now() / 90) * 3 : 0;
-            // legs + brown boots
-            ctx.strokeStyle = '#8A5A33';
-            ctx.lineWidth = 5;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(rx + 11, ry + 16);
-            ctx.lineTo(rx + 11 + (player.vx !== 0 ? player.face * 4 : 0), ry + player.h - 3);
-            ctx.moveTo(rx + 11, ry + 16);
-            ctx.lineTo(rx + 11 - (player.vx !== 0 ? player.face * 4 : 0), ry + player.h - 3);
-            ctx.stroke();
-            ctx.fillStyle = '#4A2E17';
-            ctx.fillRect(rx + 11 + (player.vx !== 0 ? player.face * 4 : 0) - 4, ry + player.h - 4, 9, 4);
-            ctx.fillRect(rx + 11 - (player.vx !== 0 ? player.face * 4 : 0) - 4, ry + player.h - 4, 9, 4);
-            // beige shorts
-            ctx.fillStyle = '#C9B895';
-            ctx.fillRect(rx + 4, ry + 13, 14, 7);
-            // light shirt
-            ctx.fillStyle = '#EDE6D0';
-            ctx.fillRect(rx + 4, ry + 5, 14, 9);
-            // head
-            ctx.fillStyle = '#F2C19B';
-            ctx.beginPath();
-            ctx.arc(rx + 11, ry + 1 + run * 0.3, 6.5, 0, Math.PI * 2);
-            ctx.fill();
-            // safari hat: wide brim + dome
-            ctx.fillStyle = '#D9C184';
-            ctx.fillRect(rx + 1, ry - 6 + run * 0.3, 20, 3);
-            ctx.fillStyle = '#C9A95E';
-            ctx.fillRect(rx + 5, ry - 12 + run * 0.3, 12, 7);
-            ctx.fillStyle = '#8A6B3A';
-            ctx.fillRect(rx + 5, ry - 7 + run * 0.3, 12, 2);
-        }
-
-        ctx.restore();
-
-        Arcade.art.hearts(ctx, lives, 12, 12, '#ffdf77');
-        if (!started) Arcade.art.prompt(view, Arcade.env.touch ? 'RUN TO THE FLAG' : 'ARROWS + SPACE', 0.35);
-
-        // progress to flag
-        ctx.fillStyle = 'rgba(0,0,0,0.35)';
-        ctx.fillRect(view.w - 86, 12, 76, 6);
-        ctx.fillStyle = p.accent;
-        var prog = Math.max(0, Math.min(1, player.x / FLAG_X));
-        ctx.fillRect(view.w - 86, 12, 76 * prog, 6);
+        g.save(); g.lineCap='round'; g.lineJoin='round';
+        backdrop();
+        g.save(); g.translate(0,-camY);
+        terrain(); treasures();
+        for(const w of walkers) if(w.alive && X(w.x)>-60 && X(w.x)<W+32) lion(w);
+        explorer(); particles();
+        g.restore(); hud(); g.restore();
     }
-
-    var loop = Arcade.loop({ update: update, render: render });
-
+    const loop=Arcade.loop({update,render});
     Arcade.init({
-        guide: Arcade.env.touch ? 'Hold jump to clear pits. Land on lions to bounce.' : 'Arrows to run · Hold Space for longer jumps',
-        slug: 'safari-hop',
-        title: 'Safari Hop',
-        accent: 'red',
-        onPause: function () { keys = {}; jumpsDown = false; buffer = 0; loop.pause(); },
-        onResume: function () { loop.resume(); }
+        guide:Arcade.env.touch?'Hold jump for height · Bounce on lions':'← → or A D to run · Hold Space to jump · Bounce on lions',
+        slug:'safari-hop',title:'Safari Hop',accent:'red',
+        onPause(){clearInput();loop.pause();},onResume(){loop.resume();}
     });
 
     /* carry over best scores from the old super-hop slug */

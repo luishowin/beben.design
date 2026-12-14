@@ -461,6 +461,13 @@ html.arc-crt::after {
     clip-path: polygon(0 40%, 16% 40%, 16% 20%, 32% 20%, 32% 0, 48% 0, 48% 20%, 32% 20%, 32% 40%, 100% 40%, 100% 60%, 32% 60%, 32% 80%, 48% 80%, 48% 100%, 32% 100%, 32% 80%, 16% 80%, 16% 60%, 0 60%);
 }
 .arc-mark { height: 40px; width: 40px; object-fit: contain; }
+/* Keep the full-resolution art and the layout slots on cards and in games. */
+img:is(
+    [src$="/brick-bash.webp"], [src$="/pixel-dash.webp"],
+    [src$="/paddle-duel.webp"], [src$="/star-swarm.webp"],
+    [src$="/void-dodger.webp"], [src$="/hop-across.webp"],
+    [src$="/wave-rider.webp"], [src$="/checkers.webp"]
+) { scale: 0.9; }
 .arc-playing .arc-score-slot { color: var(--ink); text-shadow: 0 0 18px var(--accent-glow); }
 .arc-bar .arc-btn { min-height: 44px; min-width: 44px; border-radius: 8px; }
 .arc-bar .arc-btn::before { width: 16px; height: 16px; }

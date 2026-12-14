@@ -29,12 +29,6 @@
     /* White vs CPU. Legal moves are filtered against the resulting position. */
 
     var N = 8;
-    /* Hand-drawn canvas vector pieces. The old font glyphs (U+265A-265F via
-       fillText/strokeText) rendered inconsistently across devices: on mobile
-       the rim overwhelmed pale fills so black back-rank pieces read as white
-       outlines, and fallback fonts dropped fills entirely (white pawns drew
-       black). Each piece below is an explicit path with a solid fill + thin
-       rim, so both sides read correctly at any size. */
     var VAL = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100 };
 
     var canvas = document.getElementById('game');
@@ -351,168 +345,102 @@
         } else { sel = null; moves = []; }
     });
 
-    /* Piece paths in a 100x100 box (x,y in [-50,50]). Each tracer draws the
-       silhouette with the current fill/stroke; small details (knight eye,
-       bishop slit) are cut in the rim colour. */
-    function tracePawn(ctx) {
-        ctx.beginPath();
-        ctx.arc(0, -24, 14, 0, Math.PI * 2);
-        ctx.moveTo(-9, -12);
-        ctx.lineTo(9, -12);
-        ctx.lineTo(15, 16);
-        ctx.lineTo(-15, 16);
-        ctx.closePath();
-        ctx.moveTo(-20, 22);
-        ctx.lineTo(20, 22);
-        ctx.lineTo(24, 36);
-        ctx.lineTo(-24, 36);
-        ctx.closePath();
-    }
-    function traceRook(ctx) {
-        ctx.beginPath();
-        ctx.moveTo(-24, -20);
-        ctx.lineTo(-24, -38);
-        ctx.lineTo(-14, -38);
-        ctx.lineTo(-14, -29);
-        ctx.lineTo(-7, -29);
-        ctx.lineTo(-7, -38);
-        ctx.lineTo(7, -38);
-        ctx.lineTo(7, -29);
-        ctx.lineTo(14, -29);
-        ctx.lineTo(14, -38);
-        ctx.lineTo(24, -38);
-        ctx.lineTo(24, -20);
-        ctx.closePath();
-        ctx.moveTo(-22, -20);
-        ctx.lineTo(22, -20);
-        ctx.lineTo(15, 20);
-        ctx.lineTo(-15, 20);
-        ctx.closePath();
-        ctx.moveTo(-24, 20);
-        ctx.lineTo(24, 20);
-        ctx.lineTo(26, 36);
-        ctx.lineTo(-26, 36);
-        ctx.closePath();
-    }
-    function traceKnight(ctx) {
-        ctx.beginPath();
-        ctx.moveTo(-27, -4);
-        ctx.lineTo(-21, -24);
-        ctx.lineTo(-15, -39);
-        ctx.lineTo(-9, -29);
-        ctx.lineTo(-2, -31);
-        ctx.lineTo(3, -20);
-        ctx.lineTo(13, -7);
-        ctx.lineTo(17, 10);
-        ctx.lineTo(14, 24);
-        ctx.lineTo(-7, 24);
-        ctx.lineTo(-9, 10);
-        ctx.lineTo(-17, 5);
-        ctx.closePath();
-        ctx.moveTo(-23, 24);
-        ctx.lineTo(23, 24);
-        ctx.lineTo(26, 38);
-        ctx.lineTo(-26, 38);
-        ctx.closePath();
-    }
-    function traceBishop(ctx) {
-        ctx.beginPath();
-        ctx.arc(0, -37, 5, 0, Math.PI * 2);
-        ctx.moveTo(-13, -30);
-        ctx.lineTo(13, -30);
-        ctx.lineTo(8, -6);
-        ctx.lineTo(-8, -6);
-        ctx.closePath();
-        ctx.moveTo(-8, -6);
-        ctx.lineTo(8, -6);
-        ctx.lineTo(16, 20);
-        ctx.lineTo(-16, 20);
-        ctx.closePath();
-        ctx.moveTo(-24, 20);
-        ctx.lineTo(24, 20);
-        ctx.lineTo(26, 36);
-        ctx.lineTo(-26, 36);
-        ctx.closePath();
-    }
-    function traceQueen(ctx) {
-        var xs = [-28, -14, 0, 14, 28], i;
-        ctx.beginPath();
-        for (i = 0; i < xs.length; i++) {
-            ctx.moveTo(xs[i] + 5.5, -32);
-            ctx.arc(xs[i], -32, 5.5, 0, Math.PI * 2);
-        }
-        ctx.moveTo(-31, -26);
-        ctx.lineTo(31, -26);
-        ctx.lineTo(26, -8);
-        ctx.lineTo(-26, -8);
-        ctx.closePath();
-        ctx.moveTo(-22, -8);
-        ctx.lineTo(22, -8);
-        ctx.lineTo(15, 22);
-        ctx.lineTo(-15, 22);
-        ctx.closePath();
-        ctx.moveTo(-26, 22);
-        ctx.lineTo(26, 22);
-        ctx.lineTo(28, 38);
-        ctx.lineTo(-28, 38);
-        ctx.closePath();
-    }
-    function traceKing(ctx) {
-        ctx.beginPath();
-        ctx.rect(-4, -46, 8, 18);
-        ctx.rect(-11, -41, 22, 8);
-        ctx.moveTo(-27, -28);
-        ctx.lineTo(27, -28);
-        ctx.lineTo(20, -6);
-        ctx.lineTo(-20, -6);
-        ctx.closePath();
-        ctx.moveTo(-20, -6);
-        ctx.lineTo(20, -6);
-        ctx.lineTo(15, 22);
-        ctx.lineTo(-15, 22);
-        ctx.closePath();
-        ctx.moveTo(-26, 22);
-        ctx.lineTo(26, 22);
-        ctx.lineTo(28, 38);
-        ctx.lineTo(-28, 38);
-        ctx.closePath();
-    }
-    var TRACER = { P: tracePawn, R: traceRook, N: traceKnight, B: traceBishop, Q: traceQueen, K: traceKing };
-
-    function drawPiece(ctx, t, c, cx, cy, size) {
+    // Turned ivory and ebony pieces. Keep the silhouette and the engraved
+    // details independent so the dark side reads on either colour of square.
+    const contours = new Map();
+    function drawPiece(ctx, type, side, cx, cy, size) {
+        const light = side === 'w';
+        const edge = light ? '#312b36' : '#090f1c';
+        const glint = light ? '#fffefa' : '#c6d5ec';
+        const groove = light ? '#6e5742' : '#8199bb';
+        const stone = light ? ['#c09266','#fff6d7','#fffef4','#fbedc9','#c09a70','#fff1c7']
+                            : ['#11192e','#465775','#242f49','#111729','#060a16','#354762'];
         ctx.save();
         ctx.translate(cx, cy);
         ctx.scale(size / 100, size / 100);
-        ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
-        if (c === 'w') {
-            ctx.fillStyle = '#F2F4FA';
-            ctx.strokeStyle = 'rgba(8,10,17,0.85)';
-        } else {
-            /* mid slate: lighter than the dark squares, darker than the
-               light squares, so the body reads solid on both */
-            ctx.fillStyle = '#0d1326';
-            ctx.strokeStyle = '#C7D2EA';
+        ctx.lineJoin = 'round';
+        function marble(w) {
+            const fill = ctx.createLinearGradient(-w,0,w,0);
+            [0,0.17,0.31,0.58,0.86,1].forEach((stop,i)=>fill.addColorStop(stop,stone[i]));
+            return fill;
         }
-        ctx.lineWidth = 2.5;
-        TRACER[t](ctx);
-        ctx.fill();
-        ctx.stroke();
-        /* cut details in the rim colour so they read on both fills */
-        ctx.fillStyle = ctx.strokeStyle;
-        if (t === 'N') {
-            ctx.beginPath();
-            ctx.arc(-11, -14, 3, 0, Math.PI * 2);
-            ctx.fill();
-        } else if (t === 'B') {
-            ctx.fillRect(-1.5, -27, 3, 14);
-        } else if (t === 'Q') {
-            for (var qi = -12; qi <= 12; qi += 12) {
-                ctx.beginPath();
-                ctx.arc(qi, -17, 2.6, 0, Math.PI * 2);
-                ctx.fill();
+        function shape(d, fill, stroke=edge, width=2.5) {
+            if (!contours.has(d)) contours.set(d, new Path2D(d));
+            const path = contours.get(d);
+            if (!light && fill && stroke === edge) {
+                ctx.strokeStyle = '#c8d8ee';
+                ctx.lineWidth = width + 2.7;
+                ctx.stroke(path);
+            }
+            if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
+            if (stroke) { ctx.lineWidth = width; ctx.strokeStyle = stroke; ctx.stroke(path); }
+        }
+        function engrave(d, color=groove, width=2) { shape(d, null, color, width); }
+        function bead(x,y,r) {
+            const fill = ctx.createRadialGradient(x-r*0.38,y-r*0.5,r*0.02,x,y,r);
+            fill.addColorStop(0,glint);
+            fill.addColorStop(0.38,stone[2]);
+            fill.addColorStop(0.82,stone[4]);
+            fill.addColorStop(1,stone[5]);
+            ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+            if (!light) { ctx.lineWidth=4.8; ctx.strokeStyle='#c8d8ee'; ctx.stroke(); }
+            ctx.fillStyle=fill; ctx.fill();
+            ctx.lineWidth=2.2; ctx.strokeStyle=edge; ctx.stroke();
+        }
+        function band(y, half) {
+            ctx.save(); ctx.translate(0,y); ctx.scale(half/20,1);
+            shape('M-17 -3 Q0 -5 17 -3 Q23 0 18 4 Q0 2 -18 4 Q-23 0 -17 -3Z',marble(20),edge,2);
+            engrave('M-15 -1 Q-9 -2 0 -2',glint,1.5);
+            ctx.restore();
+        }
+        const scale=type==='P'?0.77:type==='B'?0.91:1;
+        ctx.beginPath(); ctx.ellipse(1,36,34*scale,6,0,0,Math.PI*2);
+        ctx.fillStyle='#03071766'; ctx.fill();
+        if (type==='P') {
+            shape('M-8 -2 Q-6 11 -18 24 H18 Q6 11 8 -2Z',marble(14));
+            band(-1,14);
+            bead(0,-15,14.5);
+        } else if (type==='R') {
+            shape('M-23 -14 L-17 -7 Q-16 10 -22 23 H22 Q16 10 17 -7 L23 -14Z',marble(21));
+            shape('M-27 -34 H-16 V-24 H-6 V-34 H6 V-24 H16 V-34 H27 V-17 L22 -11 H-22 L-27 -17Z',marble(27));
+            engrave('M-23 -17 H23 M-16 -7 H16');
+            engrave('M-12 -3 Q-12 12 -15 16',glint,2.4);
+        } else if (type==='N') {
+            // The jaw and the negative space beneath it separate muzzle and chest.
+            shape('M-21 24 C-20 11 -5 10 -5 -5 L-12 -1 -23 8 Q-28 9 -32 1 L-31 -5 -20 -20 -18 -29 -12 -31 -14 -42 -3 -34 C18 -34 29 -14 28 22 L21 25Z',marble(32));
+            shape('M-2 -32 Q22 -29 24 17 C17 5 22 -18 -2 -32Z',light?'#b38a66':'#070f20',null);
+            engrave('M6 -27 Q19 -19 20 -5 M14 -23 L10 -21 M20 -14 L16 -12 M23 -5 L19 -3 M24 5 L21 6',groove,2.2);
+            engrave('M-14 -20 L-10 -22 M-27 -1 L-26 -3 M-25 4 L-20 0',light?edge:'#e4f4ff',3);
+            engrave('M-7 -8 Q5 -16 4 -6 Q3 4 -8 12',groove,2.6);
+            engrave('M-16 -25 L-7 -29 M-16 19 Q-8 15 -4 9',glint,2);
+        } else {
+            shape('M-13 -5 C-10 8 -17 16 -23 23 H23 C17 16 10 8 13 -5Z',marble(19));
+            engrave('M-8 3 Q-9 13 -14 17',glint);
+            if (type==='B') {
+                bead(0,-37,5);
+                shape('M-12 -4 C-25 -14 -13 -26 0 -35 C14 -25 24 -13 12 -4Z',marble(17));
+                engrave('M10 -25 L-1 -13',light?edge:'#e8f1ff',4.6);
+                engrave('M-12 -14 Q-12 -20 -5 -25',glint,2.4);
+                band(-3,18);
+            } else if (type==='Q') {
+                shape('M-21 -4 L-32 -30 -18 -16 -16 -36 -7 -17 0 -41 7 -17 16 -36 18 -16 32 -30 21 -4Z',marble(31));
+                for (let i=-2;i<=2;i++) bead(i*16,-40+Math.abs(i)*5.5,4.1);
+                engrave('M-19 -9 Q0 -14 19 -9',groove,2.2);
+                band(-3,23);
+            } else {
+                shape('M-4 -26 V-33 H-12 V-40 H-4 V-47 H4 V-40 H12 V-33 H4 V-26Z',marble(12));
+                shape('M-20 -3 C-37 -18 -25 -34 -8 -26 L0 -22 Q4 -26 10 -27 C26 -32 36 -17 20 -3Z',marble(28));
+                engrave('M0 -21 V-9 M-16 -8 Q-25 -20 -16 -22',groove,2.6);
+                engrave('M-13 -22 Q-7 -21 -6 -11 M9 -22 Q14 -24 17 -21',glint,2.2);
+                band(-3,23);
             }
         }
+        ctx.scale(scale,1);
+        band(22,26);
+        shape('M-23 24 Q0 22 23 24 L30 31 Q33 38 27 38 H-27 Q-33 38 -30 31Z',marble(31));
+        engrave('M-27 32 H27',groove,2);
+        engrave('M-24 29 H-6',glint,1.6);
         ctx.restore();
     }
 
@@ -564,7 +492,7 @@
                     ctx.fillStyle = '#d42848';
                     ctx.fillRect(x * cell, y * cell, cell, cell);
                 }
-                drawPiece(ctx, pc.t, pc.c, (x + 0.5) * cell, (y + 0.52) * cell, cell * 0.87);
+                drawPiece(ctx, pc.t, pc.c, (x + 0.5) * cell, (y + 0.52) * cell, cell * 0.94);
             }
         }
     }

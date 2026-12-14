@@ -15,6 +15,7 @@
     <link rel="icon" href="/games/icons/icon-192.png" type="image/png">
     <link rel="stylesheet" href="../arcade.css">
     <script src="../arcade.js"></script>
+    <script src="../arcade-run.js"></script>
 </head>
 <body>
 
@@ -25,212 +26,311 @@
 (function () {
     'use strict';
 
-    /* VOID DODGER
-       Steer the ship, dodge the asteroids, survive the void. */
-
-    var LIVES = 3;
-
-    var canvas = document.getElementById('game');
-    var view = Arcade.fitCanvas(canvas, { aspect: 0.6, maxW: 420 });
-
-    var ship, roids, started, target, keys, bonusT, t, lives, spawnT, invuln, over, score;
-
+    const canvas=document.getElementById('game');
+    const view=Arcade.fitCanvas(canvas,{aspect:0.6,maxW:420});
+    const g=view.ctx, W=view.w, H=view.h, LIVES=3, MARGIN=29;
+    const run=ArcadeRun(view,'slow');
+    const {clamp,hash,path,line,box,glow,oval,gradient,timers,reduced}=run;
+    let ship, roids, items, lives, score, started, over, invuln, target;
+    let t, clock, scroll, spawnT, powerT, powerIndex, shake, displayed;
+    const shipY=()=>H-90;
+    const controls=run.controls({
+        start:()=>started=true, aim:steer, clear:()=>target=null,
+        canPlay:()=>!over && !loop.isPaused()
+    });
+    function steer(e) {
+        if(!e.isPrimary) return;
+        const r=canvas.getBoundingClientRect();
+        target=clamp((e.clientX-r.left)*W/r.width,MARGIN,W-MARGIN);
+    }
     function reset() {
-        ship = { x: view.w / 2 };
-        target = null; started = false; keys = {}; bonusT = 0;
-        roids = [];
-        t = 0; lives = LIVES; spawnT = 0.6; invuln = 0; over = false; score = 0;
+        run.reset(); controls.cancel();
+        ship={x:W/2,vx:0};
+        t=clock=scroll=invuln=score=shake=displayed=powerIndex=0;
+        lives=LIVES; started=over=false;
+        spawnT=0.6; powerT=5.5;
+        roids=[]; items=[{kind:'shield',x:W/2,y:305}];
+        // A readable opening with a clear line to the first shield.
+        asteroid(75,394,23,28,145,1);
+        asteroid(362,336,17,-12,130,2);
+        asteroid(277,160,25,-28,147,3);
+        asteroid(145,55,15,21,134,4);
         Arcade.ui.setScore('000');
     }
-
-    function shipX() { return ship.x; }
-    function shipY() { return view.h - 60; }
-
+    function asteroid(x,y,r,vx,vy,seed) {
+        const points=new Path2D();
+        for(let i=0;i<12;i++) {
+            const a=Math.PI*i/6, radius=0.8+hash(i+seed)*0.22;
+            const u=Math.cos(a)*radius,v=Math.sin(a)*radius;
+            if(i===0) points.moveTo(u,v); else points.lineTo(u,v);
+        }
+        points.closePath();
+        roids.push({x,y,r,vx,vy,seed,points,angle:hash(seed)*6,spin:hash(seed+8)*2.4-1.2,
+            counted:false,clearance:Infinity});
+    }
     function spawnRoid() {
-        var r = 8 + Math.random() * 14;
-        // anti-camp: ~45% of roids spawn near the ship, and most drift
-        // toward it, so sitting on an edge is no longer safe
-        var sx = shipX();
-        var x;
-        if (roids.length && Math.random() < 0.45) {
-            x = sx + (Math.random() - 0.5) * 150;
-        } else {
-            x = 20 + Math.random() * (view.w - 40);
-        }
-        x = Math.max(20, Math.min(view.w - 20, x));
-        roids.push({
-            x: x,
-            y: -r * 2,
-            r: r,
-            vy: 60 + Math.random() * 60,
-            vx: (sx - x) * (0.25 + Math.random() * 0.5) + (Math.random() - 0.5) * 20,
-            rot: Math.random() * Math.PI * 2,
-            vr: (Math.random() - 0.5) * 3,
-            bumps: Math.floor(4 + Math.random() * 4),
-            counted: false
-        });
+        const r=13+Math.random()*14;
+        // Aim a fraction of the field at the current lane. Never redirect
+        // a rock in response to a dodge once it has entered the field.
+        const x=clamp(Math.random()<0.38?ship.x+Math.random()*160-80:Math.random()*W,r,W-r);
+        if(roids.some(a=>a.y<r+35 && Math.abs(x-a.x)<a.r+r+6)) return;
+        const vy=132+Math.random()*82;
+        const vx=clamp((ship.x-x)*vy/(H+2*r)+Math.random()*96-48,-106,106);
+        asteroid(x,-r-12,r,vx,vy,t*1000);
     }
-
-    function endGame() {
-        over = true;
-        var pts = Math.floor(score);
-        var res = Arcade.scores.submit('void-dodger', pts);
-        loop.pause();
-        Arcade.ui.gameOver({
-            title: 'VOID DODGER',
-            score: pts + ' pts',
-            best: res.best, isNew: res.isNew,
-            onReplay: function () { reset(); loop.resume(); }
-        });
-    }
-
     function hit() {
-        lives--;
-        invuln = 2;
-        Arcade.audio.play('boom');
-        Arcade.haptics.buzz('error');
-        if (lives <= 0) endGame();
+        if(invuln>0 || over || run.block(ship.x,shipY())) return;
+        lives--; invuln=2; shake=0.2;
+        run.burst(ship.x,shipY(),'#ff9755',23);
+        Arcade.audio.play('boom'); Arcade.haptics.buzz('error');
+        if(lives>0) return;
+        over=true; controls.cancel(); loop.pause();
+        const pts=Math.floor(score), res=Arcade.scores.submit('void-dodger',pts);
+        Arcade.ui.gameOver({title:'VOID DODGER',score:pts+' pts',best:res.best,isNew:res.isNew,
+            onReplay(){reset();loop.resume();}});
+    }
+    function update(dt) {
+        if(over) return;
+        clock+=dt;
+        if(!started) return;
+        t+=dt;
+        run.tick(dt);
+        invuln=Math.max(0,invuln-dt);
+        shake=Math.max(0,shake-dt);
+        const desired=target===null?controls.x()*440:clamp((target-ship.x)*23,-730,730);
+        ship.vx+=(desired-ship.vx)*(1-Math.exp(-dt*(target===null?23:36)));
+        const next=ship.x+ship.vx*dt;
+        if(target!==null && ((target-ship.x)*(target-next)<=0 || Math.abs(target-next)<0.15)) {
+            ship.x=target;
+            ship.vx=0;
+        } else {
+            ship.x=clamp(next,MARGIN,W-MARGIN);
+            if(next!==ship.x) ship.vx=0;
+        }
+        const pace=1+Math.min(1.22,t/80);
+        const drift=dt*pace*(timers.slow?0.45:1);
+        scroll+=drift*80;
+        powerT-=dt;
+        if(powerT<=0) {
+            const kind=['double','slow','shield'][powerIndex++%3];
+            items.push({kind,x:clamp(ship.x+Math.random()*270-135,38,W-38),y:-24});
+            powerT=5+Math.random()*2;
+        }
+        for(let i=items.length-1;i>=0;i--) {
+            const p=items[i];
+            p.y+=158*drift;
+            if(p.y>H+35) items.splice(i,1);
+            else if(Math.hypot(p.x-ship.x,p.y-shipY())<32) {
+                items.splice(i,1); run.collect(p.kind,p.x,p.y);
+            }
+        }
+        score+=dt*(timers.double?10:5);
+        spawnT-=drift;
+        if(spawnT<=0) { spawnRoid(); spawnT=Math.max(0.32,0.63-t/175); }
+        for(let i=roids.length-1;i>=0;i--) {
+            const a=roids[i];
+            a.y+=a.vy*drift; a.x+=a.vx*drift;
+            a.angle+=a.spin*drift;
+            if(a.x<a.r || a.x>W-a.r) {
+                a.x=clamp(a.x,a.r,W-a.r);
+                a.vx*=-1;
+            }
+            if(a.y>H+2*a.r) { roids.splice(i,1); continue; }
+            // Measure the closest pass against the central fuselage, leaving
+            // the decorative wing tips forgiving. Pay once the whole rock clears.
+            const dx=a.x-ship.x, dy=Math.abs(a.y-shipY());
+            const gap=Math.hypot(dx,Math.max(0,dy-8))-a.r*0.92-9;
+            if(gap<0) {
+                roids.splice(i,1);
+                run.burst(a.x,a.y,'#ffd19a',8);
+                hit();
+                if(over) return;
+                continue;
+            }
+            a.clearance=Math.min(a.clearance,gap);
+            if(!a.counted && a.y>shipY()+a.r+18) {
+                a.counted=true;
+                if(a.clearance<23) {
+                    const points=timers.double?30:15;
+                    score+=points;
+                    run.pop(ship.x,shipY()-10,'+'+points,'#a0ffe1');
+                    Arcade.audio.play('coin'); Arcade.haptics.buzz('light');
+                }
+            }
+        }
+        if(displayed!==Math.floor(score)) {
+            displayed=Math.floor(score);
+            Arcade.ui.setScore(String(displayed).padStart(3,'0'));
+        }
     }
 
-    function steer(e) {
-        if (!e.isPrimary) return;
-        var r = canvas.getBoundingClientRect();
-        target = Math.max(14, Math.min(view.w - 14, (e.clientX - r.left) / r.width * view.w));
+    // Bake the gas clouds and spherical shading once. Stars, moons and the
+    // ring system move on separate planes, independent of the collision field.
+    const noiseTable=Float32Array.from({length:65536},(_,i)=>hash(i));
+    function noise(x,y) {
+        const ix=Math.floor(x),iy=Math.floor(y);
+        let fx=x-ix,fy=y-iy;
+        fx=fx*fx*(3-2*fx); fy=fy*fy*(3-2*fy);
+        const offset=ix+iy*257;
+        const a=noiseTable[offset&65535],b=noiseTable[(offset+1)&65535];
+        const c=noiseTable[(offset+257)&65535],d=noiseTable[(offset+258)&65535];
+        return (a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy;
     }
-    canvas.addEventListener('pointermove', function (e) {
-        if (started || e.pointerType === 'mouse') { started = true; steer(e); }
+    function texture(w,h,pixel) {
+        const layer=document.createElement('canvas');
+        layer.width=w; layer.height=h;
+        const ctx=layer.getContext('2d'), pixels=ctx.createImageData(w,h);
+        for(let y=0;y<h;y++) for(let x=0;x<w;x++) pixel(pixels.data,4*(x+w*y),x,y);
+        ctx.putImageData(pixels,0,0);
+        return layer;
+    }
+    const sky=texture(W,H+60,(data,i,x,y)=>{
+        const warp=noise(x/114,y/114)*65;
+        let v=0;
+        for(let f=1;f<=32;f*=2) v+=noise((x+warp)*f/92,(y+warp)*f/92)/f;
+        const band=(y+x*0.83-530+warp*2)/145;
+        const mist=Math.exp(-band*band)*Math.pow(v,3)*0.42;
+        const heat=Math.max(0,1-Math.abs(x-70)/328);
+        const dust=noiseTable[i&65535]*4;
+        data[i]=6+dust+12*v+mist*(35+106*heat);
+        data[i+1]=9+dust+9*v+mist*(92-79*heat);
+        data[i+2]=30+dust+23*v+mist*(141-38*heat);
+        data[i+3]=255;
     });
-    canvas.addEventListener('pointerdown', function (e) { started = true; steer(e); });
-    document.addEventListener('keydown', function (e) {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-        e.preventDefault();
-        keys[e.key] = true; started = true; target = null;
-    });
-    document.addEventListener('keyup', function (e) { keys[e.key] = false; });
-
+    function sphere(r,red) {
+        return texture(2*r,2*r,(data,i,x,y)=>{
+            const u=x/r-1,v=y/r-1,z2=1-u*u-v*v;
+            if(z2<=0) return;
+            const z=Math.sqrt(z2), light=Math.max(0,0.68*u-0.74*v+0.17*z);
+            const lat=v+0.17*z+0.01*Math.sin(15*u+v*9)+0.03*noise(u*8,v*16);
+            const bands=0.65+noise(12,lat*24)*0.25+noise(2*u,lat*90)*0.18;
+            const l=light*bands, rim=Math.pow(1-z,3)*(0.3+light);
+            data[i]=10+v*4+l*(red?214:50)+rim*135;
+            data[i+1]=14+l*(red?80:134)+rim*202;
+            data[i+2]=42+l*(red?71:181)+rim*210;
+            data[i+3]=255;
+        });
+    }
+    const giant=sphere(186,false), moon=sphere(68,true);
+    function planet() {
+        g.save(); g.translate(101,174+Math.sin(clock*0.2)*4); g.rotate(-0.32);
+        glow(24,-18,138,'#34baff',0.41);
+        for(let half=0;half<2;half++) {
+            if(half===1) g.drawImage(giant,-86,-86,172,172);
+            for(let i=0;i<40;i++) {
+                if(i>26 && i<31) continue;
+                g.beginPath(); g.ellipse(0,0,102+i*1.28,22+i*0.29,0,half?0:Math.PI,half?Math.PI:Math.PI*2);
+                g.strokeStyle=i%5===0?'#bffaff9c':i%3===0?'#76e6ff40':'#8675df66';
+                g.lineWidth=i%7===0?1.55:0.72; g.stroke();
+            }
+        }
+        g.restore();
+    }
+    function space() {
+        const drift=reduced.matches?0:scroll;
+        g.drawImage(sky,0,-30-29*Math.cos(drift/1400));
+        for(let i=0;i<510;i++) {
+            const x=hash(i)*W,y=(hash(i+271)*H+drift*0.08)%H;
+            box(x,y,i%4?1:1.6,i%4?1:1.6,i%3?'#b9cfff99':'#fff9e399');
+        }
+        planet();
+        g.drawImage(moon,284,81,51,51);
+        glow(W-19,506,64,'#fb6b74',0.2);
+        g.drawImage(moon,W-62,465,96,96);
+        for(let j=0;j<86;j++) {
+            const x=hash(j+42)*W,y=(hash(j+309)*H+drift*(0.3+j%4*0.2))%H;
+            if(j%11===0) {
+                glow(x,y,11,'#56bcff',0.74);
+                line('#c8faff',1,x-3,y,x+3,y);
+                line('#c8faff',1,x,y-4,x,y+4);
+            }
+            box(x,y,1.6,started?2+j%4:1.8,'#dff7ffbe');
+        }
+    }
+    function meteor(a) {
+        g.save(); g.translate(a.x,a.y);
+        g.rotate(-Math.atan2(a.vx,a.vy));
+        g.scale(a.r,a.r);
+        path('M-0.84 0 Q-0.75 -1.2 0 -3.8 Q0.37 -1.65 0.82 -0.4 L0.81 0.2Z',
+            gradient(0,-3.8,0,0,'#ff5d2200','#ff4d271f','#ff854baa'));
+        g.rotate(a.angle);
+        const fill=gradient(-0.6,-0.8,0.6,1,'#ffbf80','#ad6753','#53394d','#29223d','#150e27');
+        g.fillStyle=fill; g.fill(a.points);
+        g.lineWidth=0.076; g.strokeStyle='#ff975a'; g.stroke(a.points);
+        g.clip(a.points);
+        path('M-1 -0.7 L-0.35 -0.9 -0.6 -0.37 -0.84 0.22Z M-0.35 -0.9 L0.66 -1 0.1 -0.68Z','#ffde99c9');
+        path('M-1 0.3 L-0.32 0.58 0.21 0.5 0.78 -0.2 1 0 0.62 0.8 -0.7 1Z','#1513288c');
+        for(let k=0;k<8;k++) {
+            const u=hash(a.seed+k*79)*1.44-0.72,v=hash(a.seed+k*13+8)*1.32-0.66;
+            const r=k===0?0.25:0.055+hash(k+a.seed)*0.11;
+            oval(u,v+0.05,r,r*0.82,'#ea996686',-0.41);
+            oval(u,v,r,r*0.8,'#332238',-0.41);
+            oval(u+0.03,v+0.035,r*0.74,r*0.53,'#673e4399',-0.41);
+        }
+        if(a.r>20) {
+            line('#ff6023',0.085,-1,-0.21,-0.4,-0.09,-0.27,0.2,0.02,0.29,0.1,0.64,0.54,1);
+            line('#ffe099',0.034,-1,-0.21,-0.4,-0.09,-0.27,0.2,0.02,0.29,0.1,0.64,0.54,1);
+            line('#ff8839',0.046,-0.4,-0.09,-0.08,-0.19,0.09,-0.16);
+        }
+        g.restore();
+    }
+    function pilot() {
+        const x=ship.x,y=shipY();
+        const bank=clamp(ship.vx/600,-1,1);
+        run.bubble(x,y,36);
+        g.save(); g.translate(x,y); g.rotate(bank*0.19);
+        if(invuln>0) {
+            oval(0,0,32,32,'#ffac6d33');
+            g.strokeStyle='#ffcc85'; g.lineWidth=2; g.stroke();
+            g.globalAlpha=0.77+Math.sin(clock*16)*0.21;
+        }
+        const metal=gradient(-11,0,11,0,'#245497','#81c9ff','#f5fcff','#b7d1e6','#4c76a9');
+        const trim='#081835', cyan=timers.slow?'#af80ff':'#20e6ff';
+        glow(0,24,47,cyan,0.42);
+        for(const sign of [-1,1]) {
+            g.save(); g.scale(sign*(1-bank*bank*0.18),1);
+            g.translate(0,bank*sign*3);
+            const length=started?28+Math.sin(clock*37+sign)*4:16;
+            g.save(); g.translate(11,18); g.scale(1,length/24);
+            path('M-5 0 L0 25 5 0Z',gradient(0,0,0,25,cyan,cyan+'00'));
+            path('M-3 0 Q-2 8 0 15 Q3 8 3 0Z','#e3ffff');
+            g.restore();
+            path('M4 -13 L22 6 25 -1 27 17 16 14 9 19 3 14Z',
+                gradient(4,0,24,0,'#275192','#e3f8ff','#7aa4ce','#184ea1'),trim,1.7);
+            path('M7 -6 L24 11 10 7Z','#ff7645');
+            line('#e9fbff',1.5,24,4,25,14);
+            path('M7 0 L12 -2 16 9 16 18 7 18Z','#114578',trim,1.4);
+            path('M9 1 L12 1 14 9 10 11Z','#36b9ff');
+            line('#95efff',2,9,18,14,18);
+            line('#20305a',2,10,14,14,14);
+            g.restore();
+        }
+        path('M0 -30 Q8 -19 9 1 L7 13 0 20 -7 13 -9 1 Q-8 -19 0 -30Z',metal,trim,1.7);
+        path('M0 -27 L3 -16 0 -12 -3 -16Z','#ff653a');
+        path('M0 -15 Q7 -11 5 2 L0 6 -5 2 Q-7 -11 0 -15Z',
+            gradient(-4,-10,6,0,'#baffff','#02c4ff','#1348b6','#101845'),trim,1.7);
+        line('#f0ffff',1.6,-3,-6,-1,-11);
+        path('M0 6 L4 13 0 18 -4 13Z','#1779c7');
+        g.restore();
+    }
     function render() {
-        var p = Arcade.palette();
-        var ctx = view.ctx;
-        Arcade.art.sky(view, ['#030d1e', '#102341', '#302248', '#090e23']);
-        Arcade.art.stars(view, t);
-        ctx.fillStyle = '#89b0fb22';
-        ctx.beginPath(); ctx.arc(88, 164, 62, 0, 2 * Math.PI); ctx.fill();
-        ctx.fillStyle = '#0c193395';
-        ctx.beginPath(); ctx.arc(65, 154, 55, 0, 2 * Math.PI); ctx.fill();
-
-        // asteroids
-        for (var i = 0; i < roids.length; i++) {
-            var a = roids[i];
-            ctx.save();
-            ctx.translate(a.x, a.y);
-            ctx.rotate(a.rot);
-            ctx.beginPath();
-            for (var b = 0; b < a.bumps; b++) {
-                var ang = (b / a.bumps) * Math.PI * 2;
-                var rr = a.r * (b % 2 ? 0.75 : 1);
-                var px = Math.cos(ang) * rr, py = Math.sin(ang) * rr;
-                if (b === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-            }
-            ctx.closePath();
-            ctx.fillStyle = '#554963';
-            ctx.fill();
-            ctx.strokeStyle = p.muted;
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-            ctx.fillStyle = '#2d2943';
-            ctx.beginPath(); ctx.arc(-a.r * .25, 0, a.r * .28, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#a193ab';
-            ctx.fillRect(0, -a.r * .6, a.r * .28, 2);
-            ctx.restore();
-        }
-
-        // ship
-        var blink = invuln > 0 && Math.floor(invuln * 8) % 2 === 0;
-        if (!blink) {
-            var sx = shipX(), sy = shipY();
-            ctx.fillStyle = '#ff9755';
-            ctx.fillRect(sx - 3, sy + 4, 6, 12 + Math.sin(t * 33) * 4);
-            ctx.fillStyle = '#74d9ff';
-            ctx.fillRect(sx - 13, sy + 4, 26, 4);
-            ctx.fillStyle = p.accent;
-            ctx.beginPath();
-            ctx.moveTo(sx, sy - 12);
-            ctx.lineTo(sx - 9, sy + 10);
-            ctx.lineTo(sx, sy + 5);
-            ctx.lineTo(sx + 9, sy + 10);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = p.headers;
-            ctx.fillRect(sx - 2.5, sy - 4, 5, 8);
-        }
-
-        Arcade.art.hearts(ctx, lives, 12, 12, '#72d8ff');
-        if (!started) Arcade.art.prompt(view, Arcade.env.touch ? 'DRAG TO FLY' : 'MOVE TO FLY');
-        if (bonusT > 0) {
-            ctx.fillStyle = '#a8ffce';
-            ctx.font = 'bold 16px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('+15', Math.max(20, Math.min(view.w - 20, ship.x)), shipY() - 52 + bonusT * 30);
-        }
+        g.save(); g.lineCap='round'; g.lineJoin='round';
+        space();
+        if(timers.slow) box(0,0,W,H,'#785aff22');
+        if(!reduced.matches && shake) g.translate(15*shake*Math.sin(clock*103),0);
+        for(const a of roids) meteor(a);
+        for(const p of items) run.badge(p.kind,p.x,p.y);
+        pilot();
+        g.restore();
+        run.hud(lives,Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0'));
+        if(!started) run.prompt(490,Arcade.env.touch?'Drag to fly':'Mouse or arrows to fly','Skim past asteroids for +15');
     }
-
-    var loop = Arcade.loop({
-        update: function (dt) {
-            if (over || !started) return;
-            t += dt;
-            bonusT -= dt;
-            var dx = Number(!!keys.ArrowRight) - Number(!!keys.ArrowLeft);
-            if (target !== null) ship.x += Math.max(-700 * dt, Math.min(700 * dt, target - ship.x));
-            else ship.x = Math.max(14, Math.min(view.w - 14, ship.x + dx * 400 * dt));
-            // survival trickles; the real points are near-misses, so
-            // camping an edge farms almost nothing
-            score += dt * 5;
-            invuln = Math.max(0, invuln - dt);
-
-            spawnT -= dt * (1 + t / 60);
-            if (spawnT <= 0) { spawnRoid(); spawnT = Math.max(0.22, 0.55 - t / 90); }
-
-            for (var i = roids.length - 1; i >= 0; i--) {
-                var a = roids[i];
-                a.y += a.vy * dt * (1 + t / 75);
-                a.x += a.vx * dt;
-                a.rot += a.vr * dt;
-                if (a.x < a.r) { a.x = a.r; a.vx *= -1; }
-                if (a.x > view.w - a.r) { a.x = view.w - a.r; a.vx *= -1; }
-                if (a.y > view.h + a.r * 2) { roids.splice(i, 1); continue; }
-                var dx = a.x - shipX(), dy = a.y - shipY();
-                var rr = a.r + 10 - 3;
-                if (dx * dx + dy * dy < rr * rr) {
-                    roids.splice(i, 1);
-                    if (invuln <= 0) hit();
-                    if (over) return;
-                    continue;
-                }
-                // near-miss: roid slipped past the ship close by — pays +15
-                if (!a.counted && a.y > shipY() + 14) {
-                    a.counted = true;
-                    if (Math.abs(dx) < 52) {
-                        score += 15; bonusT = 0.48;
-                        Arcade.audio.play('coin');
-                        Arcade.haptics.buzz('light');
-                    }
-                }
-            }
-
-            Arcade.ui.setScore(String(Math.floor(score)).padStart(3, '0'));
-        },
-        render: render
-    });
-
+    const loop=Arcade.loop({update,render});
     Arcade.init({
-        guide: Arcade.env.touch ? 'Drag to fly. Skim past asteroids for 15 extra points.' : 'Move with the mouse or arrows · Near misses earn 15',
-        slug: 'void-dodger',
-        title: 'Void Dodger',
-        accent: 'blue',
-        onPause: function () { keys = {}; target = null; loop.pause(); },
-        onResume: function () { loop.resume(); }
+        guide:Arcade.env.touch?'Drag to steer · Collect glowing tokens':'Mouse or ← → to steer · Skim asteroids for +15',
+        slug:'void-dodger',title:'Void Dodger',accent:'blue',
+        onPause(){controls.cancel(); loop.pause();},onResume(){loop.resume();}
     });
-
     reset();
     loop.start();
 })();
