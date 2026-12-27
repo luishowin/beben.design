@@ -513,6 +513,7 @@ nav.home-nav {
     gap: 22px clamp(20px, 4vw, 64px);
 }
 
+.home-service-grid--four { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: clamp(28px, 4vw, 48px); }
 .home-service-grid h3 { margin-block: 14px 9px; }
 .home-service-grid .home-tagline { margin-bottom: 7px; }
 .home-services-details { margin-top: clamp(30px, 5vw, 60px); }
@@ -749,4 +750,34 @@ nav.home-nav {
     .home-page main .home-hero h1 { font-size: calc(clamp(2.55rem, 10.3vw, 3rem) * var(--home-hero-serif-scale)); }
     .home-origin span { display: none; }
     .home-hero .home-button-primary { padding-inline: 14px; font-size: 0.75rem; }
+}
+
+/* January 2027 copy: hero actions, extra proof and draft placeholders. */
+.home-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 18px; }
+.home-hero-actions .home-button-primary { margin-top: 0; }
+.home-page #contact.home-closing .home-closing-actions { justify-content: center; margin-top: 20px; }
+.home-page #contact.home-closing .home-closing-actions .home-button { margin-top: 0; }
+.home-page .home-bridge + .home-work { padding-top: 0; }
+.home-proof-more {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px clamp(20px, 4vw, 64px);
+    margin-top: clamp(40px, 6vw, 72px);
+}
+.home-proof-more h3 { margin-bottom: 8px; }
+.home-proof-more .home-link { margin-top: 7px; }
+.home-trades { margin-top: clamp(32px, 5vw, 56px); }
+.home-page main .home-placeholder, .site-page main .site-placeholder {
+    color: var(--yellow-text);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+}
+.home-page main article.home-placeholder {
+    padding: 18px 20px;
+    border: 1px dashed var(--yellow-text);
+    border-radius: 14px;
+}
+.home-page main article.home-placeholder h3 { color: var(--yellow-text); }
+@media (max-width: 760px) {
+    .home-proof-more { grid-template-columns: minmax(0, 1fr); }
 }

@@ -96,6 +96,6 @@ A UX audit should tell you:
 
 That is the input to a redesign, not a replacement for one. I quote the audit after a short review, then scope the redesign from the findings. If the site only needs a tune-up, I say that instead of selling a rebuild.
 
-The [Product and UX service](/services/#product-ux) covers the audit and the redesign. The [contact form](/contact/) is where it starts.
+The [Product and UX service](/developers/#product-ux) covers the audit and the redesign. The [contact form](/contact/) is where it starts.
 
 A redesign should be a decision, not a fresh coat of paint.
