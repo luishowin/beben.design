@@ -2,11 +2,19 @@
    Sprite — expressive site guide widget
    Single-file drop-in. No dependencies.
 
+   Sprite is a small rounded triangle with arms, legs and a face: the
+   first friendly face a visitor meets. He answers questions, explains,
+   points the way and changes colour and pose with his mood.
+
+   The rule: he is only used to help and to guide, answering from a live
+   AI API or from a script that is kept up to date. See "The rule" in the
+   README before putting him on a page.
+
    Source of truth: github.com/luishowin/sprite
    Website copy:    docs/assets/JS/sprite.js
 
    The file contains three layers:
-     1. SpriteEmotion  — face geometry, animation and idle state
+     1. SpriteEmotion  — body rig, poses, animation and idle state
      2. SpriteChat     — injected widget, chat and offline fallback
      3. Configuration  — the only place site-specific values live
 
@@ -34,13 +42,62 @@ const SPRITE_CONFIG = Object.assign({
     open: 2000,
     greeting: 2500,
     navigate: 2200,
+    intro: 4000,
   },
 
   /* Site navigation used by the offline responses. */
   sections: {
-    services: '/services/', labs: '/labs/', pricing: '/services/#packages',
-    work: '/work/', contact: '/contact/', process: '/services/#process', faq: '/services/#faq',
+    services: '/services/', pricing: '/services/#packages',
+    process: '/services/#process', support: '/services/#support',
+    faq: '/services/#faq', systems: '/systems/', developers: '/developers/',
+    work: '/work/', labs: '/labs/', journal: '/journal/', about: '/about/',
+    contact: '/contact/', privacy: '/privacy/',
   },
+
+  /* The built-in offline engine answers as Beben Design. A different site
+     sets this to false so the widget never speaks another site's copy.
+     Unreachable-brain replies then use offlineText below. */
+  offline: true,
+  offlineText: '',
+
+  /* Said once, before the first scripted answer, when apiUrl is set but the
+     live AI cannot be reached (no credits, an outage, a slow connection). He
+     keeps trying it, and says so again only if it fails after recovering.
+     An empty string keeps him quiet about it. */
+  limitedText: "My reasoning is a bit limited at the moment, so I'm answering from a short script. I can still point you to the right place.",
+  apiTimeout: 20000,
+
+  /* First message shown in an empty conversation. Empty keeps the default. */
+  greeting: '',
+
+  /* Sprite introduces himself the first time a visitor opens the chat:
+     a few short beats, each with its own pose. Null keeps the built-in
+     script, an array of { text, emotion } replaces it, and false turns the
+     introduction off so the greeting above is shown instead. */
+  intro: null,
+
+  /* Body colour. palette overrides any mood colour by name (green, blue,
+     coral, yellow, pink). color locks Sprite to one colour for every mood. */
+  palette: null,
+  color: '',
+
+  /* Quick chips offered in an empty conversation. Null keeps the built-in
+     page-aware Beben set. A plain array replaces it on every page. */
+  chips: null,
+
+  /* Rotating launcher lines. Null keeps the built-in set; the first entry is
+     also the initial label. */
+  pillTexts: null,
+
+  /* Set to true when every launcher line is a question a visitor would ask,
+     such as "How far along is it?". The first press then asks it, so the
+     window opens on an answer instead of a greeting. */
+  askPrompt: false,
+
+  /* Extra external origins the chat may link to, e.g.
+     ['https://github.com/luishowin', 'https://luishowin.github.io'].
+     Match is by prefix and must end at a path, query or fragment boundary. */
+  linkHosts: [],
 }, window.SPRITE_CONFIG || {});
 
 /* ─────────────────────────────────────────────
@@ -73,184 +130,247 @@ const SpriteEmotion = (() => {
   }, SPRITE_CONFIG.idle || {});
 
   const LEGACY = {
-    idle: 'neutral',
-    waving: 'smiling',
-    dancing: 'excited',
-    surprised: 'curious',
-    thinking: 'curious',
-    guessing: 'confused',
-    bored: 'unimpressed',
-    angry: 'sad',
-    talking: 'smiling',
+    idle: 'neutral', dancing: 'excited', guessing: 'confused',
+    bored: 'unsure', angry: 'determined', talking: 'speaking', smiling: 'happy-closed',
+    'smug-proud': 'content', sad: 'concerned', suspicious: 'focused',
+    unimpressed: 'unsure', sleeping: 'sleep',
   };
 
-  const eye = (overrides) => Object.assign({
-    x: 0, y: 0, w: 1, h: 1, rot: 0, opacity: 1,
-  }, overrides || {});
+  /* Mood colours. The body takes one per expression; a site can override any
+     of them with SPRITE_CONFIG.palette, or lock one colour with .color. */
+  const PALETTE = Object.assign({
+    green: '#8BCB9B',
+    blue: '#8ED1E1',
+    coral: '#F5836B',
+    yellow: '#FFD45E',
+    pink: '#F6B4B6',
+  }, SPRITE_CONFIG.palette || {});
+  const INK = '#1F3347';
+  const CREAM = '#EFE3CF';
+  const CORAL = '#F5836B';
 
-  const mouth = (overrides) => Object.assign({
-    x: 0, y: 0, w: 0.55, h: 0.1, rot: 0, stroke: 2.4, opacity: 1,
-  }, overrides || {});
+  function moodColor(mood) {
+    if (SPRITE_CONFIG.color) return SPRITE_CONFIG.color;
+    return PALETTE[mood] || PALETTE.green;
+  }
 
-  const NEUTRAL = {
-    priority: 1,
-    persistent: true,
-    head: 0,
-    eyes: { left: eye(), right: eye() },
-    mouth: mouth(),
-  };
-
+  /* Sheet order also defines the public picker order.
+     mood   body colour        pose   arm and leg rig (POSES)
+     eyes   EYES shape         mouth  MOUTHS shape
+     prop   held object        accent floating mark above the head */
   const EMOTIONS = {
-    neutral: NEUTRAL,
+    neutral: { mood: 'green', pose: 'rest', mouth: 'smile', priority: 1, persistent: true },
+    curious: { mood: 'yellow', pose: 'chin', mouth: 'o', accent: 'question', tilt: -4, duration: 3000 },
+    thinking: { mood: 'yellow', pose: 'chin', mouth: 'flat', accent: 'ellipsis' },
+    understanding: { mood: 'green', pose: 'hips', eyes: 'smile', mouth: 'smile' },
+    happy: { mood: 'green', pose: 'open', eyes: 'smile', mouth: 'grin', accent: 'lines', priority: 18, reaction: 'happy' },
+    excited: { mood: 'green', pose: 'cheer', eyes: 'smile', mouth: 'grin', accent: 'lines', priority: 24, reaction: 'excited', duration: 1800 },
+    surprised: { mood: 'yellow', pose: 'shrug', eyes: 'wide', mouth: 'o', accent: 'exclamation' },
+    realized: { mood: 'green', pose: 'idea', mouth: 'grin', prop: 'bulb' },
+    acknowledging: { mood: 'green', pose: 'hips', eyes: 'smile', mouth: 'smile', tilt: 3 },
+    working: { mood: 'blue', pose: 'book', eyes: 'focus', mouth: 'flat', prop: 'clipboard' },
+    processing: { mood: 'blue', pose: 'chin', eyes: 'dash', mouth: 'flat', accent: 'ellipsis' },
+    typing: { mood: 'blue', pose: 'phone', mouth: 'smile', prop: 'phone' },
+    searching: { mood: 'coral', pose: 'peer', eyes: 'wide', right: 'focus', mouth: 'o', prop: 'magnifier' },
+    reading: { mood: 'blue', pose: 'book', mouth: 'smile', prop: 'map' },
+    tools: { mood: 'blue', pose: 'hold', eyes: 'focus', mouth: 'flat', prop: 'wrench' },
+    'writing-creating': { mood: 'yellow', pose: 'book', eyes: 'focus', mouth: 'smirk', prop: 'clipboard' },
+    listening: { mood: 'blue', pose: 'ear', mouth: 'flat', accent: 'sound', ax: 6 },
+    speaking: { mood: 'blue', pose: 'present', mouth: 'grin', prop: 'bubble' },
+    'happy-closed': { mood: 'green', pose: 'rest', eyes: 'closed-smile', mouth: 'smile', priority: 10 },
+    content: { mood: 'green', pose: 'hips', eyes: 'smile', mouth: 'smirk', accent: 'note', reaction: 'proud', priority: 20, duration: 3200 },
+    focused: { mood: 'coral', pose: 'chin', eyes: 'focus', mouth: 'flat', priority: 16, duration: 4000 },
+    determined: { mood: 'coral', pose: 'guard', eyes: 'determined', mouth: 'flat' },
+    concerned: { mood: 'pink', pose: 'clasp', eyes: 'concern', mouth: 'frown', priority: 20, duration: 5000 },
+    confused: { mood: 'pink', pose: 'scratch', right: 'dash', mouth: 'o', accent: 'question', ax: 30, tilt: 5, duration: 3500 },
+    unsure: { mood: 'pink', pose: 'shrug', eyes: 'unsure', mouth: 'wavy', priority: 12, duration: 3000 },
+    tired: { mood: 'blue', pose: 'sit', eyes: 'tired', mouth: 'flat' },
+    sleep: { mood: 'blue', pose: 'sit', eyes: 'sleep', mouth: 'o', accent: 'zz', persistent: true, priority: 0 },
+    error: { mood: 'coral', pose: 'shrug', eyes: 'cross', mouth: 'wavy', accent: 'alarm' },
+    warn: { mood: 'yellow', pose: 'stop', eyes: 'wide', mouth: 'flat', accent: 'warn' },
+    success: { mood: 'green', pose: 'thumb', eyes: 'smile', mouth: 'grin', prop: 'thumb', accent: 'lines', ax: 2 },
+    'love-like': { mood: 'pink', pose: 'clasp', eyes: 'heart', mouth: 'grin', accent: 'heart' },
+    'idle-blink': { mood: 'green', pose: 'rest', right: 'closed-smile', mouth: 'smile' },
+    /* The customer-care set: greeting, directions and explanations. */
+    waving: { mood: 'green', pose: 'wave', eyes: 'smile', mouth: 'grin', accent: 'lines', ax: 96, ay: 0, priority: 18, duration: 2600, reaction: 'happy' },
+    welcoming: { mood: 'coral', pose: 'open', eyes: 'smile', mouth: 'grin', priority: 18, duration: 3000, reaction: 'happy' },
+    pointing: { mood: 'coral', pose: 'point', mouth: 'grin', accent: 'lines', ax: -10, ay: 26, priority: 18, duration: 2600 },
+    directions: { mood: 'yellow', pose: 'sign', mouth: 'smile', prop: 'signpost', duration: 3000 },
+    presenting: { mood: 'blue', pose: 'present', mouth: 'grin', prop: 'card', duration: 3000 },
+    location: { mood: 'blue', pose: 'hug', mouth: 'smile', prop: 'pin', duration: 3000 },
+  };
+  const LOOK = { priority: 2, duration: 3000, mood: 'green', pose: 'rest', mouth: 'smile' };
 
-    'looking-around': {
-      priority: 2,
-      duration: 3000,
-      persistent: false,
-      head: 0,
-      eyes: { left: eye(), right: eye() },
-      mouth: mouth(),
-    },
-
-    excited: {
-      priority: 24,
-      duration: 1800,
-      head: 0,
-      reaction: 'excited',
-      eyes: {
-        left: eye({ y: -1, w: 1.12, h: 1.12, rot: -2 }),
-        right: eye({ y: -1, w: 1.12, h: 1.12, rot: 2 }),
-      },
-      mouth: mouth({ y: -0.5, w: 1.3, h: 1.3, stroke: 3.2 }),
-    },
-
-    happy: {
-      priority: 18,
-      duration: 2200,
-      head: 0,
-      reaction: 'happy',
-      eyes: {
-        left: eye({ y: -0.5, w: 1.05, h: 1.06 }),
-        right: eye({ y: -0.5, w: 1.05, h: 1.06 }),
-      },
-      mouth: mouth({ w: 1.08, h: 0.72, stroke: 2.8 }),
-    },
-
-    'smug-proud': {
-      priority: 20,
-      duration: 3200,
-      head: -3,
-      reaction: 'proud',
-      eyes: {
-        left: eye({ h: 0.78, rot: 5 }),
-        right: eye({ y: -1.5, h: 1.04, rot: -4 }),
-      },
-      mouth: mouth({ x: 2, w: 1.05, h: 0.56, rot: -10, stroke: 2.7 }),
-    },
-
-    smiling: {
-      priority: 10,
-      duration: 2200,
-      head: 0,
-      eyes: {
-        left: eye({ h: 0.96 }),
-        right: eye({ h: 0.96 }),
-      },
-      mouth: mouth({ w: 0.85, h: 0.48, stroke: 2.5 }),
-    },
-
-    sad: {
-      priority: 20,
-      duration: 5000,
-      head: -2,
-      eyes: {
-        left: eye({ y: 2, h: 0.78, rot: 7 }),
-        right: eye({ y: 2, h: 0.78, rot: -7 }),
-      },
-      mouth: mouth({ y: 1, w: 0.82, h: -0.62, stroke: 2.6 }),
-    },
-
-    suspicious: {
-      priority: 16,
-      duration: 4000,
-      head: 1.5,
-      eyes: {
-        left: eye({ h: 1, rot: -3 }),
-        right: eye({ x: 1.5, y: 2, h: 0.55, rot: 10 }),
-      },
-      mouth: mouth({ x: 2, w: 0.85, h: 0.4, rot: -10, stroke: 2.6 }),
-    },
-
-    confused: {
-      priority: 14,
-      duration: 3500,
-      head: -5,
-      eyes: {
-        left: eye({ y: -1.5, h: 1.08, rot: -6 }),
-        right: eye({ y: 2, h: 0.82, rot: 8 }),
-      },
-      mouth: mouth({ x: -1.5, w: 0.5, h: 0.32, rot: 8, stroke: 2.5 }),
-    },
-
-    curious: {
-      priority: 14,
-      duration: 3000,
-      head: 3,
-      eyes: {
-        left: eye({ y: -1, h: 1.06, rot: -2 }),
-        right: eye({ y: 1, h: 1.02, rot: 2 }),
-      },
-      mouth: mouth({ x: 0.8, w: 0.42, h: 0.42, rot: -3, stroke: 2.4 }),
-    },
-
-    unimpressed: {
-      priority: 12,
-      duration: 3000,
-      head: 0,
-      eyes: {
-        left: eye({ y: 1.5, w: 1.02, h: 0.58 }),
-        right: eye({ y: 1.5, w: 1.02, h: 0.58 }),
-      },
-      mouth: mouth({ w: 0.9, h: 0.08, stroke: 2.6 }),
-    },
-
-    sleeping: {
-      priority: 0,
-      persistent: true,
-      head: 3,
-      eyes: {
-        left: eye({ y: 1.5, w: 1.28, h: 0.12, opacity: 0.9 }),
-        right: eye({ y: 1.5, w: 1.28, h: 0.12, opacity: 0.9 }),
-      },
-      mouth: mouth({ w: 0.72, h: 0.12, stroke: 2.3 }),
-    },
+  /* Arm rig. Each arm is [upper, fore, hand]: the upper arm's angle from
+     hanging straight down, then the forearm's bend relative to it, both in
+     degrees, positive away from the body. The right arm is mirrored, so one
+     set of numbers describes either side. prop names the hand that holds the
+     emotion's prop. y lowers the whole upper body, for sitting. */
+  const POSES = {
+    rest: { l: [28, -8, 'open'], r: [28, -8, 'open'] },
+    wave: { l: [28, -8, 'open'], r: [135, 35, 'open'] },
+    point: { l: [112, -6, 'point'], r: [50, -110, 'fist'], legs: 'step' },
+    hips: { l: [50, -110, 'fist'], r: [50, -110, 'fist'], legs: 'wide' },
+    chin: { l: [50, -110, 'fist'], r: [-75, -23, 'fist'] },
+    scratch: { l: [50, -110, 'fist'], r: [170, 57, 'open'] },
+    shrug: { l: [60, 60, 'open'], r: [60, 60, 'open'], legs: 'wide' },
+    cheer: { l: [150, 20, 'fist'], r: [150, 20, 'fist'], legs: 'wide' },
+    open: { l: [95, 12, 'open'], r: [95, 12, 'open'], legs: 'wide' },
+    thumb: { l: [50, -110, 'fist'], r: [40, 110, 'none'], prop: 'r' },
+    idea: { l: [50, -110, 'fist'], r: [150, 15, 'point'], prop: 'r' },
+    hold: { l: [28, -8, 'open'], r: [40, 60, 'grip'], prop: 'r' },
+    peer: { l: [-50, -79, 'grip'], r: [50, -110, 'fist'], prop: 'l' },
+    sign: { l: [36, 50, 'grip'], r: [50, -110, 'fist'], prop: 'l' },
+    hug: { l: [28, -8, 'open'], r: [24, 20, 'grip'], prop: 'r' },
+    book: { l: [-10, -80, 'grip'], r: [-10, -80, 'grip'], prop: 'l' },
+    phone: { l: [-6, -70, 'grip'], r: [-6, -70, 'grip'], prop: 'l' },
+    clasp: { l: [-10, -80, 'fist'], r: [-10, -80, 'fist'] },
+    ear: { l: [50, -110, 'fist'], r: [140, 117, 'open'] },
+    present: { l: [28, -8, 'open'], r: [45, 40, 'open'], prop: 'r' },
+    guard: { l: [40, 120, 'fist'], r: [40, 120, 'fist'], legs: 'wide' },
+    stop: { l: [50, -110, 'fist'], r: [100, 60, 'open'], prop: '' },
+    sit: { l: [4, -46, 'open'], r: [4, -46, 'open'], legs: 'sit', y: 28 },
   };
 
-  const FACE_HTML =
-    '<div class="sprite-motion">' +
-      '<div class="sprite-bounce">' +
-        '<svg class="sprite-face" viewBox="0 0 100 100" focusable="false" aria-hidden="true">' +
-          '<circle class="sprite-head" cx="50" cy="50" r="49.5"/>' +
-          '<g transform="translate(38 42)">' +
-            '<g class="sprite-eye sprite-eye--left">' +
-              '<rect class="sprite-eye-shape" x="-5.65" y="-14.3" width="11.3" height="28.6" rx="5.65"/>' +
-            '</g>' +
-          '</g>' +
-          '<g transform="translate(62 42)">' +
-            '<g class="sprite-eye sprite-eye--right">' +
-              '<rect class="sprite-eye-shape" x="-5.65" y="-14.3" width="11.3" height="28.6" rx="5.65"/>' +
-            '</g>' +
-          '</g>' +
-          '<g transform="translate(50 68)">' +
-            '<g class="sprite-mouth-talk">' +
-              '<g class="sprite-mouth">' +
-                '<path class="sprite-mouth-arc" d="M -8 0 Q 0 5.5 8 0"/>' +
-              '</g>' +
-            '</g>' +
-          '</g>' +
-        '</svg>' +
-      '</div>' +
-    '</div>';
+  /* Face. Eyes sit in 0-centred local space so blinking and the --eye-*
+     geometry vars work exactly as before. */
+  const HEART = 'M0 8C-16 -1 -7 -13 0 -6C8 -14 16 -2 0 8Z';
+  const line = (d, width) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${width || 2}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const EYES = {
+    open: '<ellipse rx="2.6" ry="3.6"/>',
+    wide: '<ellipse rx="3.3" ry="4.3"/><circle cx="1" cy="-1.6" r="1.1" fill="white"/>',
+    smile: line('M-3.6 1.4Q0 -3.6 3.6 1.4', 2.1),
+    'closed-smile': line('M-3.8 1.6Q0 -3.4 3.8 1.6', 2.1),
+    dash: '<rect x="-3.4" y="-1.1" width="6.8" height="2.2" rx="1.1"/>',
+    focus: '<ellipse cy="0.8" rx="2.3" ry="2.9"/>' + line('M-4 -5.2L3.4 -3.4', 1.8),
+    determined: '<path d="M-2.6 -1.2H2.6V0.6Q2.6 3.6 0 3.6Q-2.6 3.6 -2.6 0.6Z"/>' + line('M-4.2 -5.4L3.6 -2.4', 1.9),
+    concern: '<ellipse cy="0.6" rx="2.4" ry="3.2"/>' + line('M-3.8 -4L3 -6.4', 1.8),
+    unsure: '<path d="M-2.7 -0.6H2.7V0.8Q2.7 3.8 0 3.8Q-2.7 3.8 -2.7 0.8Z"/>' + line('M-3.6 -3.6H3.4', 1.7),
+    tired: '<path d="M-3.2 0.2Q0 1.2 3.2 0.2Q3 3.6 0 3.7Q-3 3.6 -3.2 0.2Z"/>' + line('M-3.4 0.2Q0 1.2 3.4 0.2', 1.6),
+    sleep: line('M-3.6 -0.6Q0 3 3.6 -0.6', 2),
+    cross: line('M-2.8 -2.8L2.8 2.8M-2.8 2.8L2.8 -2.8', 1.9),
+    heart: `<path d="${HEART}" transform="scale(0.36)" fill="${CORAL}"/>`,
+  };
+  /* Brows read as a pair, so these shapes are mirrored for the right eye. */
+  const MIRRORED_EYES = new Set(['focus', 'determined', 'concern', 'unsure']);
+
+  const MOUTHS = {
+    smile: line('M-3.8 -0.8Q0 3 3.8 -0.8', 1.9),
+    grin: '<path d="M-4.8 -1.8H4.8Q4.8 4.8 0 4.8Q-4.8 4.8 -4.8 -1.8Z"/><path d="M-2.6 3.4Q0 1.4 2.6 3.4Q1.6 4.8 0 4.8Q-1.6 4.8 -2.6 3.4Z" fill="#E8606A"/>',
+    o: '<ellipse cy="0.6" rx="1.9" ry="2.5"/>',
+    flat: line('M-2.8 0.4H2.8', 1.9),
+    frown: line('M-3.6 1.8Q0 -1.6 3.6 1.8', 1.9),
+    wavy: line('M-4.2 0.6Q-2.1 -1.6 0 0.6T4.2 0.6', 1.8),
+    smirk: line('M-3.4 0.6Q1 2.6 3.8 -1.4', 1.9),
+  };
+
+  /* Hands follow the forearm: local +y points along the arm. */
+  const HANDS = {
+    open: '<ellipse cy="3" rx="5" ry="5.6"/><circle cx="-4.4" cy="0.6" r="2.3"/>',
+    fist: '<circle cy="2" r="4.9"/>',
+    grip: '<circle cy="1.6" r="4.7"/>',
+    point: '<circle cy="1.4" r="4.5"/><path d="M0 4V12.5" stroke="var(--sprite-arm)" stroke-width="3.6" stroke-linecap="round"/>',
+    none: '',
+  };
+
+  /* Props stay upright whatever the arm does. They are drawn for the left
+     hand, extending away from the body (negative x); the mirrored right arm
+     flips them so they always point outward. Origin is the gripping hand. */
+  const PROPS = {
+    signpost: `<path d="M0 -40V22" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="M-2 -40H-24L-29 -35L-24 -30H-2Z" fill="${CREAM}" stroke="#CDBB9A" stroke-width="1"/>` +
+      `<path d="M-2 -26H-21L-26 -21L-21 -16H-2Z" fill="${CREAM}" stroke="#CDBB9A" stroke-width="1"/>`,
+    map: `<g transform="translate(15 -9)"><path d="M-19 -11L0 -8L19 -11V9L0 12L-19 9Z" fill="${CREAM}" stroke="#CDBB9A" stroke-width="1"/>` +
+      `<path d="M0 -8V12" stroke="#D8C9AE" stroke-width="1.2"/>` +
+      `<path d="M9 4C5.5 0 5 -1.5 5 -3A4 4 0 0 1 13 -3C13 -1.5 12.5 0 9 4Z" fill="${CORAL}"/><circle cx="9" cy="-3" r="1.4" fill="white"/></g>`,
+    magnifier: `<path d="M0 0L-3 -9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<circle cx="-6" cy="-17" r="8.5" fill="rgba(255,255,255,0.55)" stroke="currentColor" stroke-width="2.4"/>`,
+    pin: `<g transform="translate(-9 -4)"><path d="M0 16C-11 3 -13 -3 -13 -8A13 13 0 0 1 13 -8C13 -3 11 3 0 16Z" fill="${CORAL}"/>` +
+      '<circle cy="-8" r="5" fill="white"/></g>',
+    card: `<g transform="translate(-14 -32)"><rect x="-16" y="-11" width="34" height="21" rx="3.5" fill="${CREAM}" stroke="#CDBB9A" stroke-width="1"/>` +
+      `<path d="M-9 4C-12 0.5 -12.6 -1 -12.6 -2.4A3.6 3.6 0 0 1 -5.4 -2.4C-5.4 -1 -6 0.5 -9 4Z" fill="${CORAL}"/>` +
+      `<path d="M-1 -4H12M-1 0H12M-1 4H8" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/></g>`,
+    bubble: `<g transform="translate(-12 -30)"><path d="M-14 -9Q-14 -14 -9 -14H11Q16 -14 16 -9V2Q16 7 11 7H0L-6 12L-5 7H-9Q-14 7 -14 2Z" fill="${CREAM}" stroke="#CDBB9A" stroke-width="1"/>` +
+      `<path d="M-7 -6H9M-7 -1H4" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/></g>`,
+    clipboard: `<g transform="translate(14 -10)"><rect x="-10" y="-13" width="20" height="25" rx="2.5" fill="${CREAM}" stroke="#CDBB9A" stroke-width="1"/>` +
+      `<rect x="-5" y="-15" width="10" height="4" rx="1.5" fill="${INK}"/>` +
+      `<path d="M-6 -5H6M-6 0H6M-6 5H2" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/></g>`,
+    phone: `<g transform="translate(14 -6)"><rect x="-6.5" y="-10" width="13" height="19" rx="2.6" fill="${INK}"/>` +
+      '<rect x="-4.5" y="-7.5" width="9" height="12" rx="1" fill="#3C5A73"/></g>',
+    bulb: `<g transform="translate(0 -26)"><circle r="6.5" fill="#FFD45E" stroke="${INK}" stroke-width="1.6"/>` +
+      `<path d="M-2.6 7.4H2.6M-1.8 10H1.8" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>` +
+      `<path d="M-11 -3L-14 -4.5M0 -10V-14M11 -3L14 -4.5M-8 -9L-10.5 -11.5M8 -9L10.5 -11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></g>`,
+    wrench: `<path d="M0 2L-6 -18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<path d="M-9 -27A6 6 0 1 0 -2 -18L-4 -21L-7 -20L-8.5 -23Z" fill="currentColor"/>`,
+    thumb: '<circle cy="2" r="5.2" fill="var(--sprite-arm)"/>' +
+      '<path d="M-1.6 -2.4V-9.4Q-1.6 -12 0.8 -12Q3.2 -12 3.2 -9.4V-2.4Z" fill="var(--sprite-arm)"/>' +
+      `<path d="M-3.4 1.2H2.4M-3.4 4.2H2" stroke="${INK}" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>`,
+  };
+
+  /* Floating marks above the head, in 24-unit local space. They draw in
+     currentColor, which the stylesheet sets from --sprite-line so they stay
+     visible on a dark widget as well as a light page. */
+  function lettering(text, color, size) {
+    return `<text x="12" y="20" text-anchor="middle" fill="${color || 'currentColor'}" font-family="system-ui,sans-serif" font-weight="800" font-size="${size || 22}">${text}</text>`;
+  }
+  const strokes = (d, color, width) => `<path d="${d}" fill="none" stroke="${color || 'currentColor'}" stroke-width="${width || 2.4}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const ACCENTS = {
+    question: lettering('?'),
+    exclamation: lettering('!'),
+    lines: strokes('M2 13L6.5 15.5M12 3V9M22 13L17.5 15.5'),
+    alarm: strokes('M2 13L6.5 15.5M12 3V9M22 13L17.5 15.5', '#D9473A'),
+    ellipsis: `<g fill="currentColor"><circle cx="4" cy="14" r="2.2"/><circle cx="12" cy="14" r="2.2"/><circle cx="20" cy="14" r="2.2"/></g>`,
+    note: lettering('♪'),
+    zz: lettering('z', '', 13).replace('x="12" y="20"', 'x="6" y="20"') + lettering('Z', '', 19).replace('x="12" y="20"', 'x="18" y="12"'),
+    heart: `<g transform="translate(12 13) scale(0.85)"><path d="${HEART}" fill="${CORAL}"/></g>`,
+    sound: strokes('M18 6Q22 12 18 18M13 9Q15 12 13 15'),
+    warn: `<path d="M10 2Q12 -1 14 2L25 21Q26 24 23 24H1Q-2 24 0 21Z" fill="#FFD45E" stroke="${INK}" stroke-width="1.6"/>` + lettering('!', INK, 16).replace('y="20"', 'y="21"'),
+  };
+  function accentArt(spec) {
+    const key = spec.accent;
+    if (!key || !ACCENTS[key]) return '';
+    const x = spec.ax == null ? 82 : spec.ax;
+    const y = spec.ay == null ? -6 : spec.ay;
+    return `<g transform="translate(${x} ${y}) scale(${spec.size || 1})">${ACCENTS[key]}</g>`;
+  }
+
+  const LEGS = {
+    stand: '<path d="M37 96L33.6 128Q33 133.6 28 134.6Q23.6 135.6 24.8 139H47Q51 139 50.6 133.8L53 96Z"/>' +
+      '<path d="M83 96L86.4 128Q87 133.6 92 134.6Q96.4 135.6 95.2 139H73Q69 139 69.4 133.8L67 96Z"/>',
+    wide: '<path d="M38 96L30 128Q28.6 133.6 23.6 134.6Q19 135.8 20.4 139H42.6Q46.8 139 46.8 133.6L53 96Z"/>' +
+      '<path d="M82 96L90 128Q91.4 133.6 96.4 134.6Q101 135.8 99.6 139H77.4Q73.2 139 73.2 133.6L67 96Z"/>',
+    step: '<path d="M38 96L28 126Q26.4 131.6 21.4 132.8Q17 134 18.4 137.4H40.6Q44.8 137.4 45 132L53 96Z"/>' +
+      '<path d="M83 96L86.4 128Q87 133.6 92 134.6Q96.4 135.6 95.2 139H73Q69 139 69.4 133.8L67 96Z"/>',
+    sit: '<path d="M50 124H104Q112 124 112 131.5Q112 139 104 139H50Z"/>' +
+      `<path d="M56 131.5H101" stroke="${INK}" stroke-width="1.4" stroke-linecap="round" opacity=".35"/>`,
+  };
+
+  /* One rounded triangle: head and torso together, with soft hips. */
+  const BODY = 'M60 8C69 8 74 17 79 28C87 46 98 68 102 84C105 98 98 106 85 106H35C22 106 15 98 18 84C22 68 33 46 41 28C46 17 51 8 60 8Z';
+
+  function armHTML(side) {
+    return `<g class="sprite-arm sprite-arm--${side}"><path class="sprite-limb" d="M0 0V18"/>` +
+      '<g transform="translate(0 18)"><g class="sprite-forearm"><g class="sprite-swing">' +
+      '<path class="sprite-limb" d="M0 0V17"/>' +
+      '<g transform="translate(0 17)"><g class="sprite-prop"></g><g class="sprite-hand"></g></g>' +
+      '</g></g></g></g>';
+  }
+
+  function faceHTML(crop) {
+    const viewBox = crop === 'bust' ? '16 8 88 88' : '0 0 120 144';
+    return `<div class="sprite-motion"><div class="sprite-bounce"><svg class="sprite-face" viewBox="${viewBox}" focusable="false" aria-hidden="true">
+      <g class="sprite-legs"></g>
+      <g class="sprite-upper">
+        <path class="sprite-body" d="${BODY}"/>
+        <g transform="translate(50 50) scale(1.32)"><g class="sprite-eye sprite-eye--left"></g></g>
+        <g transform="translate(70 50) scale(1.32)"><g class="sprite-eye sprite-eye--right"></g></g>
+        <g transform="translate(60 63) scale(1.32)"><g class="sprite-mouth"></g></g>
+        <g transform="translate(29 66)">${armHTML('l')}</g>
+        <g transform="translate(91 66) scale(-1 1)">${armHTML('r')}</g>
+        <g class="sprite-accent"></g>
+      </g>
+    </svg></div></div>`;
+  }
 
   const mounted = [];
   const listeners = new Set();
@@ -280,12 +400,12 @@ const SpriteEmotion = (() => {
 
   function normalize(name) {
     var value = String(name || '').toLowerCase().trim();
-    if (EMOTIONS[value]) return value;
-    return LEGACY[value] || '';
+    if (value === 'looking-around' || Object.hasOwn(EMOTIONS, value)) return value;
+    return Object.hasOwn(LEGACY, value) ? LEGACY[value] : '';
   }
 
   function isEmotion(name) {
-    return Boolean(EMOTIONS[normalize(name)]);
+    return Boolean(normalize(name));
   }
 
   function reducedMotion() {
@@ -294,7 +414,7 @@ const SpriteEmotion = (() => {
   }
 
   function isSleeping() {
-    return active.name === 'sleeping';
+    return active.name === 'sleep';
   }
 
   function setVar(el, name, value, unit) {
@@ -302,7 +422,7 @@ const SpriteEmotion = (() => {
   }
 
   function paint(el, name, immediate) {
-    var spec = EMOTIONS[name];
+    var spec = name === 'looking-around' ? LOOK : EMOTIONS[name];
     if (!spec) return;
 
     el.setAttribute('data-emotion', name);
@@ -316,29 +436,35 @@ const SpriteEmotion = (() => {
       });
     }
 
-    setVar(el, '--eye-l-dx', spec.eyes.left.x, 'px');
-    setVar(el, '--eye-l-dy', spec.eyes.left.y, 'px');
-    setVar(el, '--eye-l-sx', spec.eyes.left.w);
-    setVar(el, '--eye-l-sy', spec.eyes.left.h);
-    setVar(el, '--eye-l-rot', spec.eyes.left.rot, 'deg');
-    setVar(el, '--eye-l-opacity', spec.eyes.left.opacity);
+    const left = spec.eyes || 'open';
+    const right = spec.right || left;
+    el.querySelector('.sprite-eye--left').innerHTML = EYES[left];
+    el.querySelector('.sprite-eye--right').innerHTML = MIRRORED_EYES.has(right)
+      ? `<g transform="scale(-1 1)">${EYES[right]}</g>`
+      : EYES[right];
+    el.querySelector('.sprite-mouth').innerHTML = MOUTHS[spec.mouth || 'smile'];
+    el.querySelector('.sprite-accent').innerHTML = accentArt(spec);
 
-    setVar(el, '--eye-r-dx', spec.eyes.right.x, 'px');
-    setVar(el, '--eye-r-dy', spec.eyes.right.y, 'px');
-    setVar(el, '--eye-r-sx', spec.eyes.right.w);
-    setVar(el, '--eye-r-sy', spec.eyes.right.h);
-    setVar(el, '--eye-r-rot', spec.eyes.right.rot, 'deg');
-    setVar(el, '--eye-r-opacity', spec.eyes.right.opacity);
-
-    setVar(el, '--mouth-dx', spec.mouth.x, 'px');
-    setVar(el, '--mouth-dy', spec.mouth.y, 'px');
-    setVar(el, '--mouth-sx', spec.mouth.w);
-    setVar(el, '--mouth-sy', spec.mouth.h);
-    setVar(el, '--mouth-rot', spec.mouth.rot, 'deg');
-    setVar(el, '--mouth-stroke', spec.mouth.stroke);
-    setVar(el, '--mouth-opacity', spec.mouth.opacity);
-
-    setVar(el, '--head-tilt', spec.head, 'deg');
+    const poseName = spec.pose || 'rest';
+    const pose = POSES[poseName] || POSES.rest;
+    const legs = pose.legs || 'stand';
+    if (el.getAttribute('data-legs') !== legs) {
+      el.querySelector('.sprite-legs').innerHTML = LEGS[legs];
+      el.setAttribute('data-legs', legs);
+    }
+    el.setAttribute('data-pose', poseName);
+    ['l', 'r'].forEach(function (side) {
+      const arm = pose[side];
+      setVar(el, '--arm-' + side + '-a', arm[0], 'deg');
+      setVar(el, '--arm-' + side + '-b', arm[1], 'deg');
+      const holder = el.querySelector('.sprite-arm--' + side);
+      holder.querySelector('.sprite-hand').innerHTML = HANDS[arm[2]] || '';
+      holder.querySelector('.sprite-prop').innerHTML =
+        spec.prop && pose.prop === side ? PROPS[spec.prop] || '' : '';
+    });
+    setVar(el, '--body-y', pose.y || 0, 'px');
+    el.style.setProperty('--sprite-body', moodColor(spec.mood));
+    setVar(el, '--head-tilt', spec.tilt || 0, 'deg');
     setVar(el, '--look-x', 0, 'px');
     setVar(el, '--look-y', 0, 'px');
   }
@@ -382,11 +508,11 @@ const SpriteEmotion = (() => {
     if (reducedMotion() || paused) return;
 
     var moves = [
-      { x: -4, y: 0, wait: random(TIMINGS.lookMoveMin, TIMINGS.lookMoveMax) },
+      { x: -2.4, y: 0, wait: random(TIMINGS.lookMoveMin, TIMINGS.lookMoveMax) },
       { x: 0, y: 0, wait: random(TIMINGS.lookMoveMin * 0.55, TIMINGS.lookMoveMax * 0.6) },
-      { x: 4, y: 0, wait: random(TIMINGS.lookMoveMin * 1.1, TIMINGS.lookMoveMax * 1.1) },
-      { x: 0, y: -3, wait: random(TIMINGS.lookMoveMin, TIMINGS.lookMoveMax) },
-      { x: -2, y: 1.5, wait: random(TIMINGS.lookMoveMin * 0.8, TIMINGS.lookMoveMax * 0.8) },
+      { x: 2.4, y: 0, wait: random(TIMINGS.lookMoveMin * 1.1, TIMINGS.lookMoveMax * 1.1) },
+      { x: 0, y: -1.8, wait: random(TIMINGS.lookMoveMin, TIMINGS.lookMoveMax) },
+      { x: -1.2, y: 1, wait: random(TIMINGS.lookMoveMin * 0.8, TIMINGS.lookMoveMax * 0.8) },
       { x: 0, y: 0, wait: random(TIMINGS.lookMoveMin * 0.55, TIMINGS.lookMoveMax * 0.55) },
     ];
 
@@ -438,7 +564,7 @@ const SpriteEmotion = (() => {
     var spec = EMOTIONS[active.name];
     paintAll(active.name, Boolean(immediate));
 
-    if (active.name === 'sleeping') {
+    if (active.name === 'sleep') {
       stopBlinking();
     } else if (active.name === 'looking-around') {
       startLookSequence(active.duration || TIMINGS.lookDurationMin);
@@ -451,9 +577,14 @@ const SpriteEmotion = (() => {
   }
 
   function restoreBase() {
+    const wasSleeping = isSleeping();
     activeTimer = null;
     active = { name: base.name, priority: base.priority, persistent: true };
     renderActive(false);
+    if (wasSleeping && !isSleeping()) {
+      scheduleBlink(true);
+      scheduleIdle();
+    }
   }
 
   function setEmotion(name, options) {
@@ -464,8 +595,8 @@ const SpriteEmotion = (() => {
     }
 
     var opts = options || {};
-    var spec = EMOTIONS[normalized];
-    var priority = opts.priority == null ? spec.priority : Number(opts.priority);
+    var spec = normalized === 'looking-around' ? LOOK : EMOTIONS[normalized];
+    var priority = opts.priority == null ? (spec.priority ?? 14) : Number(opts.priority);
     var force = Boolean(opts.force) || normalized === 'neutral';
     var currentPriority = active ? active.priority : -Infinity;
 
@@ -477,7 +608,7 @@ const SpriteEmotion = (() => {
       opts.duration === 0 ||
       (opts.duration == null && spec.persistent === true);
 
-    var duration = opts.duration == null ? spec.duration : Number(opts.duration);
+    var duration = opts.duration == null ? (spec.duration || 2200) : Number(opts.duration);
     if (persistent) duration = 0;
 
     var previous = active.name;
@@ -505,10 +636,10 @@ const SpriteEmotion = (() => {
       transitionToken++;
     }
 
-    if (normalized === 'sleeping') {
+    if (normalized === 'sleep') {
       stopBlinking();
       clearIdleTimer();
-    } else if (previous === 'sleeping') {
+    } else if (previous === 'sleep') {
       scheduleBlink(true);
       scheduleIdle();
     }
@@ -543,7 +674,7 @@ const SpriteEmotion = (() => {
   }
 
   function sleep() {
-    setEmotion('sleeping', { persistent: true, force: true, priority: 0 });
+    setEmotion('sleep', { persistent: true, force: true, priority: 0 });
     stopBlinking();
     clearIdleTimer();
   }
@@ -552,8 +683,8 @@ const SpriteEmotion = (() => {
     if (!el) return null;
     el.classList.add('sprite-character');
 
-    if (!el.querySelector('.sprite-face')) {
-      el.innerHTML = FACE_HTML;
+    if (!el.querySelector('.sprite-accent')) {
+      el.innerHTML = faceHTML(el.getAttribute('data-sprite-crop'));
     }
 
     if (!el.hasAttribute('data-sprite-mounted')) {
@@ -864,17 +995,33 @@ const SpriteChat = (() => {
   let recognition = null;
   let pillRevealed = false;
   let apiWarned = false;
-  let pillReturnTimer = null;
 
   const HISTORY_KEY = 'sprite-history-v1';
+  const INTRO_KEY = 'sprite-intro-v1';
+  const LIMITED_KEY = 'sprite-limited-v1';
 
-  const pillTexts = [
-    'Hello there, need help?',
-    'Ask me anything.',
-    'I know this site well.',
-    'Curious? Click me.',
-    'Need directions?',
+  /* Sprite's self-introduction. Site-agnostic on purpose: it promises only
+     what the widget can do. Each beat is one message and one pose. */
+  const DEFAULT_INTRO = [
+    { emotion: 'waving', text: "Hi there. I'm Sprite." },
+    { emotion: 'presenting', text: "I'm the first friendly face you'll meet here. I answer questions, explain how things work and help you find what you came for." },
+    { emotion: 'directions', text: "You don't need the right words. Tell me what you're trying to do, and I'll point you the right way." },
+    { emotion: 'welcoming', text: "And if something needs a real person, I'll show you exactly how to reach one. So, where would you like to start?" },
   ];
+
+  let introTimers = [];
+  let introQueue = null;
+  let pendingIntro = false;
+
+  const pillTexts = (Array.isArray(SPRITE_CONFIG.pillTexts) && SPRITE_CONFIG.pillTexts.length)
+    ? SPRITE_CONFIG.pillTexts.slice()
+    : [
+      "I'm Sprite. Need a hand?",
+      'Ask me anything.',
+      'Need directions?',
+      'Looking for something?',
+      'I know my way around here.',
+    ];
 
   const icons = {
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0014 0v-1"/><path d="M12 18v3M8 21h8"/></svg>',
@@ -884,9 +1031,12 @@ const SpriteChat = (() => {
 
   const WIDGET_HTML =
     '<button type="button" class="sprite-pill" id="spritePill" onclick="SpriteChat.open()"' +
-      ' aria-label="Open the Sprite chat assistant" aria-expanded="false" aria-controls="spritePanel">' +
+      ' aria-expanded="false" aria-controls="spritePanel">' +
       '<div class="sprite-character" data-emotion="neutral" aria-hidden="true"></div>' +
-      '<span class="pill-text">Hello there, need help?</span>' +
+      '<span class="pill-text">' + pillTexts.map(function (text, i) {
+        return '<span class="pill-text__item' + (i === 0 ? ' is-active' : '') + '">' + escapeHtml(text) + '</span>';
+      }).join('') + '</span>' +
+      '<span class="visually-hidden">. Open the chat assistant</span>' +
     '</button>' +
     '<div class="sprite-panel" id="spritePanel" role="dialog" aria-label="Chat with Sprite">' +
       '<div class="panel-header">' +
@@ -904,6 +1054,11 @@ const SpriteChat = (() => {
       '</div>' +
       '<div class="chat-viewport" id="chatViewport">' +
         '<div class="chat-area" id="chatArea"></div>' +
+      '</div>' +
+      /* One full-body Sprite stands beside his newest message. He waits here,
+         hidden, until the first one arrives. */
+      '<div class="sprite-guide-park" id="spriteGuidePark" hidden>' +
+        '<div class="sprite-character sprite-guide" id="spriteGuide" aria-hidden="true"></div>' +
       '</div>' +
       '<div class="quick-chips" id="quickChips"></div>' +
       '<div class="composer">' +
@@ -951,7 +1106,7 @@ const SpriteChat = (() => {
     var el = document.getElementById('spriteStatus');
     if (!el) return;
     el.setAttribute('data-status', status);
-    var labels = { online: 'Online', waiting: 'Waiting', offline: 'Offline' };
+    var labels = { online: 'Online', waiting: 'Waiting', limited: 'Limited', offline: 'Offline' };
     var label = labels[status] || status;
     el.setAttribute('aria-label', 'Sprite is ' + label.toLowerCase());
     var text = el.querySelector('.status-text');
@@ -968,205 +1123,220 @@ const SpriteChat = (() => {
   }
 
   function pageChips() {
+    if (Array.isArray(SPRITE_CONFIG.chips) && SPRITE_CONFIG.chips.length) {
+      return SPRITE_CONFIG.chips.slice();
+    }
     var p = window.location.pathname;
     if (p.indexOf('/services') === 0) return ["What's the process?", 'Pricing', 'Start a project'];
-    if (p.indexOf('/labs') === 0) return ['What can the tools do?', 'Services', 'Tell me a joke'];
+    if (p.indexOf('/systems') === 0) return ['What can a system do?', "What's the process?", 'Start a project'];
+    if (p.indexOf('/labs') === 0) return ['What can the tools do?', 'Services', 'Start a project'];
     if (p.indexOf('/about') === 0) return ['What do you do?', 'Show me work', 'Start a project'];
-    if (p.indexOf('/contact') === 0) return ['Pricing', 'How long do projects take?', 'Show me work'];
-    if (p.indexOf('/work') === 0 || p.indexOf('/sprite') === 0 || p.indexOf('/kilimo-pal') === 0 ||
-        p.indexOf('/essential-watch') === 0 || p.indexOf('/rev-log') === 0)
-      return ['Tell me about the projects', 'Services', 'Start a project'];
-    if (p.indexOf('/journal') === 0) return ['What do you do?', 'Show me work', 'Start a project'];
-    return ['Services', 'Work', 'Pricing', 'Tell me a joke'];
+    if (p.indexOf('/contact') === 0) return ['Pricing', 'How long do projects take?', 'Talk to a person'];
+    return ['Services', 'Pricing', 'Show me work', 'Start a project'];
   }
 
   /* ── Dialogues (offline fallback engine) ── */
 
+  /* Beben Design's own script. Visitors get it whenever the live brain cannot
+     be reached, so it has to be right on its own.
+     Last checked against bebendesign.com and its sprite.md: 2026-12-29. Check
+     it whenever the site changes, and at least every three months.
+     Prices stay on the Services page: point there, never quote figures. */
+
+  function go(section, label) {
+    return "<span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('" + section + "')\">" + label + '</span>';
+  }
+  const EMAIL = '<a class="nav-link-inline" href="mailto:hello.beben.design@gmail.com">hello.beben.design@gmail.com</a>';
+  const WHATSAPP = '<a class="nav-link-inline" href="https://wa.me/254114728233" target="_blank" rel="noopener">WhatsApp</a>';
+
   const dialogues = {
-    pricing: {
-      patterns: [/\b(prices?|pricing|costs?|how much|budget|afford|expensive|cheap|rates?)\b/i],
-      responses: [
-        { text: "The current packages and starting rates are all on <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('pricing')\">Services &amp; Pricing</span>. The written proposal sets the final price and project-hour limit.", emotion: 'happy' },
-      ],
-    },
     greeting: {
-      patterns: [/^(hey|hello|hi|howdy|yo|sup|hiya|hola|greetings)\b/i],
+      patterns: [/^(hey|hello|hi|howdy|yo|sup|hiya|hola|greetings|good (morning|afternoon|evening))\b/i],
+      weight: 0.6,
       responses: [
-        { text: "Hey there! I'm Sprite, your guide around this site. What are you looking for?", emotion: 'smiling' },
-        { text: 'Hello! Nice to meet you. I know every corner of this site. Try me!', emotion: 'happy' },
-        { text: "Hi! I'm basically the concierge here. Where can I point you?", emotion: 'smiling' },
-        { text: "Yo! What's good? Need help finding something?", emotion: 'smiling' },
+        { text: "Hey there! I'm Sprite, your guide around this site. What are you looking for?", emotion: 'waving', chips: ['Services', 'Pricing', 'Show me work'] },
+        { text: 'Hello again! Tell me what you need, even roughly, and I will point you to it.', emotion: 'welcoming', chips: ['Services', 'Pricing', 'Start a project'] },
       ],
     },
-    agreement: {
-      patterns: [/\b(you('| a)?re right|you were right|i was wrong|fair enough|i stand corrected|my mistake|my bad|i apologise|i apologize)\b/i],
+    person: {
+      patterns: [/\b(human|real person|someone|somebody|speak|talk to|call you|phone|whatsapp|email|e-mail)\b/i],
+      weight: 1.5,
       responses: [
-        { text: "I knew it. I'll be insufferable for the next two minutes.", emotion: 'smug-proud' },
-        { text: 'Correct. I shall add this to my very small trophy cabinet.', emotion: 'smug-proud' },
-        { text: "Told you. But I'm gracious about it. Mostly.", emotion: 'smug-proud' },
-      ],
-    },
-    studio: {
-      patterns: [/\b(beben|this (site|studio|company|place)|the studio|what is this)\b/i],
-      responses: [
-        { text: "Beben Design is an independent creative and technology studio in Westlands, Nairobi. It helps businesses with branding, websites, photography and practical digital tools. See <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('services')\">Services</span> or explore the <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('work')\">portfolio</span>.", emotion: 'happy' },
-      ],
-    },
-    services: {
-      patterns: [/\b(services?|what do you (do|offer)|capabilities|help with)\b/i],
-      responses: [
-        { text: "Branding, websites, photography, digital setup and business systems. Want me to take you to the <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('services')\">Services page</span>?", emotion: 'excited' },
-      ],
-    },
-    work: {
-      patterns: [/\b(work|portfolio|projects?|case stud|showcase|examples?)\b/i],
-      responses: [
-        { text: "Want to see what Beben has made? Take a look at <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('work')\">Work</span> for the client projects or <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('labs')\">Labs</span> for the independent projects.", emotion: 'excited' },
+        { text: 'You can reach a person on ' + WHATSAPP + ' or at ' + EMAIL + '. A short description of what you need is enough.', emotion: 'directions' },
       ],
     },
     contact: {
-      patterns: [/\b(contact|reach|email|talk|hire|get in touch|start|project)\b/i],
+      patterns: [/\b(contact|reach|hire|get in touch|enquir(y|e)|inquir(y|e)|quote|start( a)?( new)? project)\b/i],
+      weight: 1.2,
       responses: [
-        { text: "Love the enthusiasm! Head to <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('contact')\">Contact</span> or just email hello.beben.design@gmail.com. Just a real conversation about the problem.", emotion: 'happy' },
-        { text: "Ready to chat? There's a project form on the <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('contact')\">Contact page</span>. It goes straight to the person who builds the thing!", emotion: 'smiling' },
+        { text: 'Describe it on the ' + go('contact', 'Contact page') + ', or write to ' + EMAIL + '. A short description is enough to start.', emotion: 'pointing' },
       ],
     },
-    about: {
-      patterns: [/\b(who are you|what are you|about you|your name|sprite|tell me about)\b/i],
+    studio: {
+      patterns: [/\b(beben|this (site|studio|company|place)|the studio|what is this|about (the studio|beben))\b/i],
       responses: [
-        { text: "I'm Sprite! A little AI guide built to help you navigate this site. Think of me as the friendly face of bebendesign.com. I know all the pages, services, and even a few secrets.", emotion: 'smiling' },
-        { text: "I'm your pixel-powered guide! Built right here on bebendesign.com. I can help you find things, answer questions, or just hang out.", emotion: 'happy' },
+        { text: 'Beben Design is an independent creative and technology studio in Westlands, Nairobi. It helps businesses with branding, websites, photography and practical digital tools. There is more on ' + go('about', 'About') + '.', emotion: 'presenting', chips: ['Services', 'Show me work'] },
+      ],
+    },
+    founder: {
+      patterns: [/\b(who (runs|owns|founded|started|is behind|makes)|founder|owner|luis|your team|the team)\b/i],
+      responses: [
+        { text: 'Luis Howin Maina founded Beben Design and leads the work, bringing in specialists when a project needs them. ' + go('about', 'About') + ' has the story.', emotion: 'presenting' },
+      ],
+    },
+    services: {
+      patterns: [/\b(services?|what do you (do|offer)|offer|capabilities|help with)\b/i],
+      responses: [
+        { text: 'Branding, websites, photography, digital setup and business systems. ' + go('services', 'Services') + ' explains each one.', emotion: 'presenting', chips: ['Pricing', "What's the process?", 'Show me work'] },
+      ],
+    },
+    websites: {
+      patterns: [/\b(web ?sites?|web ?pages?|landing page|online shop|catalogue|domain|hosting|seo|google)\b/i],
+      responses: [
+        { text: 'Every website package includes a Setup Pack: help with your domain and email, search basics and your Google Business Profile, where they apply. Compare them under ' + go('pricing', 'website packages') + '.', emotion: 'presenting', chips: ['Pricing', "What's the process?"] },
+      ],
+    },
+    branding: {
+      patterns: [/\b(brand(s|ing)?|logos?|identity|packaging|signage|stationery)\b/i],
+      responses: [
+        { text: 'Branding covers logos, colour, type and guidelines, plus things like packaging and signage concepts. See ' + go('services', 'Services') + '.', emotion: 'presenting', chips: ['Pricing', 'Show me work'] },
+      ],
+    },
+    photography: {
+      patterns: [/\b(photo(s|graphy|graphs?|grapher)?|shoots?|pictures?|images?)\b/i],
+      responses: [
+        { text: 'Yes: hospitality and property, interiors, products, portraits, workplaces and cars. See ' + go('services', 'Services') + ' for how it fits with a website.', emotion: 'presenting', chips: ['Pricing', 'Show me work'] },
+      ],
+    },
+    systems: {
+      patterns: [/\b(systems?|inventory|stock|bookings?|reservations?|crm|customer records?|dashboards?|automat(e|ion)|spreadsheets?|custom (tool|software)s?)\b/i],
+      weight: 1.2,
+      responses: [
+        { text: 'Beben Design builds tools for bookings, stock, customer records, dashboards and repeat admin. Each one is quoted individually. Start with ' + go('systems', 'Business systems') + '.', emotion: 'presenting', chips: ['Start a project'] },
+      ],
+    },
+    developers: {
+      patterns: [/\b(developers?|software teams?|ux|ui|product design|interface|user research)\b/i],
+      responses: [
+        { text: 'For software teams there is UX research, product design and interface design. ' + go('developers', 'For developers') + ' has the details.', emotion: 'presenting' },
+      ],
+    },
+    pricing: {
+      patterns: [/\b(prices?|pricing|costs?|how much|budgets?|afford|expensive|cheap|rates?|packages?|fees?)\b/i],
+      weight: 1.3,
+      responses: [
+        { text: 'The current packages and starting prices are under ' + go('pricing', 'Services & pricing') + '. Your written proposal sets the final price and the hour limit.', emotion: 'presenting', chips: ["What's the process?", 'Start a project'] },
       ],
     },
     process: {
-      patterns: [/\b(process|how (do you|does it) work|workflow|methodology|steps)\b/i],
+      patterns: [/\b(process|how (do you|does it|does this) work|workflow|steps|how long|timeline|deadline|turnaround)\b/i],
+      weight: 1.2,
       responses: [
-        { text: "Everything starts with a conversation. Then comes a written proposal, production, review and handover. See the <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('process')\">project process</span>.", emotion: 'happy' },
+        { text: 'It starts with a conversation, then a written proposal, production, review and handover. The proposal sets the schedule. See the ' + go('process', 'project process') + '.', emotion: 'presenting', chips: ['Pricing', 'Start a project'] },
+      ],
+    },
+    support: {
+      patterns: [/\b(support|maintenance|maintain|warranty|after launch|aftercare|contract)\b/i],
+      weight: 1.2,
+      responses: [
+        { text: 'Website packages come with a 90-day warranty for defects in the agreed work. Ongoing support is separate, with no compulsory contract. See ' + go('support', 'Support') + '.', emotion: 'presenting' },
+      ],
+    },
+    redesign: {
+      patterns: [/\b(redesign|rebuild|revamp|refresh|redo|improve|outdated|old (site|website))\b/i],
+      weight: 1.4,
+      responses: [
+        { text: 'Yes, redesigns are part of the website work. Send the address of your current site and what is not working through ' + go('contact', 'Contact') + '.', emotion: 'pointing', chips: ['Pricing', "What's the process?"] },
+      ],
+    },
+    work: {
+      patterns: [/\b(work|portfolio|projects?|case stud(y|ies)|showcase|examples?|clients?)\b/i],
+      responses: [
+        { text: 'Client projects such as Nanyuki Country Home and Frontier Moto are under ' + go('work', 'Work') + '. The independent projects are in ' + go('labs', 'Labs') + '.', emotion: 'pointing', chips: ['Services', 'Start a project'] },
       ],
     },
     tools: {
-      patterns: [/\b(tools?|framework|tech|stack|react|html|css|framer|wordpress)\b/i],
+      patterns: [/\b(tools?|labs?|qr( codes?)?|exif|checksums?|text diff|contrast|dither(ing)?|character counter|games?|arcade)\b/i],
       responses: [
-        { text: "Two answers! I build with HTML/CSS, React, Python and a little Rust, and I work in WordPress or Framer when a project needs it. And there are seven free browser <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('labs')\">tools in Labs</span>: QR codes, EXIF cleaning, checksums, text diff, contrast, dithering and Does It Fit?. Each free tool downloads as a single file that works offline forever.", emotion: 'happy' },
+        { text: 'Labs has seven free tools that run in your browser: QR codes, EXIF, checksums, text diff, contrast, dithering and character limits. Nothing is uploaded, and there are small games too. Open ' + go('labs', 'Labs') + '.', emotion: 'tools' },
+      ],
+    },
+    journal: {
+      patterns: [/\b(journal|blog|articles?|advice|read)\b/i],
+      responses: [
+        { text: 'The ' + go('journal', 'Journal') + ' has advice for business owners and engineering notes from Labs.', emotion: 'reading' },
+      ],
+    },
+    shop: {
+      patterns: [/\b(shop|store|waitlist|templates?|ui kits?)\b/i],
+      responses: [
+        { text: 'The shop has closed. If you want something made for you, ' + go('services', 'Services') + ' is the place to look.', emotion: 'understanding', chips: ['Services', 'Start a project'] },
       ],
     },
     faq: {
-      patterns: [/\b(faq|frequently asked|questions?|common)\b/i],
+      patterns: [/\b(faqs?|frequently asked|common questions?)\b/i],
       responses: [
-        { text: "There's a FAQ on the Services page with answers about websites, project costs and how the work happens. <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('faq')\">Jump to FAQ</span>!", emotion: 'happy' },
+        { text: 'The ' + go('faq', 'FAQ') + ' on the Services page answers the usual questions about websites, costs and how the work happens.', emotion: 'pointing' },
       ],
     },
-    badJoke: {
-      patterns: [/\b(why did the (chicken|developer|designer|man|woman)|knock knock|what do you call (a|an)|a (man|woman|developer|designer|front-end dev) walks into|dad joke)\b/i],
+    location: {
+      patterns: [/\b(nairobi|kenya|location|address|where are you|based|africa|remote(ly)?)\b/i],
       responses: [
-        { text: 'That was a crime against comedy. I respect the commitment.', emotion: 'unimpressed' },
-        { text: 'I have seen better jokes in a 404 page.', emotion: 'unimpressed' },
-        { text: "I'm not angry. I'm just disappointed.", emotion: 'unimpressed' },
+        { text: 'Beben Design is based in Westlands, Nairobi, and works with businesses across Kenya and remotely.', emotion: 'location', chips: ['Start a project'] },
       ],
     },
-    joke: {
-      patterns: [/\b(joke|funny|laugh|humor|make me laugh|tell me a)\b/i],
+    privacy: {
+      patterns: [/\b(privacy|private|track(ing)?|cookies?|analytics|my data|terms)\b/i],
       responses: [
-        { text: "Why do designers love dark mode? Because they've already been through enough light!", emotion: 'excited', chips: ['Tell another!', 'Back to business'] },
-        { text: 'How many designers does it take to change a lightbulb? Does it HAVE to be a lightbulb?', emotion: 'smiling', chips: ['One more!', 'Okay okay'] },
-        { text: 'A front-end dev walks into a bar, but the padding is off so they stand 40px to the left.', emotion: 'smiling', chips: ['Another!', "You're ridiculous"] },
-        { text: 'CSS is like dating. Nothing works until you use !important.', emotion: 'smiling' },
+        { text: 'Google Analytics stays off until you accept it. ' + go('privacy', 'Privacy') + ' explains forms, this chat and analytics.', emotion: 'content' },
       ],
     },
-    dance: {
-      patterns: [/\b(dance|party|celebrate|move|groove|boogie)\b/i],
+    about: {
+      patterns: [/\b(who are you|what are you|about you|your name|sprite|are you (an? )?(ai|bot|robot|real|human))\b/i],
+      weight: 1.3,
       responses: [
-        { text: 'You asked for it!', emotion: 'excited' },
-        { text: 'DANCE BREAK!', emotion: 'excited' },
+        { text: "I'm Sprite, this site's guide. I answer questions, point you to the right page and show you how to reach a person.", emotion: 'presenting', chips: ['Services', 'Pricing', 'Talk to a person'] },
       ],
     },
-    cheeky: {
-      patterns: [/\b(you('| a)?re (just|only) (a|an)|do you even|bet you|you('| a)?re hiding|are you lying|sus\b|suspicious)\b/i],
+    lost: {
+      patterns: [/\b(frustrated|can'?t find|where is|where'?s|lost|confused|stuck|help me|not sure|idk|dunno|bored)\b/i],
+      weight: 0.6,
       responses: [
-        { text: "Cheeky. I'm watching you.", emotion: 'suspicious' },
-        { text: 'I have my eye on you. Both of them, actually.', emotion: 'suspicious' },
-        { text: 'Bold accusation from someone who still needs directions.', emotion: 'suspicious' },
+        { text: "No worries. Tell me what you're looking for, even roughly, or pick one of these.", emotion: 'directions', chips: ['Services', 'Pricing', 'Show me work', 'Talk to a person'] },
       ],
     },
     hostile: {
       patterns: [/\b(you('| a)?re (useless|stupid|the worst)|i hate you|shut up|stupid (bot|sprite)|you suck)\b/i],
+      weight: 2,
       responses: [
-        { text: "That one landed a bit sharp. I'm still here if you need a hand.", emotion: 'sad' },
-        { text: 'Ouch. I am made of very sensitive pixels.', emotion: 'sad' },
+        { text: "I'm sorry I haven't been more help. A person can take it from here, on " + WHATSAPP + ' or at ' + EMAIL + '.', emotion: 'sad' },
       ],
     },
-    secret: {
-      patterns: [/\b(secret|easter egg|hidden|surprise|magic)\b/i],
+    compliment: {
+      patterns: [/\b(cute|adorable|cool|awesome|great site|love (this|it)|beautiful|nice design)\b/i],
+      weight: 0.7,
       responses: [
-        { text: "Ooh, you found me out! Here's a secret: try saying 'dance' and watch what happens...", emotion: 'curious' },
-        { text: "Psst... the best secret about this site? I put as much thought into things you'll never see as the things you will. Now THAT'S craft.", emotion: 'curious' },
+        { text: 'Thank you! A lot of care goes into the details here.', emotion: 'love-like' },
       ],
     },
     thanks: {
       patterns: [/\b(thanks?|thank you|thx|cheers|appreciate|helpful)\b/i],
+      weight: 0.8,
       responses: [
-        { text: 'You are welcome! That made my little pixel heart glow.', emotion: 'happy' },
-        { text: "Happy to help! I'll be right here if you need me. Just click the pill!", emotion: 'smiling' },
+        { text: "You're welcome. Anything else I can point you to?", emotion: 'happy-closed' },
       ],
     },
     goodbye: {
-      patterns: [/\b(bye|goodbye|see ya|later|cya|gotta go|peace)\b/i],
+      patterns: [/^(bye|goodbye|see (ya|you)|later|cya|gotta go|good night)\b/i],
       responses: [
-        { text: "See you around! I'll be floating down here if you need me.", emotion: 'smiling' },
-        { text: "Later! Come back anytime. I don't sleep. Perks of being made of pixels!", emotion: 'smiling' },
-      ],
-    },
-    startup: {
-      patterns: [/\b(startup|early.?stage|mvp|launch|new company|founder)\b/i],
-      responses: [
-        { text: 'Startups are a sweet spot here! I help scope the smallest version that still looks and works like a serious product. Want to <span class="nav-link-inline" onclick="SpriteChat.navigateTo(\'contact\')">start a conversation</span>?', emotion: 'excited' },
-      ],
-    },
-    redesign: {
-      patterns: [/\b(redesign|rebuild|revamp|update|refresh|redo|improve)\b/i],
-      responses: [
-        { text: "Absolutely! I start with a UX audit to find what's actually broken, then scope the redesign from the findings. Want to <span class='nav-link-inline' onclick=\"SpriteChat.navigateTo('contact')\">discuss your project</span>?", emotion: 'happy' },
-      ],
-    },
-    nairobi: {
-      patterns: [/\b(nairobi|kenya|location|where|based|africa)\b/i],
-      responses: [
-        { text: "I'm based in Westlands, Nairobi -- coordinates 1 deg 16'S 36 deg 48'E to be exact! I work with teams globally.", emotion: 'happy' },
-      ],
-    },
-    bored: {
-      patterns: [/\b(bored|boring|meh|whatever|nothing|idk|dunno)\b/i],
-      responses: [
-        { text: 'Bored? Let me fix that. Ask me for a joke, a secret, or dare me to dance.', emotion: 'unimpressed', chips: ['Tell me a joke', 'Got any secrets?', 'Dance!'] },
-        { text: 'I feel that. How about I show you something cool? The case studies are pretty interesting.', emotion: 'unimpressed', chips: ['Show me work', 'Tell me a joke'] },
-      ],
-    },
-    frustration: {
-      patterns: [/\b(frustrated|can't find|where is|lost|confused|stuck|help me)\b/i],
-      responses: [
-        { text: "No worries, I've got you. Tell me what you're looking for and I'll point you right to it.", emotion: 'confused', chips: ['Services', 'Work', 'Contact', 'Pricing'] },
-        { text: "I can see you're trying to find something. Here are the main sections. Which one?", emotion: 'confused', chips: ['Services', 'Portfolio', 'Get in touch'] },
-      ],
-    },
-    compliment: {
-      patterns: [/\b(cute|adorable|cool|awesome|great site|love this|beautiful|nice design)\b/i],
-      responses: [
-        { text: "Aw, thank you! I'll take that. There's a lot of heart in this one.", emotion: 'happy' },
-        { text: 'You just made my day! There is a lot of care in the details here.', emotion: 'happy' },
-      ],
-    },
-    industries: {
-      patterns: [/\b(industr|ecommerce|automotive|healthcare|real estate|retail|agriculture)\b/i],
-      responses: [
-        { text: 'I work with businesses across sectors, from retail and hospitality to agriculture and software. The best place to start is <span class="nav-link-inline" onclick="SpriteChat.navigateTo(\'services\')">Services</span>.', emotion: 'happy' },
+        { text: "See you around! I'll be standing right down here if you need me.", emotion: 'waving' },
       ],
     },
   };
 
   const fallbacks = [
-    { text: "Hmm, I'm not sure about that one! But I can help you find Services, Work, Contact info, or Pricing. What sounds good?", emotion: 'confused', chips: ['Services', 'Work', 'Contact', 'Pricing'] },
-    { text: "That's a great question, but it's a bit outside my training data! Try asking about my services, work, or how to get in touch.", emotion: 'curious', chips: ['What do you offer?', 'Show me work', 'Get in touch'] },
-    { text: "I wish I knew! I'm best at navigating this site and answering questions about the work. Want to try one of these?", emotion: 'curious', chips: ['Services', 'Portfolio', 'Pricing', 'Contact'] },
+    { text: "I'm not sure about that one, and I'd rather not guess. These I can answer:", emotion: 'unsure', chips: ['Services', 'Pricing', 'Show me work', 'Talk to a person'] },
+    { text: "That's outside what I know. A person can answer it on " + WHATSAPP + ' or at ' + EMAIL + '.', emotion: 'directions', chips: ['Services', 'Pricing'] },
   ];
 
   /* ── Init ── */
@@ -1201,21 +1371,28 @@ const SpriteChat = (() => {
     });
     input.addEventListener('input', autoGrow);
 
+    document.addEventListener('keydown', function (e) {
+      if ((e.key === 'Escape' || e.key === 'Esc') && isOpen) {
+        e.preventDefault();
+        close();
+      }
+    });
+
     var chatArea = document.getElementById('chatArea');
     if (chatArea) chatArea.addEventListener('scroll', updateChatFade, { passive: true });
     window.addEventListener('resize', updateChatFade);
-
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', syncKeyboardInset);
-      window.visualViewport.addEventListener('scroll', syncKeyboardInset);
-    }
 
     if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
       var mic = document.getElementById('micBtn');
       if (mic) mic.style.display = 'none';
     }
 
+    if (SPRITE_CONFIG.apiUrl && isLimited()) setStatus('limited');
     rotatePillText();
+    initPillHover();
+    initPillMeasure();
+    initKeyboard();
+    initAskPrompt();
     initScrollTrigger();
     autoGrow();
     requestAnimationFrame(updateChatFade);
@@ -1224,8 +1401,8 @@ const SpriteChat = (() => {
   /* ── Scroll Trigger ── */
 
   function initScrollTrigger() {
-    var triggerSection = document.getElementById('services') || document.querySelector('.site-band--soft');
-    if (!triggerSection || typeof IntersectionObserver === 'undefined') { revealPill(); return; }
+    var triggerSection = document.getElementById('services') || document.querySelector('.section--soft, .site-band--soft');
+    if (!triggerSection || !window.IntersectionObserver) { revealPill(); return; }
     var observer = new IntersectionObserver(function (entries) {
       for (var i = 0; i < entries.length; i++) {
         if (entries[i].isIntersecting && !pillRevealed) {
@@ -1241,94 +1418,127 @@ const SpriteChat = (() => {
     pillRevealed = true;
     var pill = document.getElementById('spritePill');
     if (pill) pill.classList.add('visible');
+    /* Say hello as he arrives. A brief, low-priority wave: anything the
+       visitor does next takes over. */
+    setTimeout(function () {
+      if (!isOpen && !SpriteEmotion.isSleeping()) {
+        SpriteEmotion.setEmotion('waving', { duration: 2400, priority: 6 });
+      }
+    }, 700);
+  }
+
+  /* ── Pill hover ── */
+
+  /* A mouse over Sprite (on the pill, on the panel header or beside the
+     replies) gets a wave to go with the CSS hop; a sleeping Sprite wakes up
+     instead. The wave is low priority, so it never interrupts him typing or
+     thinking. Touch has no hover, so it is left alone. */
+  function initPillHover() {
+    var lastWave = 0;
+    var targets = document.querySelectorAll(
+      '#spritePill .sprite-character, #panelSprite, #spriteGuide');
+    Array.prototype.forEach.call(targets, function (sprite) {
+      sprite.addEventListener('pointerenter', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        if (SpriteEmotion.isSleeping()) { SpriteEmotion.wake(); return; }
+        var now = Date.now();
+        if (now - lastWave < 1500) return;
+        lastWave = now;
+        SpriteEmotion.setEmotion('waving', { duration: 1800, priority: 6 });
+      });
+    });
   }
 
   /* ── Pill Text ── */
 
   function rotatePillText() {
     var idx = 0;
+    if (pillTexts.length < 2) return;
     setInterval(function () {
-      if (document.hidden) return;
-      idx = (idx + 1) % pillTexts.length;
-      var el = document.querySelector('#sprite-widget .pill-text');
-      if (el && !isOpen) {
-        el.style.opacity = '0';
-        setTimeout(function () {
-          el.textContent = pillTexts[idx];
-          el.style.opacity = '1';
-        }, 180);
-      }
+      if (document.hidden || isOpen) return;
+      var items = document.querySelectorAll('#sprite-widget .pill-text__item');
+      if (items.length < 2) return;
+      var leaving = items[idx];
+      idx = (idx + 1) % items.length;
+      leaving.classList.remove('is-active');
+      leaving.classList.add('is-leaving');
+      items[idx].classList.add('is-active');
+      setTimeout(function () { leaving.classList.remove('is-leaving'); }, 340);
     }, 5000);
   }
 
   /* ── Panel ── */
 
-  /* Point the panel's transform-origin at the centre of the launcher, so it
-     grows out of the pill (or circle) and shrinks back into it wherever the
-     launcher sits. The panel may be mid-transition, so its untransformed box
-     is recovered from the current scale and origin. */
-  /* The host page may apply CSS zoom. Client rects are then in screen
-     pixels while transform-origin and custom properties are in the widget's
-     own (zoomed) pixels, so measurements are divided by this factor. */
-  function pageZoom() {
+  var foldTimer = null;
+
+  /* The window unfolds from the launcher, so the styles need its real width.
+     offsetWidth ignores transforms, so a hover does not skew it. */
+  function measurePill() {
     var root = document.getElementById('sprite-widget');
-    if (!root || !root.offsetWidth) return 1;
-    var z = root.getBoundingClientRect().width / root.offsetWidth;
-    return z > 0 ? z : 1;
+    var pill = document.getElementById('spritePill');
+    if (root && pill && pill.offsetWidth) root.style.setProperty('--pill-w', pill.offsetWidth + 'px');
   }
 
-  function aimPanelAtLauncher(panel, launcher) {
-    if (!panel || !launcher) return;
-    var w = panel.offsetWidth;
-    if (!w) return;
-    var z = pageZoom();
-    var rect = panel.getBoundingClientRect();
-    var origin = getComputedStyle(panel).transformOrigin.split(' ');
-    var ox = parseFloat(origin[0]) || 0;
-    var oy = parseFloat(origin[1]) || 0;
-    var scale = rect.width / z / w;
-    var left = rect.left / z - ox * (1 - scale);
-    var top = rect.top / z - oy * (1 - scale);
-    var pill = launcher.getBoundingClientRect();
-    var x = (pill.left + pill.width / 2) / z - left;
-    var y = (pill.top + pill.height / 2) / z - top;
-    panel.style.transformOrigin = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px';
-  }
-
-  /* Mobile keyboards shrink the visual viewport but not the box fixed
-     elements are laid out in. While the chat is open, lift the panel by the
-     keyboard's height so the composer stays visible. Small differences are
-     browser toolbars, which the CSS already handles, so they are ignored. */
-  function syncKeyboardInset() {
+  /* A phone's keyboard shrinks the visual viewport but not the box fixed
+     elements are laid out in. While the chat is open, lift the window by the
+     keyboard's height. Small differences are browser toolbars: ignore them.
+     Under CSS zoom the viewport is in screen pixels and the widget is not. */
+  function syncKeyboard() {
     var root = document.getElementById('sprite-widget');
     var vv = window.visualViewport;
     if (!root || !vv) return;
-    var covered = window.innerHeight - vv.height;
-    var keyboard = isOpen && covered > 150 && vv.scale < 1.01;
-    var top = keyboard ? Math.max(0, vv.offsetTop) : 0;
-    var bottom = keyboard ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-    var z = pageZoom();
-    root.style.setProperty('--sprite-kb-top', (top / z).toFixed(1) + 'px');
-    root.style.setProperty('--sprite-kb-bottom', (bottom / z).toFixed(1) + 'px');
+    var up = isOpen && window.innerHeight - vv.height > 150 && vv.scale < 1.01;
+    var zoom = root.offsetWidth ? root.getBoundingClientRect().width / root.offsetWidth : 1;
+    var set = function (side, n) {
+      root.style.setProperty('--sprite-kb-' + side, (up ? Math.max(0, n) / (zoom || 1) : 0).toFixed(1) + 'px');
+    };
+    set('top', vv.offsetTop);
+    set('bottom', window.innerHeight - vv.height - vv.offsetTop);
+  }
+
+  function initKeyboard() {
+    if (!window.visualViewport) return;
+    window.visualViewport.addEventListener('resize', syncKeyboard);
+    window.visualViewport.addEventListener('scroll', syncKeyboard);
+  }
+
+  function initPillMeasure() {
+    measurePill();
+    window.addEventListener('resize', measurePill);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measurePill);
+  }
+
+  /* With askPrompt on, the launcher's line is a question and the first press
+     asks it. The button's own handler has already opened the window. */
+  function initAskPrompt() {
+    var pill = document.getElementById('spritePill');
+    if (!SPRITE_CONFIG.askPrompt || !pill) return;
+    pill.addEventListener('click', function () {
+      if (document.querySelector('#chatArea .chat-msg.user')) return;
+      var line = pill.querySelector('.pill-text__item.is-active');
+      if (line) ask(line.textContent);
+    });
   }
 
   function open() {
     if (isOpen) return;
     isOpen = true;
-    clearTimeout(pillReturnTimer);
+    syncKeyboard();
     SpriteEmotion.hold('panel');
     SpriteEmotion.wake();
-    syncKeyboardInset();
+    clearTimeout(foldTimer);
+    measurePill();
     var launcher = document.getElementById('spritePill');
     var panel = document.getElementById('spritePanel');
-    aimPanelAtLauncher(panel, launcher);
+    if (panel) panel.classList.add('open');
     if (launcher) {
       launcher.setAttribute('aria-expanded', 'true');
-      launcher.classList.add('hidden');
+      launcher.classList.add('is-behind');
     }
-    if (panel) panel.classList.add('open');
 
     var area = document.getElementById('chatArea');
+    var wantsIntro = pendingIntro;
+    pendingIntro = false;
     if (area && area.children.length === 0) {
       var history = loadHistory();
       if (history.length > 0) {
@@ -1337,18 +1547,25 @@ const SpriteChat = (() => {
           else addMessage(renderSpriteText(m.content), 'sprite', true);
         });
         SpriteChat.setEmotion('happy', { duration: SPRITE_CONFIG.ui.open, force: true });
-      } else {
-        SpriteChat.setEmotion('smiling', { duration: SPRITE_CONFIG.ui.greeting, force: true });
-        addMessage("Hey there! I'm Sprite, your little guide around this site. Ask me anything or pick a topic below!", 'sprite', true);
+      } else if (!wantsIntro && (introSeen() || !introBeats())) {
+        SpriteChat.setEmotion('waving', { duration: SPRITE_CONFIG.ui.greeting, force: true });
+        addMessage(
+          SPRITE_CONFIG.greeting ||
+            "Hey there, I'm Sprite. Ask me anything, even roughly, or pick a topic below.",
+          'sprite', true
+        );
         showChips(pageChips());
+      } else {
+        wantsIntro = true;
       }
     }
+    if (wantsIntro) startIntro();
 
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       setTimeout(function () {
         var input = document.getElementById('chatInput');
         if (input && isOpen) input.focus({ preventScroll: true });
-      }, 200);
+      }, 350);
     }
 
     requestAnimationFrame(updateChatFade);
@@ -1356,25 +1573,26 @@ const SpriteChat = (() => {
 
   function close() {
     if (!isOpen) return;
+    /* Closing mid-introduction posts the rest at once, so the next open
+       shows the whole script rather than half of it. */
+    if (introQueue) finishIntro(true);
     isOpen = false;
+    syncKeyboard();
     var panel = document.getElementById('spritePanel');
+    var restoreFocus = Boolean(panel && panel.contains(document.activeElement));
     var launcher = document.getElementById('spritePill');
-    var hadFocus = panel && panel.contains(document.activeElement);
-    aimPanelAtLauncher(panel, launcher);
+    clearTimeout(foldTimer);
     if (panel) panel.classList.remove('open');
     if (launcher) launcher.setAttribute('aria-expanded', 'false');
     SpriteEmotion.touch();
     SpriteEmotion.release('panel');
-    if (!launcher) return;
-    /* Bring the launcher back while the panel is still shrinking into it. */
-    clearTimeout(pillReturnTimer);
-    pillReturnTimer = setTimeout(function () {
-      if (isOpen) return;
-      launcher.classList.remove('hidden');
+    // The pill fades back in as the window lands on it.
+    foldTimer = setTimeout(function () {
+      if (!launcher || isOpen) return;
+      launcher.classList.remove('is-behind');
       launcher.classList.add('visible');
-      syncKeyboardInset();
-      if (hadFocus || document.activeElement === document.body) launcher.focus({ preventScroll: true });
-    }, 90);
+      if (restoreFocus || document.activeElement === document.body) launcher.focus({ preventScroll: true });
+    }, 220);
   }
 
   /* ── Messages ── */
@@ -1385,10 +1603,130 @@ const SpriteChat = (() => {
     var msg = document.createElement('div');
     msg.className = 'chat-msg ' + sender;
     var content = isHtml ? text : escapeHtml(text);
-    msg.innerHTML = '<div class="msg-bubble">' + content + '</div>';
+    msg.innerHTML = (sender === 'sprite' ? '<div class="msg-guide-slot"></div>' : '') +
+      '<div class="msg-bubble">' + content + '</div>';
     area.appendChild(msg);
+    if (sender === 'sprite') placeGuide(msg.querySelector('.msg-guide-slot'));
     area.scrollTop = area.scrollHeight;
     requestAnimationFrame(updateChatFade);
+  }
+
+  /* ── Guide: the full-body Sprite beside the newest reply ── */
+
+  function placeGuide(slot) {
+    var guide = document.getElementById('spriteGuide');
+    if (guide && slot) slot.appendChild(guide);
+  }
+
+  /* Before a row that holds him is removed, step back to the previous reply,
+     or out of sight if there is none. */
+  function parkGuide() {
+    var guide = document.getElementById('spriteGuide');
+    if (!guide) return;
+    var slots = document.querySelectorAll('#chatArea .chat-msg.sprite:not(#typingIndicator) .msg-guide-slot');
+    var last = slots[slots.length - 1];
+    var home = last || document.getElementById('spriteGuidePark');
+    if (home) home.appendChild(guide);
+  }
+
+  /* ── Introduction ── */
+
+  function introBeats() {
+    if (SPRITE_CONFIG.intro === false) return null;
+    var beats = (Array.isArray(SPRITE_CONFIG.intro) && SPRITE_CONFIG.intro.length)
+      ? SPRITE_CONFIG.intro
+      : DEFAULT_INTRO;
+    beats = beats.filter(function (beat) { return beat && beat.text; });
+    return beats.length ? beats : null;
+  }
+
+  function introSeen() {
+    try { return localStorage.getItem(INTRO_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function markIntroSeen() {
+    try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) { /* plays again next time */ }
+  }
+
+  function clearIntroTimers() {
+    introTimers.forEach(clearTimeout);
+    introTimers = [];
+  }
+
+  /* Intro text is site-authored, like the greeting, so it may hold inline
+     HTML. The last beat settles back to neutral sooner. */
+  function postBeat(beat, last) {
+    SpriteChat.setEmotion(beat.emotion || 'happy', {
+      duration: last ? SPRITE_CONFIG.ui.greeting : (SPRITE_CONFIG.ui.intro || 4000),
+      force: true,
+    });
+    addMessage(String(beat.text), 'sprite', true);
+  }
+
+  function startIntro() {
+    var beats = introBeats();
+    if (!beats) return false;
+    cancelIntro();
+    markIntroSeen();
+    var chips = document.getElementById('quickChips');
+    if (chips) chips.innerHTML = '';
+    introQueue = beats.slice();
+    if (SpriteEmotion.getState().reducedMotion) {
+      finishIntro(true);
+      return true;
+    }
+    nextBeat();
+    return true;
+  }
+
+  /* One beat: a typing pause sized to the line, the message with its pose,
+     then a short reading pause before the next. */
+  function nextBeat() {
+    if (!introQueue) return;
+    if (!introQueue.length) {
+      finishIntro(false);
+      return;
+    }
+    var beat = introQueue[0];
+    showTyping({ keepFace: true });
+    var wait = Math.min(1300, 520 + String(beat.text).length * 6);
+    introTimers.push(setTimeout(function () {
+      if (!introQueue) return;
+      introQueue.shift();
+      hideTyping();
+      postBeat(beat, introQueue.length === 0);
+      introTimers.push(setTimeout(nextBeat, introQueue.length ? 700 : 0));
+    }, wait));
+  }
+
+  /* flush posts any beats not yet shown, all at once. */
+  function finishIntro(flush) {
+    var rest = introQueue || [];
+    clearIntroTimers();
+    introQueue = null;
+    if (document.getElementById('typingIndicator')) hideTyping();
+    if (flush) {
+      rest.forEach(function (beat, i) { postBeat(beat, i === rest.length - 1); });
+    }
+    showChips(pageChips());
+  }
+
+  /* The visitor spoke first: drop what is left of the script. */
+  function cancelIntro() {
+    if (!introQueue) return;
+    clearIntroTimers();
+    introQueue = null;
+    if (document.getElementById('typingIndicator')) hideTyping();
+  }
+
+  function playIntro() {
+    if (!introBeats()) return false;
+    if (!isOpen) {
+      pendingIntro = true;
+      open();
+      return true;
+    }
+    return startIntro();
   }
 
   function escapeHtml(str) {
@@ -1399,11 +1737,26 @@ const SpriteChat = (() => {
 
   function isAllowedUrl(url) {
     if (/^\//.test(url)) return true;
-    if (/^https:\/\/(www\.)?beben\.design(\/|$)/i.test(url)) return true;
+    if (url.indexOf(window.location.origin + '/') === 0 && /^https?:/i.test(url)) return true;
+    if (/^#[\w-]*$/.test(url)) return true;
+    if (/^https:\/\/(www\.)?bebendesign\.com(\/|$)/i.test(url)) return true;
     if (/^https:\/\/wa\.me\/\d+$/i.test(url)) return true;
     if (/^mailto:[^\s"<>]+$/i.test(url)) return true;
     if (/^tel:\+?[\d\s]+$/i.test(url)) return true;
+    var hosts = SPRITE_CONFIG.linkHosts || [];
+    for (var i = 0; i < hosts.length; i++) {
+      var host = String(hosts[i]).replace(/\/+$/, '');
+      if (!host) continue;
+      if (url.indexOf(host) !== 0) continue;
+      var next = url.charAt(host.length);
+      if (!next || next === '/' || next === '?' || next === '#') return true;
+    }
     return false;
+  }
+
+  function isExternalUrl(url) {
+    if (!/^https?:\/\//i.test(url)) return false;
+    return url.indexOf(window.location.origin + '/') !== 0;
   }
 
   function renderInline(text) {
@@ -1411,12 +1764,12 @@ const SpriteChat = (() => {
 
     text = text.replace(/\[([^\]]{1,80})\]\(([^)\s]{1,200})\)/g, function (m, label, url) {
       if (!isAllowedUrl(url)) return label;
-      var external = /^https:\/\/wa\.me/i.test(url);
+      var external = isExternalUrl(url);
       return '<a class="nav-link-inline" href="' + url + '"' +
         (external ? ' target="_blank" rel="noopener"' : '') + '>' + label + '</a>';
     });
 
-    text = text.replace(/(^|\s)(\/(?:services|(?:journal|work)(?:\/[a-z0-9-]+)?|labs|systems|developers|about|contact|sprite|codex|beben-arcade|games|kilimo-pal|essential-watch|rev-log|qr-code-generator|checksum-verifier|exif-stripper|text-diff|contrast-grid|dither-machine|character-counter|terms|privacy|credits)\/)(?=[\s.,!?)]|$)/g,
+    text = text.replace(/(^|\s)(\/(?:services|systems|developers|about|contact|labs|terms|privacy|credits|sprite|codex|beben-arcade|kilimo-pal|games|essential-watch|rev-log|qr-code-generator|exif-stripper|checksum-verifier|text-diff|contrast-grid|dither-machine|character-counter|(?:work|journal)(?:\/[a-z0-9-]+)?)\/)(?=[\s.,!?)]|$)/g,
       '$1<a class="nav-link-inline" href="$2">$2</a>');
 
     text = text.replace(/(^|\s)(https:\/\/wa\.me\/\d+)(?=[\s.,!?)]|$)/g,
@@ -1466,7 +1819,8 @@ const SpriteChat = (() => {
     return blocks.join('');
   }
 
-  function showTyping() {
+  function showTyping(options) {
+    var opts = options || {};
     setStatus('waiting');
     SpriteEmotion.hold('busy');
     var area = document.getElementById('chatArea');
@@ -1475,19 +1829,26 @@ const SpriteChat = (() => {
     indicator.className = 'chat-msg sprite';
     indicator.id = 'typingIndicator';
     indicator.innerHTML =
+      '<div class="msg-guide-slot"></div>' +
       '<div class="msg-bubble typing-indicator" aria-label="Sprite is typing">' +
         '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>' +
       '</div>';
     area.appendChild(indicator);
+    placeGuide(indicator.querySelector('.msg-guide-slot'));
     area.scrollTop = area.scrollHeight;
     requestAnimationFrame(updateChatFade);
-    SpriteChat.setEmotion('curious', { duration: SPRITE_CONFIG.ui.typing, priority: 8, force: true });
+    if (!opts.keepFace) {
+      SpriteChat.setEmotion('typing', { duration: SPRITE_CONFIG.ui.typing, priority: 8, force: true });
+    }
   }
 
   function hideTyping() {
     var el = document.getElementById('typingIndicator');
-    if (el) el.remove();
-    setStatus('online');
+    if (el) {
+      parkGuide();
+      el.remove();
+    }
+    setStatus(SPRITE_CONFIG.apiUrl && isLimited() ? 'limited' : 'online');
     SpriteEmotion.release('busy');
     requestAnimationFrame(updateChatFade);
   }
@@ -1502,9 +1863,7 @@ const SpriteChat = (() => {
       btn.type = 'button';
       btn.textContent = label;
       btn.onclick = function () {
-        container.innerHTML = '';
-        addMessage(label, 'user');
-        processInput(label);
+        ask(label);
       };
       container.appendChild(btn);
     });
@@ -1513,28 +1872,90 @@ const SpriteChat = (() => {
 
   /* ── Response Engine (offline fallback) ── */
 
-  function getResponse(input) {
-    var lower = input.toLowerCase().trim();
-    for (var key in dialogues) {
-      var category = dialogues[key];
-      for (var i = 0; i < category.patterns.length; i++) {
-        if (category.patterns[i].test(lower)) {
-          return category.responses[Math.floor(Math.random() * category.responses.length)];
-        }
-      }
+  /* A site brings its own script with SPRITE_CONFIG.dialogues, in the shape
+     of the Beben set above, and SPRITE_CONFIG.fallbacks for anything it does
+     not cover. Its answers are written like the live brain's: plain text with
+     **bold**, [links](url) and "- " lists. Null means there is no script. */
+  function script() {
+    if (SPRITE_CONFIG.dialogues) {
+      return {
+        topics: SPRITE_CONFIG.dialogues,
+        fallbacks: SPRITE_CONFIG.fallbacks || [{
+          text: SPRITE_CONFIG.offlineText || "I'm not sure about that one.",
+          emotion: 'curious',
+        }],
+        site: true,
+      };
     }
-    return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+    if (SPRITE_CONFIG.offline === false) return null;
+    return { topics: dialogues, fallbacks: fallbacks, site: false };
   }
 
-  function respondLocally(text) {
+  function asPattern(p) {
+    if (p instanceof RegExp) return p;
+    return new RegExp('\\b' + String(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+  }
+
+  /* Every topic is scored, not only the first that matches, so "hi, can I
+     try it?" is about trying it and not a greeting. A pattern scores more
+     the more of the question it matched; a topic may set its own weight. */
+  function bestTopic(topics, lower) {
+    var best = null, bestScore = 0;
+    for (var key in topics) {
+      var topic = topics[key], total = 0;
+      (topic.patterns || []).forEach(function (p) {
+        var m = lower.match(asPattern(p));
+        if (m) total += 1 + m[0].length / 8;
+      });
+      total *= topic.weight || 1;
+      if (total > bestScore) { best = key; bestScore = total; }
+    }
+    return best;
+  }
+
+  /* Answers take turns, so asking twice does not repeat the same words. */
+  var turns = {};
+  function nextOf(key, list) {
+    var i = turns[key] === undefined ? 0 : (turns[key] + 1) % list.length;
+    turns[key] = i;
+    return list[i];
+  }
+
+  function getResponse(input, set) {
+    var lower = input.toLowerCase().trim();
+    var key = bestTopic(set.topics, lower);
+    if (key !== null) return nextOf('t:' + key, set.topics[key].responses);
+    return nextOf('fallback', set.fallbacks);
+  }
+
+  function respondLocally(text, notice) {
     var delay = 800 + Math.random() * 700;
     setTimeout(function () {
       hideTyping();
-      var response = getResponse(text);
-      var emotion = response.emotion || 'smiling';
+      /* A site that is not Beben must never receive Beben's dialogue set.
+         When its brain is unreachable, say so plainly instead. */
+      var set = script();
+      if (!set) {
+        var offlineText = SPRITE_CONFIG.offlineText ||
+          "I can't reach my brain right now, but the site itself still works. Try again in a moment.";
+        setStatus('offline');
+        SpriteChat.setEmotion('sad', { duration: SPRITE_CONFIG.ui.sad });
+        addMessage(offlineText, 'sprite', true);
+        pushHistory('assistant', offlineText.replace(/<[^>]*>/g, ''));
+        if (Array.isArray(SPRITE_CONFIG.chips) && SPRITE_CONFIG.chips.length) {
+          showChips(SPRITE_CONFIG.chips);
+        } else {
+          var offlineChips = document.getElementById('quickChips');
+          if (offlineChips) offlineChips.innerHTML = '';
+        }
+        return;
+      }
+      if (notice) addMessage(notice, 'sprite');
+      var response = getResponse(text, set);
+      var emotion = SpriteEmotion.isEmotion(response.emotion) ? SpriteEmotion.normalize(response.emotion) : 'smiling';
       var duration = emotion === 'excited' ? SPRITE_CONFIG.ui.excited : emotion === 'sad' ? SPRITE_CONFIG.ui.sad : SPRITE_CONFIG.ui.default;
       SpriteChat.setEmotion(emotion, { duration: duration });
-      addMessage(response.text, 'sprite', true);
+      addMessage(set.site ? renderSpriteText(response.text) : response.text, 'sprite', true);
       pushHistory('assistant', response.text.replace(/<[^>]*>/g, ''));
       if (response.chips) showChips(response.chips);
       else {
@@ -1547,13 +1968,31 @@ const SpriteChat = (() => {
 
   /* ── Response Engine (live LLM via proxy) ── */
 
+  /* Whether the live brain was out at the last try. Kept for the tab, so
+     Sprite does not repeat himself on every page. */
+  function isLimited() {
+    try { return sessionStorage.getItem(LIMITED_KEY) === '1'; } catch (e) { return apiWarned; }
+  }
+
+  function setLimited(on) {
+    try {
+      if (on) sessionStorage.setItem(LIMITED_KEY, '1');
+      else sessionStorage.removeItem(LIMITED_KEY);
+    } catch (e) { /* storage unavailable: apiWarned covers this page */ }
+    apiWarned = on;
+    setStatus(on ? 'limited' : 'online');
+  }
+
   function respondViaApi(text) {
     var payload = {
       messages: loadHistory(),
       page: currentPage(),
     };
+    var abort = window.AbortController ? new AbortController() : null;
+    var timer = abort && setTimeout(function () { abort.abort(); }, SPRITE_CONFIG.apiTimeout);
     fetch(SPRITE_CONFIG.apiUrl, {
       method: 'POST',
+      signal: abort ? abort.signal : undefined,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
@@ -1564,7 +2003,9 @@ const SpriteChat = (() => {
       .then(function (data) {
         var reply = (data && data.reply) ? String(data.reply).trim() : '';
         if (!reply) throw new Error('empty reply');
+        clearTimeout(timer);
         hideTyping();
+        setLimited(false);
         var emotion = SpriteEmotion.isEmotion(data.emotion) ? SpriteEmotion.normalize(data.emotion) : 'smiling';
         SpriteChat.setEmotion(emotion, { duration: SPRITE_CONFIG.ui.reply, force: true });
         addMessage(renderSpriteText(reply), 'sprite', true);
@@ -1574,15 +2015,16 @@ const SpriteChat = (() => {
         if (ttsEnabled) speak(reply);
       })
       .catch(function (err) {
-        if (!apiWarned) {
-          apiWarned = true;
-          console.warn('[Sprite] Live brain unreachable, using built-in answers:', err.message);
-        }
-        respondLocally(text);
+        clearTimeout(timer);
+        var known = isLimited();
+        if (!known) console.warn('[Sprite] Live AI unreachable, answering from the script:', err.message);
+        setLimited(true);
+        respondLocally(text, known ? '' : SPRITE_CONFIG.limitedText);
       });
   }
 
   function processInput(text) {
+    cancelIntro();
     SpriteEmotion.touch();
     pushHistory('user', text);
     showTyping();
@@ -1610,6 +2052,10 @@ const SpriteChat = (() => {
     if (!text) return;
     input.value = '';
     autoGrow();
+    ask(text);
+  }
+
+  function ask(text) {
     var chips = document.getElementById('quickChips');
     if (chips) chips.innerHTML = '';
     addMessage(text, 'user');
@@ -1666,7 +2112,7 @@ const SpriteChat = (() => {
     SpriteEmotion.hold('mic');
     var mic = document.getElementById('micBtn');
     if (mic) mic.classList.add('recording');
-    SpriteEmotion.setEmotion('curious', { duration: 15000, priority: 8, force: true });
+    SpriteEmotion.setEmotion('listening', { duration: 15000, priority: 8, force: true });
   }
 
   function stopRecording() {
@@ -1688,6 +2134,7 @@ const SpriteChat = (() => {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       SpriteChat.setEmotion('happy', { duration: SPRITE_CONFIG.ui.navigate, force: true });
       setTimeout(function () {
+        SpriteChat.setEmotion('pointing', { duration: SPRITE_CONFIG.ui.navigate, force: true });
         addMessage('Here you go! Take a look around.', 'sprite', true);
       }, 600);
       return;
@@ -1713,6 +2160,7 @@ const SpriteChat = (() => {
     toggleTTS: toggleTTS,
     toggleMic: toggleMic,
     navigateTo: navigateTo,
+    playIntro: playIntro,
     setStatus: setStatus,
     setEmotion: function (emotion, options) { return SpriteEmotion.setEmotion(emotion, options); },
     resetEmotion: function () { return SpriteEmotion.reset(); },
