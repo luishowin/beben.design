@@ -3,7 +3,7 @@
 Voice checker for the 2027 site.
 
 Studio copy uses "we" for Beben and "I" for Luis personally. Legal copy
-names the party, and Sprite keeps her own voice. Reads only; never writes.
+names the party, and Sprite keeps his own voice. Reads only; never writes.
 
     python3 scripts/check_voice.py           # report, exit 1 if anything fails
     python3 scripts/check_voice.py --all     # also list allowed first person

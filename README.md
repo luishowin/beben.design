@@ -458,7 +458,7 @@ setting already provides.
 ## Voice
 
 Use “we” for Beben and “I” when Luis speaks personally. Legal copy names the
-party, and Sprite keeps her own conversational voice. Run
+party, and Sprite keeps his own conversational voice. Run
 `python3 scripts/check_voice.py` to catch misleading team claims and banned
 marketing language in the rendered copy.
 
