@@ -95,7 +95,7 @@
     <link rel="stylesheet" href="/assets/fonts/fonts.css">
     <link rel="stylesheet" href="/assets/css/index.css?v=9.2">
     <link rel="stylesheet" href="/assets/css/sprite.css?v=9.4">
-    <link rel="stylesheet" href="/assets/css/home.css?v=10.4">
+    <link rel="stylesheet" href="/assets/css/home.css?v=10.5">
     <link rel="icon" href="/assets/icons/favicon.ico" sizes="any">
     <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
@@ -169,15 +169,8 @@
         </section>
 
         <section class="home-wrap home-work" aria-label="Selected work">
-            <article class="home-project home-project-featured">
-                <div class="home-project-info" data-reveal>
-                    <h3>Nanyuki Country Home</h3>
-                    <p>A private holiday home near Mount Kenya. I stayed a night at the house, took the photographs myself, and built it a website of its own, so families can picture their stay and contact the owner directly.</p>
-                    <p class="home-label home-project-tags">Hospitality · Photography · Website</p>
-                    <p class="home-placeholder">[Testimonial from Milka, planned for January.]</p>
-                    <a class="home-link" href="/work/nanyuki-country-home/">See the project <span aria-hidden="true">↗</span></a>
-                </div>
-                <figure class="home-feature">
+            <article class="home-case home-case--lead">
+                <figure class="home-feature home-case-media">
                     <img class="home-room" src="/assets/images/projects/nanyuki-country-home-cover.webp" alt="The living room at Nanyuki Country Home, with timber beams and doors open to the garden" width="1600" height="900" loading="lazy" decoding="async">
                     <!-- Geometry in mm, based on Apple's iPhone 17 dimensional drawing. -->
                     <svg class="home-project-screen" viewBox="-.45 0 72.35 149.61" role="img" aria-labelledby="nanyuki-phone-title">
@@ -222,30 +215,47 @@
                         </g>
                     </svg>
                 </figure>
+                <div class="home-case-body" data-reveal>
+                    <div class="home-case-head">
+                        <span class="home-label home-case-index" aria-hidden="true">01</span>
+                        <h3>Nanyuki Country Home</h3>
+                        <p class="home-label home-project-tags">Hospitality · Photography · Website</p>
+                    </div>
+                    <div class="home-case-copy">
+                        <p>A private holiday home near Mount Kenya. I stayed a night at the house, took the photographs myself, and built it a website of its own, so families can picture their stay and contact the owner directly.</p>
+                        <p class="home-placeholder">[Testimonial from Milka, planned for January.]</p>
+                        <a class="home-link" href="/work/nanyuki-country-home/">See the project <span aria-hidden="true">↗</span></a>
+                    </div>
+                </div>
             </article>
-            <article class="home-project home-project-secondary">
-                <img src="/assets/images/projects/frontier-moto-website.webp" alt="Frontier Moto's homepage, featuring a rider on a winding road" width="1600" height="962" loading="lazy" decoding="async" data-reveal>
-                <div data-reveal="follow">
+            <div class="home-case-grid">
+                <article class="home-case" data-reveal>
+                    <a class="home-case-media" href="/work/frontier-moto/" tabindex="-1" aria-hidden="true"><img src="/assets/images/projects/frontier-moto-website.webp" alt="" width="1600" height="962" loading="lazy" decoding="async"></a>
+                    <span class="home-label home-case-index" aria-hidden="true">02</span>
                     <h3>Frontier Moto</h3>
                     <p>A brand and website for East African riders, with guides, gear, spare parts and a clear route to the workshop.</p>
                     <p class="home-label home-project-tags">Automotive · Branding · Website</p>
                     <a class="home-link" href="/work/frontier-moto/">See the project <span aria-hidden="true">↗</span></a>
-                </div>
-            </article>
-            <div class="home-proof-more" data-reveal>
-                <article>
+                </article>
+                <article class="home-case" data-reveal>
+                    <a class="home-case-media home-case-media--logo" href="/work/neopolaris/" tabindex="-1" aria-hidden="true"><img src="/assets/images/neopolaris-logo.jpg" alt="" width="900" height="500" loading="lazy" decoding="async"></a>
+                    <span class="home-label home-case-index" aria-hidden="true">03</span>
                     <h3>Neopolaris</h3>
                     <p>A website and digital brand presence that introduces a Nairobi startup.</p>
                     <p class="home-label home-project-tags">Technology · Website · Brand presence</p>
                     <a class="home-link" href="/work/neopolaris/">See the project <span aria-hidden="true">↗</span></a>
                 </article>
-                <article class="home-placeholder">
+                <article class="home-case home-placeholder" data-reveal>
+                    <div class="home-case-media home-case-media--empty"><span>[Logo image]</span></div>
+                    <span class="home-label home-case-index" aria-hidden="true">04</span>
                     <h3>[Logo project]</h3>
                     <p>[Name and one line. The plan wants logos in the proof set, and no logo work is on the site yet.]</p>
                 </article>
             </div>
-            <p class="home-trades" data-reveal>Run a garage or a workshop? Your work is better than it looks online too. <span class="home-placeholder">[First garage or workshop project, January to February.]</span></p>
-            <a class="home-link home-work-all" href="/work/">See all the work <span aria-hidden="true">↗</span></a>
+            <div class="home-work-foot" data-reveal>
+                <p class="home-trades">Run a garage or a workshop? Your work is better than it looks online too. <span class="home-placeholder">[First garage or workshop project, January to February.]</span></p>
+                <a class="home-link home-work-all" href="/work/">See all the work <span aria-hidden="true">↗</span></a>
+            </div>
         </section>
 
         <section class="home-tinted" id="services" aria-labelledby="services-title">
