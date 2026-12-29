@@ -36,6 +36,10 @@
             touch-action: none;
         }
         .dash-touch #duck:active { background: var(--ink); color: #080919; }
+        /* Alerts sit above the Duck button, which a swarm calls for. */
+        @media (max-aspect-ratio: 3/2) {
+            .arc-playing .dash-touch ~ .arc-toast { bottom: calc(9.6rem + env(safe-area-inset-bottom)); }
+        }
         @media (min-aspect-ratio: 3/2) {
             .arc-playing .dash-touch {
                 padding-bottom: max(10px, env(safe-area-inset-bottom));
@@ -57,7 +61,9 @@
     'use strict';
 
     /* PIXEL DASH — desert at golden hour. The lizard runs the dunes;
-       after 90 s of running, the sun drops and the theme fades to night. */
+       after 90 s of running, the sun drops and the theme fades to night.
+       Landing on a bird knocks it out of the sky. Every so often a swarm
+       is announced, flies through and passes. */
 
     var canvas = document.getElementById('game');
     var duckButton = document.getElementById('duck');
@@ -67,8 +73,16 @@
     var NIGHT_AT = 90;     // seconds of running before night falls
     var NIGHT_FADE = 4;    // seconds for the day->night blend
 
+    var BIRD_BONUS = 10;    // points for landing on a bird
+    var SWARM_FIRST = 20;   // seconds of running before the first swarm
+    var SWARM_WARN = 2.8;   // alert time, long enough for the last rock to pass
+    var SWARM_BEAT = 0.5;   // seconds between birds: one bounce carries to the next
+    var SWARM_PACE = 1.25;  // the swarm flies faster than the ground scrolls
+
     var runner, obstacles, score, speed, running, dead, t, holdTime, holding, distToNext;
     var runT, nightT, nightStarted, stars, clouds, cacti;
+    var bonus, fallen, swarm, flock;
+    var calm = matchMedia('(prefers-reduced-motion: reduce)');
 
     function groundY() { return view.h - Math.max(20, view.h * 0.09); }
     function unit() { return view.h / 240; }   // scale factor
@@ -151,9 +165,15 @@
         runT = 0;
         nightT = 0;
         nightStarted = false;
+        bonus = 0;
+        fallen = [];
+        flock = [];
+        swarm = { phase: 'wait', timer: SWARM_FIRST, left: 0, count: 0 };
         seedScenery();
         Arcade.ui.setScore('0');
     }
+
+    function total() { return Math.floor(score) + bonus; }
 
     function onGround() { return runner.y >= groundY() - 0.5; }
 
@@ -213,6 +233,11 @@
         if (e.key === 'ArrowDown') { keyDuck = false; duck(false); }
     });
 
+    function addBird(pace) {
+        var u = unit();
+        obstacles.push({ kind: 'vult', x: view.w + 20, y: groundY() - 22 * u, w: 26 * u, h: 8 * u, pace: pace });
+    }
+
     function spawnObstacle() {
         var u = unit();
         var kind;
@@ -223,11 +248,70 @@
         var g = groundY();
         if (kind === 'rock') obstacles.push({ kind: kind, x: view.w + 20, y: g - 12 * u, w: 12 * u, h: 12 * u });
         if (kind === 'spire') obstacles.push({ kind: kind, x: view.w + 20, y: g - 26 * u, w: 9 * u, h: 26 * u });
-        if (kind === 'vult') obstacles.push({ kind: kind, x: view.w + 20, y: g - 22 * u, w: 26 * u, h: 8 * u });
+        if (kind === 'vult') addBird(1);
 
         // gap scales with speed so high speed stays winnable
         var minGap = speed * 0.95 + 36 * u;
         distToNext = minGap + Math.random() * speed * 0.7;
+    }
+
+    /* Feet on the upper part of a bird, on the way down. */
+    function landsOn(o) {
+        return o.kind === 'vult' && !onGround() && runner.vy > 0 && runner.y <= o.y + o.h * 0.75;
+    }
+
+    function stomp(o) {
+        fallen.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: speed * 0.35, vy: -60 * unit(), spin: 0, age: 0 });
+        bonus += BIRD_BONUS;
+        Arcade.ui.setScore(String(total()));
+        // A lower hop than a jump from the ground, and no extra height for holding.
+        runner.y = o.y;
+        runner.vy = -420 * (view.h / 500);
+        runner.duck = 0; duckTime = 0;
+        holdTime = 0; jumpBuffer = 0;
+        Arcade.audio.play('bounce', 720);
+        Arcade.haptics.buzz('light');
+    }
+
+    /* wait -> warn -> fly -> pass -> wait. Rocks and lone birds stop while
+       the alert is up, so a swarm never shares the ground with a rock. */
+    function updateSwarm(dt) {
+        var u = unit(), i;
+        for (i = flock.length - 1; i >= 0; i--) {
+            flock[i].x -= speed * flock[i].v * dt;
+            if (flock[i].x < -40) flock.splice(i, 1);
+        }
+        swarm.timer -= dt;
+        if (swarm.timer > 0) return;
+        if (swarm.phase === 'wait') {
+            swarm.phase = 'warn';
+            swarm.timer = SWARM_WARN;
+            Arcade.audio.play('denied');
+            Arcade.haptics.buzz('error');
+            Arcade.ui.toast('SWARM INCOMING — duck, or hop on them');
+        } else if (swarm.phase === 'warn') {
+            swarm.phase = 'fly';
+            swarm.left = Math.min(5 + swarm.count, 9);
+            swarm.count++;
+            // The rest of the swarm stays high overhead, out of reach.
+            for (i = 0; i < 16; i++) {
+                flock.push({ x: view.w + 30 + i * 34 * u + (i * 53 % 29) * u, y: (24 + (i * 37) % 62) * u,
+                    s: 0.45 + (i % 4) * 0.08, v: 1.1 + (i % 3) * 0.08, f: i });
+            }
+        }
+        if (swarm.phase === 'fly') {
+            if (swarm.left > 0) {
+                addBird(SWARM_PACE);
+                swarm.left--;
+                swarm.timer = SWARM_BEAT;
+            } else if (!obstacles.some(function (o) { return o.pace === SWARM_PACE; })) {
+                swarm.phase = 'wait';
+                swarm.timer = 26 + Math.random() * 14;
+                distToNext = speed * 0.6;
+                Arcade.audio.play('coinup');
+                Arcade.ui.toast('SWARM PASSED');
+            }
+        }
     }
 
     function die() {
@@ -235,7 +319,7 @@
         Arcade.audio.play('boom');
         Arcade.haptics.buzz('error');
         loop.pause();
-        var final = Math.floor(score);
+        var final = total();
         var res = Arcade.scores.submit('pixel-dash', final);
         Arcade.ui.gameOver({
             score: final, best: res.best, isNew: res.isNew,
@@ -301,13 +385,25 @@
         var prev = Math.floor(score);
         score += speed * dt / 40;
         if (Math.floor(score) !== prev) {
-            Arcade.ui.setScore(String(Math.floor(score)));
+            Arcade.ui.setScore(String(total()));
             if (Math.floor(score) % 100 === 0) Arcade.audio.play('coin');
         }
 
         // obstacles
-        distToNext -= speed * dt;
-        if (distToNext <= 0) spawnObstacle();
+        updateSwarm(dt);
+        if (swarm.phase === 'wait') {
+            distToNext -= speed * dt;
+            if (distToNext <= 0) spawnObstacle();
+        }
+        for (i = fallen.length - 1; i >= 0; i--) {
+            var f = fallen[i];
+            f.age += dt;
+            f.x += (f.vx - speed) * dt;
+            f.vy += 620 * u * dt;
+            f.y += f.vy * dt;
+            f.spin += 9 * dt;
+            if (f.age > 1) fallen.splice(i, 1);
+        }
 
         var rh = runner.h * (runner.duck ? 0.55 : 1);
         var rw = runner.w;
@@ -317,10 +413,15 @@
 
         for (i = obstacles.length - 1; i >= 0; i--) {
             var o = obstacles[i];
-            o.x -= speed * dt;
+            o.x -= speed * (o.pace || 1) * dt;
             if (o.x + o.w < -30) { obstacles.splice(i, 1); continue; }
             if (rx + rw * 0.8 - pad > o.x && rx + pad < o.x + o.w &&
                 ry + pad < o.y + o.h && ry + rh - pad > o.y) {
+                if (landsOn(o)) {
+                    stomp(o);
+                    obstacles.splice(i, 1);
+                    break;   // one bird per landing; the hop clears the rest
+                }
                 die();
                 return;
             }
@@ -635,6 +736,11 @@
         }
         ctx.globalAlpha = 1;
 
+        // the high part of a swarm
+        ctx.globalAlpha = 0.8;
+        flock.forEach(function (b) { drawVulture(ctx, b.x, b.y, u * b.s, t * 12 + b.f, C); });
+        ctx.globalAlpha = 1;
+
         // parallax dunes
         canyon(ctx,dist,g,C);
         hills(ctx, dist * 0.19, 21 * u, g-23, C.duneFar);
@@ -682,6 +788,39 @@
             }
         });
 
+        // birds knocked down: tumble, feathers and the points they gave
+        fallen.forEach(function (f) {
+            ctx.save();
+            ctx.globalAlpha = 1 - f.age;
+            ctx.translate(f.x, f.y);
+            for (var k = 0; k < 5 && !calm.matches; k++) {
+                oval(ctx, (k - 2) * 7 * u * (0.5 + f.age * 2), (k % 2 * 8 - 14 - f.age * 12) * u, 2.6 * u, 1 * u, C.rockHi, k + f.age * 4);
+            }
+            ctx.save();
+            ctx.rotate(calm.matches ? 3 : f.spin);
+            drawVulture(ctx, 0, 0, u, 1.6, C);
+            ctx.restore();
+            ctx.fillStyle = '#fff3c4';
+            ctx.strokeStyle = '#3a1d18';
+            ctx.lineWidth = 3;
+            ctx.font = 'bold ' + Math.round(11 * u) + 'px monospace';
+            ctx.textAlign = 'center';
+            ctx.strokeText('+' + BIRD_BONUS, 0, -20 * u);
+            ctx.fillText('+' + BIRD_BONUS, 0, -20 * u);
+            ctx.restore();
+        });
+
+        // swarm alert: a sign at the edge, at the height they will fly in
+        if (swarm.phase === 'warn') {
+            ctx.save();
+            ctx.translate(view.w - 24 * u, g - 20 * u);
+            var beat = calm.matches ? 1 : 1 + 0.12 * Math.sin(t * 12);
+            ctx.scale(u * beat, u * beat);
+            shape(ctx, 'M0 -15 L16 12 -16 12 Z', '#ffd23f', '#3a1d18', 3);
+            shape(ctx, 'M-2 -6 L2 -6 1.2 4 -1.2 4 Z M-1.6 6 L1.6 6 1.6 9 -1.6 9 Z', '#3a1d18');
+            ctx.restore();
+        }
+
         // runner: desert lizard in a cowboy hat
         var rh = runner.h * (runner.duck ? 0.55 : 1);
         var rx = runner.x - runner.w / 2;
@@ -701,7 +840,7 @@
     var loop = Arcade.loop({ update: update, render: render });
 
     Arcade.init({
-        guide: Arcade.env.touch ? 'Tap to jump · Hold for height · Hold Duck or swipe down' : 'Space to jump · Hold for height · Down to duck',
+        guide: Arcade.env.touch ? 'Tap to jump · Hold for height · Hold Duck or swipe down · Hop on birds' : 'Space to jump · Hold for height · Down to duck · Hop on birds',
         slug: 'pixel-dash',
         title: 'Pixel Dash',
         accent: 'orange',
