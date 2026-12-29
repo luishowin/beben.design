@@ -10,6 +10,8 @@ hero_alt: Diagram of Sprite's two brains, an offline pattern engine and a Cloudf
 featured: true
 ---
 
+*Sprite has changed since I wrote this. The December follow-up is [Sprite, rebuilt around one rule](/journal/sprite-one-rule/).*
+
 Sprite is the small pixel character that lives in the corner of every page on this site. Visitors ask it about pricing, services, or the projects, and it answers in character. It looks like the kind of feature that needs a platform behind it. It runs on none.
 
 This site is static HTML on GitHub Pages: no build step, no server, no database. That constraint was the design brief. Whatever Sprite became, it had to ship as two files, a stylesheet and a script, and keep working if everything else failed.

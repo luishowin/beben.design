@@ -158,6 +158,7 @@
 
   <!-- blog:start (managed by scripts/build_blog.py) -->
   <url><loc>https://bebendesign.com/journal/</loc></url>
+  <url><loc>https://bebendesign.com/journal/sprite-one-rule/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://bebendesign.com/journal/when-spreadsheets-stop-being-enough/</loc><lastmod>2026-12-05</lastmod></url>
   <url><loc>https://bebendesign.com/journal/good-photographs-are-a-business-asset/</loc><lastmod>2026-12-05</lastmod></url>
   <url><loc>https://bebendesign.com/journal/what-foundational-seo-gets-you/</loc><lastmod>2026-10-23</lastmod></url>
