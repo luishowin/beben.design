@@ -260,20 +260,23 @@ Nav, footer, or token changes on the site must be mirrored in
 `sprite.js` injects its own DOM, so a page only needs the two includes:
 
 ```html
-<link rel="stylesheet" href="/assets/css/sprite.css?v=9.4">
-<script src="/assets/JS/sprite.js?v=9.4"></script>
+<link rel="stylesheet" href="/assets/css/sprite.css?v=9.5">
+<script src="/assets/JS/sprite.js?v=9.5"></script>
 ```
 
 **Sprite's source of truth is now [github.com/luishowin/sprite](https://github.com/luishowin/sprite).**
 The live playground is [luishowin.github.io/sprite](https://luishowin.github.io/sprite/).
 The two files in `docs/assets` are vendored copies. Develop the face, motion and
-chat in the standalone repo, then copy `sprite.js` and `sprite.css` back here.
+chat in the standalone repo, then run its `tools/sync-to-site.sh` with this
+folder and the next Sprite version. He is only here to help and guide: see
+"The rule" in that repo's README. His offline answers live in `sprite.js` too,
+so check them whenever services, pages or contact details change.
 The repo includes the public playground, the Worker and the Figma references.
 
 **Every shared asset carries a `?v=` cache buster.** Each file now has its own
 version, and every page must use the same one for a given file. At the time of
 writing: `index.css` 9.2, `index.js` 9.3, `site.css` 9.3, `sprite.css` and
-`sprite.js` 9.4, and `home.css` 10.3. Bump a file's version whenever it changes,
+`sprite.js` 9.5, and `home.css` 10.4. Bump a file's version whenever it changes,
 or returning visitors keep a stale copy. `home.css`, `index.css`, `index.js` and
 the Sprite pair are set in `docs/index.html`; `site.css` is set in
 `scripts/site_shell.py`. The Sprite playground at `docs/dev/sprite/` is
@@ -292,15 +295,16 @@ Sprite has two brains. Offline (default safety net): a built-in
 pattern-matching engine. Live: `SPRITE_CONFIG.apiUrl` at the top of
 `sprite.js` points to a Cloudflare Worker that forwards chats to Fireworks AI
 with the site knowledge as its system prompt. The API key lives only in the
-Worker, never in this repo. Any Worker failure falls back to offline mode
-silently. Conversation history follows the visitor across pages via
+Worker, never in this repo. If the Worker fails, Sprite says once that his
+reasoning is limited, shows an amber dot and answers from the built-in script
+until the live replies return. Conversation history follows the visitor across pages via
 sessionStorage, and links in replies are allowlisted to this site, WhatsApp,
 mailto, and tel. Deploy steps: [cloudflare-worker/README.md](cloudflare-worker/README.md).
 
 ### Expressions and events
 
-The face is SVG. Two vertical pill eyes and a small mouth are driven by
-`SpriteEmotion`, a central controller with twelve states, priorities, temporary
+Sprite is an SVG rounded triangle with arms and legs, driven by
+`SpriteEmotion`, a central controller with 38 expressions, priorities, temporary
 and persistent expressions, blinking, idle looks, sleeping and reduced-motion
 support.
 
@@ -325,7 +329,7 @@ deployed, the widget falls back to a smile and keeps working.
 
 The development playground is at `/dev/sprite/`. It is unlinked, `noindex`,
 disallowed in `robots.txt`, and only reachable on localhost or with `?dev=1`.
-It shows all twelve expressions, geometry sliders, animation playback, idle
+It shows every expression, geometry sliders, animation playback, idle
 timing and reduced-motion emulation.
 
 ### Voice output
@@ -397,7 +401,7 @@ its own `manifest.webmanifest` and service worker (`docs/games/sw.js`, scope
 
 1. **Bump `CACHE` in `docs/games/sw.js` on every commit** — it is cache-first,
    so a stale cache name serves old files forever. The version label on the
-   hub (`v51`) moves in lockstep as an on-device sanity check. During install
+   hub (`v52`) moves in lockstep as an on-device sanity check. During install
    the worker bypasses the HTTP cache so reused URLs receive the latest assets.
 2. **Adding a game touches four places:** its `<slug>/` in the `sw.js`
    PRECACHE list, a 256×256 WebP card icon in `docs/games/icons/games/` plus
@@ -454,7 +458,7 @@ setting already provides.
 ## Voice
 
 Use “we” for Beben and “I” when Luis speaks personally. Legal copy names the
-party, and Sprite keeps her own conversational voice. Run
+party, and Sprite keeps his own conversational voice. Run
 `python3 scripts/check_voice.py` to catch misleading team claims and banned
 marketing language in the rendered copy.
 

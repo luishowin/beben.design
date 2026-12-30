@@ -76,7 +76,7 @@ IMAGE_SIZES = {
     "work/nanyuki-country-home": (1600, 900),
     "work/frontier-moto": (1600, 962),
     "work/neopolaris": (900, 500),
-    "sprite": (1311, 874),
+    "sprite": (1600, 1067),
     "beben-arcade": (1600, 900),
     "codex": (1600, 678),
     "essential-watch": (1600, 900),

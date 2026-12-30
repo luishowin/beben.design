@@ -339,6 +339,51 @@ const checks = {
         jump();
         for (let i = 0; i < 5; i++) update(1/240);
         check(runner.vy < 0 && !jumpBuffer, 'buffered landing jump');
+
+        const step = 1/240, bird = () => obstacles.find(o => o.kind === 'vult');
+        const quiet = () => { reset(); running = true; distToNext = Infinity; };
+        // Landing on a bird knocks it down and bounces the runner.
+        quiet(); addBird(1);
+        obstacles[0].x = runner.x - obstacles[0].w / 2;
+        runner.y = obstacles[0].y - 2; runner.vy = 200;
+        for (let i = 0; i < 12 && bird(); i++) update(step);
+        check(!dead && !bird() && fallen.length === 1 && runner.vy < 0, 'landing on a bird');
+        check(total() === Math.floor(score) + 10, 'bird points');
+        // Running into one, or hitting it from below, still ends the run.
+        for (const [y, vy] of [[0, 0], [6, -300]]) {
+            quiet(); addBird(1);
+            obstacles[0].x = runner.x;
+            runner.y = groundY() - y; runner.vy = vy;
+            update(step);
+            check(dead, 'bird hit from the front or below');
+            document.querySelector('.arc-overlay .arc-action--primary').click();   // Replay
+        }
+        // A swarm is announced over clear ground, then passes a ducking runner,
+        // at the starting speed and at the top speed.
+        for (const fast of [false, true]) for (let round = 0; round < 6; round++) {
+            quiet();
+            if (fast) speed = 560 * (view.w / 500);
+            swarm.count = round;
+            spawnObstacle(); distToNext = Infinity;      // the last rock before the alert
+            obstacles[0].kind = 'rock';
+            const rock = obstacles[0];
+            swarm.timer = step;
+            update(step);
+            check(swarm.phase === 'warn', 'swarm alert');
+            const seen = new Set();
+            let sharedGround = false, steps = 0;
+            while (swarm.phase !== 'wait' && steps++ < 240 * 20) {
+                if (obstacles.includes(rock)) runner.y = groundY() - 90 * unit();   // clear of the rock
+                else { runner.y = groundY(); runner.vy = 0; duck(true); }
+                update(step);
+                obstacles.forEach(o => { if (o.pace > 1) seen.add(o); });
+                sharedGround ||= seen.size > 0 && obstacles.some(o => o.kind !== 'vult' && o.x + o.w > runner.x - runner.w);
+            }
+            check(!dead && swarm.phase === 'wait' && !bird(), 'swarm passes a ducking runner');
+            check(seen.size === Math.min(5 + round, 9), 'swarm size');
+            check(!sharedGround, 'no rock ahead once the swarm arrives');
+        }
+        document.querySelectorAll('.arc-toast').forEach(el => el.classList.remove('arc-toast--show'));
         reset();
     },
     'void-dodger'() {

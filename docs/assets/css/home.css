@@ -628,7 +628,6 @@ nav.home-nav {
 .home-footer-theme > span { display: inline-flex; align-items: center; gap: 7px; }
 .home-footer-theme img { width: 15px; height: 15px; flex: none; }
 [data-theme="dark"] .home-theme-light, [data-theme="light"] .home-theme-dark { display: none; }
-.home-page #sprite-widget .sprite-pill.visible { animation: none; }
 
 /* A lime highlighter stroke, swept in once its heading is revealed. */
 .home-highlight {
@@ -720,8 +719,6 @@ nav.home-nav {
     .home-work-all { margin-left: 0; }
     .home-founder img { aspect-ratio: 4/3; }
     .home-service-grid { grid-template-columns: minmax(0, 1fr); }
-    .home-page #sprite-widget .sprite-pill { min-width: 44px; min-height: 44px; justify-content: center; padding: 6px; }
-    .home-page #sprite-widget .pill-text { display: none; }
 }
 
 @media (max-width: 400px) {
