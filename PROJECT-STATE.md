@@ -7,8 +7,8 @@
   offline tool sources under `content/tools/`. Refresh the published HTML
   with `python3 scripts/build_site.py`, `python3 scripts/build_blog.py`, and
   `python3 scripts/build_tools.py`. The outputs are static under `docs/`.
-- Foundation starts at $250 / KSh 32,750, Studio at $580 / KSh 75,980, and
-  Signature at $1,600 / KSh 209,600. The proposal sets the project-hour
+- Foundation starts at $250 / KSh 33,000, Studio at $580 / KSh 76,000, and
+  Signature at $1,600 / KSh 210,000. The proposal sets the project-hour
   cap; exact caps have not been supplied. Ongoing support (Care, Growth,
   Design Partner) is no longer priced publicly: the Services page says each
   project needs a different level of involvement and is scoped individually.

@@ -5,7 +5,7 @@
 ## Services
 
 - [Services & Pricing](https://bebendesign.com/services/): Branding, websites, photography and digital foundations.
-- [Website packages](https://bebendesign.com/services/#packages): Foundation starts at $250 (KSh 32,750), Studio at $580 (KSh 75,980), and Signature at $1,600 (KSh 209,600). Project hours are capped and agreed in the proposal.
+- [Website packages](https://bebendesign.com/services/#packages): Foundation starts at $250 (KSh 33,000), Studio at $580 (KSh 76,000), and Signature at $1,600 (KSh 210,000). Project hours are capped and agreed in the proposal.
 - [Ongoing support](https://bebendesign.com/services/#support): Beben Care from $50/month, Beben Growth from $150/month and Beben Design Partner from $600/month.
 - [Business systems](https://bebendesign.com/systems/): Individually scoped software for bookings, customer information, stock, records and everyday operations.
 - [For Developers](https://bebendesign.com/developers/): UX research, product and interface design, design systems, prototyping and review.
