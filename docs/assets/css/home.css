@@ -763,7 +763,7 @@ nav.home-nav {
 .home-case .home-link { margin-top: 10px; }
 .home-case-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: clamp(36px, 5vw, 56px) clamp(20px, 3vw, 40px);
     margin-top: clamp(72px, 10vw, 136px);
     padding-top: clamp(28px, 4vw, 44px);
@@ -815,12 +815,9 @@ nav.home-nav {
 @media (prefers-reduced-motion: reduce) {
     .home-case-grid .home-case-media img { transition: none; }
 }
-@media (max-width: 900px) {
-    .home-case-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 700px) {
     .home-feature .home-room { aspect-ratio: 4/3; }
     .home-project-screen { width: 30%; margin-right: 14px; margin-bottom: -48px; }
     .home-case--lead .home-case-body { grid-template-columns: minmax(0, 1fr); padding-right: 0; margin-top: 64px; }
-    .home-case-grid { grid-template-columns: minmax(0, 1fr); margin-top: 64px; }
+    .home-case-grid { margin-top: 64px; }
 }
