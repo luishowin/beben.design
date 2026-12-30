@@ -30,6 +30,7 @@ changes on the site must be mirrored in scripts/templates/tool.html.
 import html
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -412,23 +413,38 @@ def collection_html(tools):
     return "\n\n".join(filter(None, (grid_html(tools), next_up_html(tools))))
 
 
+def git_date(path):
+    """Date (YYYY-MM-DD) of the last commit that touched path, or "" outside git."""
+    try:
+        out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", str(path)],
+                             cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+    return out
+
+
 def update_sitemap(tools):
+    labs_date = max(filter(None, [git_date(ROOT / "content" / "tools.json"),
+                                  git_date(ROOT / "content" / "site" / "labs.html")]), default="")
     start = "<!-- tools:start (managed by scripts/build_tools.py) -->"
     end = "<!-- tools:end -->"
     entries = [
         "  <url>\n"
         f"    <loc>{SITE}/labs/</loc>\n"
-        "    <changefreq>weekly</changefreq>\n"
+        + (f"    <lastmod>{labs_date}</lastmod>\n" if labs_date else "")
+        + "    <changefreq>weekly</changefreq>\n"
         "    <priority>0.7</priority>\n"
         "  </url>"
     ]
     for tool in tools:
         if tool["status"] != "live" or tool.get("external_url"):
             continue
+        lastmod = git_date(ROOT / "content" / "tools" / tool["slug"])
         entries.append(
             "  <url>\n"
             f"    <loc>{tool_url(tool)}</loc>\n"
-            "    <changefreq>monthly</changefreq>\n"
+            + (f"    <lastmod>{lastmod}</lastmod>\n" if lastmod else "")
+            + "    <changefreq>monthly</changefreq>\n"
             "    <priority>0.6</priority>\n"
             "  </url>")
     block = "\n\n".join(entries)

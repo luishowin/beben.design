@@ -7,6 +7,7 @@ author: Luis
 tags: business, pricing, websites
 lane: buyer
 hero_image: /assets/images/blog/what-a-website-actually-costs/hero.svg
+share_image: /assets/images/blog/what-a-website-actually-costs/share.jpg
 hero_alt: A website quote broken into line items beside a price tag
 ---
 

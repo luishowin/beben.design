@@ -7,6 +7,7 @@ author: Luis
 tags: business, domains, email
 lane: buyer
 hero_image: /assets/images/blog/your-domain-and-email/hero.svg
+share_image: /assets/images/blog/your-domain-and-email/share.jpg
 hero_alt: A domain name and an email inbox connected to a set of account keys
 ---
 

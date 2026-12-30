@@ -7,6 +7,7 @@ author: Luis
 tags: engineering, games, offline
 lane: build
 hero_image: /assets/images/blog/beben-arcade-offline/hero.svg
+share_image: /assets/images/blog/beben-arcade-offline/share.jpg
 hero_alt: An arcade cabinet screen with a neon game grid inside, wired to a service worker cache
 featured: true
 ---

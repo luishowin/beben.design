@@ -7,6 +7,7 @@ tags: business, process, briefs
 lane: buyer
 category: Design and identity
 hero_image: /assets/images/blog/how-to-brief-a-designer/hero.svg
+share_image: /assets/images/blog/how-to-brief-a-designer/share.jpg
 hero_alt: A single page brief with five labelled sections
 ---
 

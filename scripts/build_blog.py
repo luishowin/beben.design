@@ -178,14 +178,19 @@ def render_post(post, neighbours):
         "isPartOf": {"@id": WEBSITE_ID},
         "inLanguage": "en",
     }
-    if image:
-        article["image"] = SITE + image
+    # Social apps (WhatsApp, LinkedIn, X, Facebook) don't show SVG previews,
+    # so a post with an SVG hero needs a raster share_image (1200x630).
+    share = post.get("share_image") or image
+    if share.lower().endswith(".svg"):
+        sys.exit(f"{post['source']}: add a JPG/PNG/WebP share_image; social apps can't show SVG")
+    if share:
+        article["image"] = SITE + share
     if tag_names:
         article["keywords"] = tag_names
     write(OUT / post["slug"] / "index.html", render_page(
         path, title_tag, post["description"], body,
-        current="/journal/", image=image, image_alt=alt, article=True,
-        image_width=width, image_height=height,
+        current="/journal/", image=share, image_alt=alt, article=True,
+        image_width=1200 if share != image else width, image_height=630 if share != image else height,
         extra_head=FEED_LINK,
         schema_extra=[article],
         schema_main_entity={"@id": article_id},
@@ -304,7 +309,7 @@ def build_feed(posts, folder):
 def update_sitemap(posts):
     path = DOCS / "sitemap.xml"
     start, end = "<!-- blog:start (managed by scripts/build_blog.py) -->", "<!-- blog:end -->"
-    entries = [f"  <url><loc>{SITE}/journal/</loc></url>"]
+    entries = [f"  <url><loc>{SITE}/journal/</loc><lastmod>{max(post['published'] for post in posts)}</lastmod></url>"]
     entries += [f"  <url><loc>{SITE}{post_path(post)}</loc><lastmod>{post['published']}</lastmod></url>" for post in posts]
     block = start + "\n" + "\n".join(entries) + "\n  " + end
     sitemap, count = re.subn(re.escape(start) + r".*?" + re.escape(end), lambda _: block, path.read_text(encoding="utf-8"), flags=re.S)

@@ -7,6 +7,7 @@ author: Luis
 tags: business, seo, websites
 lane: buyer
 hero_image: /assets/images/blog/what-foundational-seo-gets-you/hero.svg
+share_image: /assets/images/blog/what-foundational-seo-gets-you/share.jpg
 hero_alt: A search result built from clear titles, headings and links
 ---
 

@@ -6,6 +6,7 @@ author: Luis
 tags: open-source, hardware, telemetry
 lane: build
 hero_image: /assets/images/blog/rev-log-format-first/hero.svg
+share_image: /assets/images/blog/rev-log-format-first/share.jpg
 hero_alt: Telemetry traces for throttle, brake and revs drawn over a faint grid
 featured: true
 ---

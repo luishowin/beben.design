@@ -7,6 +7,7 @@ author: Luis
 tags: engineering, offline, search, python
 lane: build
 hero_image: /assets/images/blog/codex-offline-library/hero.svg
+share_image: /assets/images/blog/codex-offline-library/share.jpg
 hero_alt: A stack of offline archives narrowing into a single SQLite file, with a search box returning ranked results
 featured: true
 ---

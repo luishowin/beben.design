@@ -4,102 +4,109 @@
 
   <url>
     <loc>https://bebendesign.com/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/services/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/work/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/about/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/contact/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/systems/</loc>
+    <lastmod>2026-12-06</lastmod>
   </url>
 
   <url>
     <loc>https://bebendesign.com/developers/</loc>
+    <lastmod>2026-12-06</lastmod>
   </url>
 
   <url>
     <loc>https://bebendesign.com/rev-log/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/essential-watch/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/codex/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/beben-arcade/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/privacy/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/terms/</loc>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.7</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/credits/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
 
-  <url><loc>https://bebendesign.com/work/nanyuki-country-home/</loc></url>
-  <url><loc>https://bebendesign.com/work/frontier-moto/</loc></url>
-  <url><loc>https://bebendesign.com/work/neopolaris/</loc></url>
-  <url><loc>https://bebendesign.com/sprite/</loc></url>
+  <url><loc>https://bebendesign.com/work/nanyuki-country-home/</loc>
+    <lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://bebendesign.com/work/frontier-moto/</loc>
+    <lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://bebendesign.com/work/neopolaris/</loc>
+    <lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://bebendesign.com/sprite/</loc>
+    <lastmod>2026-12-29</lastmod></url>
   <url>
     <loc>https://bebendesign.com/games/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -108,48 +115,56 @@
 
   <url>
     <loc>https://bebendesign.com/labs/</loc>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/qr-code-generator/</loc>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/exif-stripper/</loc>
+    <lastmod>2026-10-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/checksum-verifier/</loc>
+    <lastmod>2026-10-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/text-diff/</loc>
+    <lastmod>2026-10-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/contrast-grid/</loc>
+    <lastmod>2026-08-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/dither-machine/</loc>
+    <lastmod>2026-08-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://bebendesign.com/character-counter/</loc>
+    <lastmod>2026-08-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -157,7 +172,7 @@
   <!-- tools:end -->
 
   <!-- blog:start (managed by scripts/build_blog.py) -->
-  <url><loc>https://bebendesign.com/journal/</loc></url>
+  <url><loc>https://bebendesign.com/journal/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://bebendesign.com/journal/sprite-one-rule/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://bebendesign.com/journal/when-spreadsheets-stop-being-enough/</loc><lastmod>2026-12-05</lastmod></url>
   <url><loc>https://bebendesign.com/journal/good-photographs-are-a-business-asset/</loc><lastmod>2026-12-05</lastmod></url>

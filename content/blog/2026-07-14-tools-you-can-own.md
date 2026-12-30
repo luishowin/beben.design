@@ -6,6 +6,7 @@ author: Luis
 tags: tools, privacy, design
 lane: build
 hero_image: /assets/images/blog/tools-you-can-own/hero.svg
+share_image: /assets/images/blog/tools-you-can-own/share.jpg
 hero_alt: A QR code pattern with a download arrow beside it
 featured: true
 ---

@@ -34,12 +34,16 @@ def faq_node(body):
     }
 
 CONTENT = ROOT / "content" / "site"
+# Short breadcrumb names where the <title> carries search words.
+BREADCRUMBS = {"services": "Services & Pricing", "work": "Our Work",
+               "about": "About Beben Design", "contact": "Contact Beben Design"}
+
 PAGES = {
-    "work": ("Our Work — Beben Design", "Explore selected branding, website, photography and digital product projects by Beben Design, an independent studio in Nairobi, Kenya."),
-    "services": ("Services & Pricing — Beben Design", "Branding, website design, commercial photography and digital foundations from Beben Design in Nairobi, Kenya. Website packages start from $250."),
+    "work": ("Our Work: Websites & Branding in Kenya — Beben Design", "Explore selected branding, website, photography and digital product projects by Beben Design, an independent studio in Nairobi, Kenya."),
+    "services": ("Website Packages & Prices in Nairobi — Beben Design", "Branding, website design, commercial photography and digital foundations from Beben Design in Nairobi, Kenya. Website packages start from $250."),
     "systems": ("Custom Business Systems — Beben Design", "Practical digital tools for inventory, customer management, bookings, business records and everyday operations, built by Beben Design in Nairobi, Kenya."),
-    "about": ("About Beben Design — Independent Creative Studio", "Meet founder Luis Howin Maina and discover the principles, curiosity and craftsmanship behind Beben Design, an independent studio in Nairobi, Kenya."),
-    "contact": ("Contact Beben Design — Let's Discuss Your Business", "Get in touch with Beben Design in Nairobi to discuss branding, websites, photography or custom digital business tools. Projects begin with a conversation."),
+    "about": ("About Luis Howin Maina, Web Designer in Nairobi", "Meet founder Luis Howin Maina and discover the principles, curiosity and craftsmanship behind Beben Design, an independent studio in Nairobi, Kenya."),
+    "contact": ("Contact Beben Design, a Web Design Studio in Nairobi", "Get in touch with Beben Design in Nairobi to discuss branding, websites, photography or custom digital business tools. Projects begin with a conversation."),
     "developers": ("Design Partnerships for Developers — Beben Design", "UX research, product design, interface design and design systems for independent developers and software teams, from Beben Design in Nairobi."),
     "labs": ("Beben Labs — Experiments, Tools & Independent Projects", "Explore independent software, experiments, digital tools, games and technical research from Beben Design, an independent studio in Nairobi, Kenya."),
     "privacy": ("Privacy Policy — Beben Design", "How Beben Design handles personal information, including project enquiries, optional analytics and the Sprite chat assistant."),
@@ -220,7 +224,7 @@ def build_page(slug, tools_html="", schema_extra=None, schema_main_entity=None):
         schema_type=schema["type"],
         schema_extra=extra or None,
         schema_main_entity=schema.get("main") or schema_main_entity,
-        breadcrumb_name=title.split(" — ")[0],
+        breadcrumb_name=BREADCRUMBS.get(slug, title.split(" — ")[0]),
         breadcrumb_parent=("Work", "/work/") if slug.startswith("work/") else None,
         omit_canonical=slug == "404",
     ))

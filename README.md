@@ -11,6 +11,10 @@ serves the checked-in static HTML/CSS/JS from `docs/`.
 - Journal posts: `content/blog/`; render with `python3 scripts/build_blog.py`
   (requires `markdown`). Journal lives at `/journal/`; old post URLs and the
   Blog RSS address still work.
+- Search dates: when a studio page's content changes, update its `<lastmod>` in
+  `docs/sitemap.xml`. Labs tools and Journal posts get their dates from the build.
+- Share images: social apps can't show SVG, so a post with an SVG hero also needs a
+  1200×630 JPG `share_image` in its front matter (the build stops without one).
 - Labs registry and offline tools: `content/tools.json` and `content/tools/`;
   render with `python3 scripts/build_tools.py`.
 - Preview: `python3 -m http.server 8123 --directory docs`. Check links with

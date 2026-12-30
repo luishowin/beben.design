@@ -7,6 +7,7 @@ tags: business, redesign, ux
 lane: buyer
 category: Design and identity
 hero_image: /assets/images/blog/before-you-redesign/hero.svg
+share_image: /assets/images/blog/before-you-redesign/share.jpg
 hero_alt: An old page and a new page with the same underlying structure
 ---
 
